@@ -9449,13 +9449,16 @@ func show_plan_marks(added: Array, removed: Array) -> void:
 	for c in _plan_node.get_children():
 		c.free()
 	var blue := StandardMaterial3D.new()
-	blue.albedo_color = Color(0.35, 0.65, 1.0, 0.16)
+	blue.albedo_color = Color(0.3, 0.6, 1.0, 0.28)
 	blue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	blue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	blue.cull_mode = BaseMaterial3D.CULL_DISABLED
 	blue.no_depth_test = false
 	var edge := blue.duplicate() as StandardMaterial3D
-	edge.albedo_color = Color(0.45, 0.75, 1.0, 0.9)
+	edge.albedo_color = Color(0.5, 0.8, 1.0, 1.0)
+	edge.emission_enabled = true
+	edge.emission = Color(0.3, 0.6, 1.0)
+	edge.emission_energy_multiplier = 1.5
 	var red := edge.duplicate() as StandardMaterial3D
 	red.albedo_color = Color(1.0, 0.35, 0.3, 0.8)
 	for a in added:
@@ -9468,7 +9471,7 @@ func show_plan_marks(added: Array, removed: Array) -> void:
 
 
 func _plan_outline(bb: AABB, m: Material) -> void:
-	var t := 0.06
+	var t := 0.12
 	var p := bb.position
 	var e := bb.end
 	for y in [p.y + 0.02, e.y]:

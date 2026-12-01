@@ -2389,7 +2389,8 @@ func refresh_result() -> void:
 	else:
 		result_card.visible = false
 		return
-	result_card.visible = mode == "match" and not m.md_running   # not before full time
+	# not before full time, and not over the full-time banner or an open window
+	result_card.visible = mode == "match" and not m.md_running and not md_panel.visible and windows.is_empty()
 	_place_corner.call_deferred()
 
 
@@ -2760,6 +2761,7 @@ func open_league(p_tab := "table") -> void:
 
 
 func _toggle_window(id: String) -> void:
+	refresh_result.call_deferred()   # the result card steps aside while a window is open
 	if windows.has(id) and is_instance_valid(windows[id]):
 		windows[id].queue_free()
 		windows.erase(id)
@@ -3305,12 +3307,15 @@ func show_matchday(r: MatchdayReport) -> void:
 func hide_matchday() -> void:
 	md_panel.visible = false
 	md_tick_panel.visible = false
+	refresh_result.call_deferred()   # the result card comes back once the banner is gone
 
 
 ## The ticker while a match plays ("" hides it).
 func md_ticker(text: String, score: String) -> void:
 	if md_tick_panel == null:
 		return
+	if text != "" and toast_panel:
+		toast_panel.modulate.a = 0.0   # the ticker takes the top of the screen
 	md_tick_panel.visible = text != "" or score != ""
 	md_tick.text = text
 	md_tick_score.text = score
