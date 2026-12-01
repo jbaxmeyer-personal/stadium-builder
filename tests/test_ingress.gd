@@ -197,3 +197,12 @@ func test_one_shared_gate_makes_more_fans_late_than_one_each() -> void:
 	var a: Dictionary = MatchdaySim.simulate_ingress(config, one.layout, full.call(one.layout))
 	var b: Dictionary = MatchdaySim.simulate_ingress(config, each.layout, full.call(each.layout))
 	assert_gt(int(a["late"]), int(b["late"]))
+
+
+func test_each_thing_says_how_many_fans_it_serves() -> void:
+	var gate := MatchdaySim.crowd_served(config, config.facility_type("gate"))
+	assert_almost_eq(float(gate["fans"]), config.num("ingress/fans_per_gate_per_min") * config.num("ingress/late_window_min") / config.num("ingress/late_share"), 1.0)
+	assert_gt(int(MatchdaySim.crowd_served(config, config.facility_type("kiosk"))["fans"]), 0)
+	assert_gt(int(MatchdaySim.crowd_served(config, config.facility_type("car_park"))["fans"]), 0)
+	var more := MatchdaySim.crowd_served(config, config.facility_type("gate"), 1.5)
+	assert_gt(int(more["fans"]), int(gate["fans"]), "more stewards, more through each gate")

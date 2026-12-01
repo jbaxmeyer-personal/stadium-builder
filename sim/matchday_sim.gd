@@ -755,3 +755,31 @@ static func compute_fanbase_growth(config: SimConfig, r: MatchdayReport) -> Dict
 		total = -config.num("fans/over_ceiling_drift") * minf(1.0, -room * 4.0)
 	return { "base": from_base, "result": from_result, "mood": from_mood,
 		"atmosphere": from_atmos, "headroom": headroom, "total": total }
+
+
+## Roughly how big a crowd one of these can look after in a match, and what
+## that means: { fans, what } (fans 0 = not a crowd-serving thing). Turnstiles:
+## fans through by kick-off (most arrive in the last half hour); stalls and
+## toilets: the crowd whose half-time share it serves; stairs: fans up to an
+## upper tier in time; transport: fans brought in; first aid, fan zones: fans covered.
+static func crowd_served(config: SimConfig, ft: FacilityType, stewards := 1.0) -> Dictionary:
+	var window := config.num("ingress/late_window_min")
+	var late := config.num("ingress/late_share")
+	match ft.kind:
+		"gate":
+			var per := config.num("ingress/fans_per_gate_per_min") * pow(stewards, config.num("staff/gate_exponent"))
+			return { "fans": roundi(per * window / late), "what": "fans through by kick-off" }
+		"circulation":
+			return { "fans": roundi(ft.capacity * window / late), "what": "fans up to an upper tier by kick-off" }
+	if ft.service_rate_per_min > 0.0:
+		var served := ft.service_rate_per_min * config.num("halftime/window_minutes")
+		var share := float((config.value("halftime/share") as Dictionary).get(ft.kind, 0.0))
+		if share > 0.0:
+			return { "fans": roundi(served / share), "what": "in the crowd at half-time (%d served)" % roundi(served) }
+		return { "fans": roundi(served), "what": "served at half-time" }
+	if ft.capacity > 0.0:
+		return { "fans": roundi(ft.capacity), "what": "fans brought to the ground" }
+	if ft.coverage > 0.0 and ft.coverage < 1e8:
+		return { "fans": roundi(ft.coverage), "what": "fans looked after" }
+	return { "fans": 0, "what": "" }
+

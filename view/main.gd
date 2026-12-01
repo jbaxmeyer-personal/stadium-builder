@@ -1762,10 +1762,11 @@ func _sync_world() -> void:
 func _facility_blurb(f: FacilityType) -> String:
 	var bits := PackedStringArray()
 	bits.append("%s: %s, upkeep %s/match." % [f.display_name, Season.money(f.build_cost), Season.money(f.upkeep_per_match)])
-	if f.service_rate_per_min > 0:
-		bits.append("Serves %d fans/min at halftime%s." % [roundi(f.service_rate_per_min), "" if f.spend_per_customer <= 0 else ", ~%s each" % Season.money(f.spend_per_customer)])
-	if f.capacity > 0:
-		bits.append("Brings %s more fans to the ground." % _n(f.capacity))
+	var cs := MatchdaySim.crowd_served(config, f, game.club.staff_level("stewards") if game else 1.0)
+	if int(cs["fans"]) > 0:
+		bits.append("Serves about %s %s per match." % [_n(int(cs["fans"])), cs["what"]])
+	if f.spend_per_customer > 0:
+		bits.append("~%s a customer." % Season.money(f.spend_per_customer))
 	if f.atmosphere_bonus > 0:
 		bits.append("+%d atmosphere." % roundi(f.atmosphere_bonus))
 	if f.sponsor_per_match > 0:

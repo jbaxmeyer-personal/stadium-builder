@@ -2154,10 +2154,49 @@ func _flood_opts(reopen: Callable) -> Control:
 	return fl
 
 
+## How big a crowd this one can handle a match, and how many used it at the
+## last home match (red when it was more than it could take).
+func _served_lines(i: int, f: Facility, ft: FacilityType) -> void:
+	var g: Season = m.game
+	var cs := MatchdaySim.crowd_served(m.config, ft, g.club.staff_level("stewards"))
+	if int(cs["fans"]) <= 0:
+		return
+	card_body.add_child(_label("SERVES ~%s %s a match" % [_n(int(cs["fans"])), cs["what"]], 12, C_ACCENT))
+	var r: MatchdayReport = m.last_home_report()
+	if r == null:
+		return
+	var used := -1
+	var lost := 0
+	if ft.kind == "gate" and g.layout.placed_gates:
+		var acc := g.layout.gate_access(m.config)
+		used = 0
+		for si in mini(acc.size(), r.stands.size()):
+			if int(acc[si]["nearest"]) == i:
+				used += int(r.stands[si].get("attendance", 0))
+	else:
+		for q in r.facilities:
+			if String(q.get("label", "")) == f.label():
+				used = int(q.get("arrivals", 0))
+				lost = int(q.get("lost", 0))
+	if used < 0:
+		return
+	var over := used > int(cs["fans"]) or lost > 0
+	var txt := "Last home match: %s fans used it" % _n(used)
+	if lost > 0:
+		txt += ", %s gave up queueing" % _n(lost)
+	elif ft.kind == "gate" and used > int(cs["fans"]):
+		txt += " (more than it can get in on time: add a gate nearby)"
+	var l := _label(txt, 11, C_BAD if over else C_MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(300, 0)
+	card_body.add_child(l)
+
+
 func _facility_card(i: int) -> void:
 	var f: Facility = m.game.layout.facilities[i]
 	var ft: FacilityType = m.config.facility_type(f.type_id)
 	_card_header(ft.id, ft.display_name, m._facility_blurb(ft))
+	_served_lines(i, f, ft)
 	if ft.styles.size() > 1:
 		card_body.add_child(_label("STYLE", 11, C_MUTED))
 		var row := HBoxContainer.new()
