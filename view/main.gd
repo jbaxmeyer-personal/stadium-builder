@@ -1460,7 +1460,7 @@ func _facility_blurb(f: FacilityType) -> String:
 	if f.requires_tiers > 1:
 		bits.append("Needs a stand with %d tiers." % f.requires_tiers)
 	if f.mood_bonus > 0:
-		bits.append("Happier fans (covers %s)." % _n(f.coverage))
+		bits.append("Happier fans (every fan in the ground)." if f.coverage >= 1e8 else "Happier fans (enough for %s)." % _n(f.coverage))
 	if f.size != Vector2i.ONE:
 		bits.append("%dx%d tiles." % [f.size.x, f.size.y])
 	bits.append({ "concourse": "Place on the paving behind a stand.", "bowl": "Click a stand to mount it.",

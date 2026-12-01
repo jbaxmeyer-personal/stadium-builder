@@ -1517,13 +1517,54 @@ func demolish_facility(index: int) -> String:
 
 ## Facilities that no longer have somewhere to sit (their concourse or stand
 ## went, or a stand now covers them) are removed.
-func _drop_orphan_facilities() -> void:
+## After the stands change shape: anything now in the way is moved to the
+## nearest free spot (outward first); only pieces that can't fit anywhere
+## nearby, like gear on a stand that's gone, are dropped. Returns how many moved.
+func _drop_orphan_facilities() -> int:
 	var ctx := layout.placement_context(config)
 	var kept: Array[Facility] = []
+	var homeless: Array[Facility] = []
 	for f in layout.facilities:
 		if layout.facility_error(f, config, ctx) == "":
 			kept.append(f)
+		else:
+			homeless.append(f)
+	var moved := 0
+	var centre := Vector2(layout.pitch.get_center())
+	for f in homeless:
+		var start := f.pos
+		var away := (Vector2(start) - centre).normalized()
+		var best := Vector2i(-9999, -9999)
+		var best_score := INF
+		# ground buildings move to open ground nearby; concourse and bowl items
+		# only shuffle along their own concourse (if their stand's gone, so are they)
+		var lay := config.facility_type(f.type_id).layer
+		var reach := config.integer("layout/relocate_reach") if lay in ["outside", "underground"] else 3
+		for r in range(1, reach + 1):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if maxi(absi(dx), absi(dy)) != r:
+						continue
+					var cand := start + Vector2i(dx, dy)
+					f.pos = cand
+					var probe := ctx.duplicate(true)
+					if layout.facility_error(f, config, probe) == "":
+						# nearest first; ties go outward, away from the pitch
+						var score := Vector2(dx, dy).length() - 0.3 * Vector2(dx, dy).normalized().dot(away)
+						if score < best_score:
+							best_score = score
+							best = cand
+			if best.x > -9999:
+				break
+		if best.x > -9999:
+			f.pos = best
+			layout.facility_error(f, config, ctx)
+			kept.append(f)
+			moved += 1
+		else:
+			f.pos = start
 	layout.facilities = kept
+	return moved
 
 
 ## Cosmetic: change a facility's style. Free.

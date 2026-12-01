@@ -596,3 +596,25 @@ func test_oval_bowl_puts_every_stand_on_one_curve() -> void:
 	assert_true(back.stands[4].is_oval())
 	assert_eq(s.set_oval(false, 9, 6, 2.6), "")
 	assert_false(s.layout.stands[0].is_oval())
+
+
+func test_growing_a_stand_moves_buildings_out_of_the_way() -> void:
+	var s := Season.create(config, Layout.create(config, "in"), 1)
+	s.club.cash = 1e10
+	s.club.peak_fanbase = 1e9
+	if not s.layout.pitch_placed:
+		s.place_pitch(s.layout.pitch.position)
+	for k in 3:
+		s.buy_land("N")
+	var p := s.layout.pitch
+	assert_eq(s.build_stand(Stand.make("N", "seated", 0, 10, 3)), "")
+	# a car park right behind the stand's concourse
+	var sz: Vector2i = config.facility_type("car_park").size
+	var spot := Stand.local_to_grid("N", p, 2, 3 + config.integer("layout/concourse_depth") + sz.y)
+	assert_eq(s.build_facility(Facility.make("car_park", spot)), "")
+	var n := s.layout.facilities.size()
+	# grow the stand into it
+	for i in 4:
+		s.resize_stand(0, 0, 10, s.layout.stands[0].depth + 1)
+	assert_eq(s.layout.facilities.size(), n, "moved, not deleted")
+	assert_true(s.layout.validate(config).is_empty())

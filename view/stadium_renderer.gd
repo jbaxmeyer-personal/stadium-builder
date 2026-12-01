@@ -1309,8 +1309,10 @@ func _lamp_head(pos: Vector3, aim: Vector3, size: Vector3, with_light: bool) -> 
 		var dist := pos.distance_to(aim)
 		var beam := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = maxf(size.x, size.y) * 0.4
-		cm.bottom_radius = dist * tan(deg_to_rad(18.0))
+		# the cylinder's top end points at the pitch (see the rotation below):
+		# narrow at the lamp, wide where it lands
+		cm.bottom_radius = maxf(size.x, size.y) * 0.4
+		cm.top_radius = dist * tan(deg_to_rad(14.0))
 		cm.height = dist
 		cm.radial_segments = 16
 		cm.cap_top = false
@@ -1366,7 +1368,7 @@ func _beam_material() -> StandardMaterial3D:
 	return _beam_mat
 
 
-var _beam_strength := 0.07
+var _beam_strength := 0.035
 
 
 # --- terrain ---------------------------------------------------------------------
@@ -3038,7 +3040,7 @@ func _snow_trees(layout: Layout) -> void:
 
 ## Rain or snow falling over the ground ("clear" removes it). Snow also dusts the pitch.
 func set_weather(w: String, layout: Layout) -> void:
-	_beam_strength = { "rain": 0.2, "snow": 0.22, "fog": 0.28 }.get(w, 0.07)
+	_beam_strength = { "rain": 0.09, "snow": 0.1, "fog": 0.14 }.get(w, 0.035)
 	_beam_material()
 	if _weather_node:
 		_weather_node.free()
@@ -3523,27 +3525,28 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	if s.tiers <= 1 and not stacked:
 		_facade_detail(fr, s, L, -D / 2.0, top + 1.1, is_main)
 	_gangways(fr, s, L, D)
-	# front parapet along the touchline edge
+	# front parapet along the touchline edge (stood just proud of the first
+	# row's front face: sharing the plane made the two flicker)
 	var front_m := _part("front", mat(Color(0.18, 0.18, 0.2), 0.5), Color(0.18, 0.18, 0.2), 1.0)
 	match String(s.extra("detail").get("front_style", "wall")):
 		"glass":
 			# a low kerb with glass panels above, so the front row sees through
-			lbox(fr, Vector3(0, s.plinth * 0.5, D / 2.0 - 0.04), Vector3(L, s.plinth, 0.08), front_m)
-			lbox(fr, Vector3(0, s.plinth + 0.2, D / 2.0 - 0.04), Vector3(L, 0.4, 0.03), mat(Color(0.75, 0.85, 0.9), 0.05, 0.3, 0.0, 0.3))
-			lbox(fr, Vector3(0, s.plinth + 0.41, D / 2.0 - 0.04), Vector3(L, 0.03, 0.05), _steel())
+			lbox(fr, Vector3(0, s.plinth * 0.5, D / 2.0 + 0.03), Vector3(L, s.plinth, 0.08), front_m)
+			lbox(fr, Vector3(0, s.plinth + 0.2, D / 2.0 + 0.03), Vector3(L, 0.4, 0.03), mat(Color(0.75, 0.85, 0.9), 0.05, 0.3, 0.0, 0.3))
+			lbox(fr, Vector3(0, s.plinth + 0.41, D / 2.0 + 0.03), Vector3(L, 0.03, 0.05), _steel())
 		"rail":
 			# a kerb with a steel rail on posts
-			lbox(fr, Vector3(0, s.plinth * 0.5, D / 2.0 - 0.04), Vector3(L, s.plinth, 0.08), front_m)
-			lbox(fr, Vector3(0, s.plinth + 0.36, D / 2.0 - 0.04), Vector3(L, 0.035, 0.035), _steel())
-			lbox(fr, Vector3(0, s.plinth + 0.18, D / 2.0 - 0.04), Vector3(L, 0.02, 0.02), _steel())
+			lbox(fr, Vector3(0, s.plinth * 0.5, D / 2.0 + 0.03), Vector3(L, s.plinth, 0.08), front_m)
+			lbox(fr, Vector3(0, s.plinth + 0.36, D / 2.0 + 0.03), Vector3(L, 0.035, 0.035), _steel())
+			lbox(fr, Vector3(0, s.plinth + 0.18, D / 2.0 + 0.03), Vector3(L, 0.02, 0.02), _steel())
 			var posts: Array[Transform3D] = []
 			var px := -L / 2.0 + 0.1
 			while px <= L / 2.0:
-				posts.append(Transform3D(Basis().scaled(Vector3(0.03, 0.38, 0.03)), Vector3(px, s.plinth + 0.19, D / 2.0 - 0.04)))
+				posts.append(Transform3D(Basis().scaled(Vector3(0.03, 0.38, 0.03)), Vector3(px, s.plinth + 0.19, D / 2.0 + 0.03)))
 				px += 1.2
 			_mm(fr, posts, _steel())
 		_:
-			lbox(fr, Vector3(0, s.plinth * 0.5 + 0.12, D / 2.0 - 0.04), Vector3(L, s.plinth + 0.24, 0.08), front_m)
+			lbox(fr, Vector3(0, s.plinth * 0.5 + 0.12, D / 2.0 + 0.03), Vector3(L, s.plinth + 0.24, 0.08), front_m)
 	if is_main:
 		_tunnel_and_gantry(fr, s, L, D, top)
 	var open_end := {}
@@ -5936,7 +5939,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		sector(root, cf, o + v + 0.04, o + v + 0.7, hgt, hgt + 0.07, seat)
 	if o > 0.0:
 		# the front wall facing the pitch, round the curve
-		sector(root, cf, o - 0.12, o, 0.0, row_height(0, s) + 0.05, facade_mat(s))
+		sector(root, cf, o - 0.15, o - 0.03, 0.0, row_height(0, s) + 0.05, facade_mat(s))
 	for k in range(1, s.tiers):
 		var base := tier_base(s, k)
 		var tf := o + float(tier_front(s, k))
@@ -9533,8 +9536,12 @@ func _seat_pattern(layout: Layout, s: Stand, slots: Array) -> Array[Color]:
 			var cf := corner_frame(s.side, layout.pitch)
 			var rel: Vector2 = (sl[0] as Vector2) - cf["centre"]
 			u = atan2(rel.y * float(cf["sz"]), rel.x * float(cf["sx"])) * (row + 2.0)
+			if float(cf["sx"]) * float(cf["sz"]) < 0.0:
+				u = -u   # these two corners run the other way round, seen from the pitch
 		else:
-			u = (sl[0] as Vector2).dot(along)   # left to right as seen from the pitch
+			# left to right as seen from the pitch: facing the stand, your right
+			# hand points along -along
+			u = -(sl[0] as Vector2).dot(along)
 		cols.append(u)
 		min_u = minf(min_u, u)
 		max_u = maxf(max_u, u)
