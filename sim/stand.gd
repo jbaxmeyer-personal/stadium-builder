@@ -75,6 +75,7 @@ var offset: int = 0
 var length: int = 1
 var depth: int = 1     # ground tiles deep; each tile holds ROWS_PER_TILE rows of seats
 var roof_lights := false   # floodlights fitted along the roof's front edge (needs a roof)
+var paving := ""   # cosmetic: this stand's concourse paving (a path item id), "" = the ground's choice
 var tier_seats: Array = []   # seating of each tier (type ids); missing or "" = type_id (tier 0's)
 var short: int = 0     # seat rows left off the back tile (0 .. ROWS_PER_TILE - 1): a back walkway
 var setback: int = 0
@@ -453,7 +454,7 @@ func to_dict() -> Dictionary:
 		"side": side, "type": type_id, "offset": offset,
 		"length": length, "depth": depth, "setback": setback,
 		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
-		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang, "short": short, "tier_seats": tier_seats.duplicate(), "roof_lights": roof_lights,
+		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang, "short": short, "tier_seats": tier_seats.duplicate(), "roof_lights": roof_lights, "paving": paving,
 		"extras": extras.duplicate(true), "v": 2,
 	}
 
@@ -467,6 +468,7 @@ static func from_dict(d: Dictionary) -> Stand:
 	s.shape = d.get("shape", "square")
 	s.roundness = float(d.get("roundness", 1.0))
 	s.sponsor = ""   # stand naming rights were dropped; old saves lose them
+	s.paving = String(d.get("paving", ""))
 	s.price_adj = float(d.get("price_adj", 0.0))
 	s.away = bool(d.get("away", false))
 	s.wear = int(d.get("wear", 0))

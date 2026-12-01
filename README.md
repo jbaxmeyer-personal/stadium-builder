@@ -130,6 +130,9 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   mast: pylon, slim pole, candle or mast; two or more light the ground; select one to set
   every mast's height, lamps and colour) or tick Floodlights on the roof in a stand's card.
   Without lights, evening fixtures move to a weekday afternoon and fewer fans can come.
+- **Concourse paving:** Roads & paths has a **Concourse** path (poured concrete, like the
+  concourses) to lead fans from the gates. Looks > Concourse paving picks what every
+  concourse is paved with (any path surface); a stand's Look tab can override it.
 - **Gates:** Stands > Turnstile gate (gatehouse, modern, doors or an old brick hut),
   against a stand's outside wall or out on concourse paving or a path. Gates serve the
   whole ground: fans queue at the nearest gate they can walk to along paving (concourses

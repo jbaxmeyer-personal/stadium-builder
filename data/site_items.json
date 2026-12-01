@@ -7,6 +7,12 @@
       "cost": 900,
       "tip": "Connects car parks and bus stops to the street"
     },
+    "path_poured": {
+      "name": "Concourse",
+      "group": "path",
+      "cost": 200,
+      "tip": "Poured concrete, like the concourses behind the stands. Fans walk on it to the gates"
+    },
     "path_concrete": {
       "name": "Concrete paving",
       "group": "path",

@@ -28,7 +28,7 @@ const DOCK := {
 		["stands", "Stands", "stands_cat", ["pitch", "stand", "gate", "floodlight"]],
 		["bowl", "In the bowl", "bowl_cat", ["video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
-		["site", "Roads & paths", "road_cat", ["road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
+		["site", "Roads & paths", "road_cat", ["road", "path_poured", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
 		["green", "Landscaping", "green_cat", ["tree_oak", "tree_birch", "tree_pine", "tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bench_stone", "bin", "lamp", "lamp_heritage", "lamp_banner", "flagpole", "flagpole_stripes", "fence", "fence_palisade", "wall_brick", "lawn_stripes", "bike_rack", "bollards", "planter", "signpost"]],
 		["around", "Around", "around_cat", ["clubhouse", "tea_bar", "statue", "memorial", "club_gates", "ground_sign", "atrium", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "ticket_office", "museum", "hotel"]],
 		["land", "Land", "land_cat", ["land_N", "land_S", "land_E", "land_W"]],
@@ -702,11 +702,28 @@ func _tile_enabled(id: String) -> bool:
 
 
 ## The "Looks" tray: instant style choices for the whole ground.
+## Every paving (path) item, for the concourse surface choice.
+func paving_ids() -> Array:
+	var out: Array = []
+	for id in m.config.site_items:
+		if String(m.config.site_items[id]["group"]) == "path":
+			out.append(id)
+	return out
+
+
+func paving_names() -> Dictionary:
+	var out := {}
+	for id in paving_ids():
+		out[id] = String(m.config.site_items[id]["name"]).replace(" paving", "").replace(" path", "")
+	return out
+
+
 func _looks_tray() -> void:
 	var groups := [["SKY", Layout.SKIES, func(v: String):
 			m.game.set_sky(v)
 			m._set_night(false), m.game.layout.sky, { "sunny": "Sunny", "cloudy": "Cloudy", "overcast": "Overcast", "golden": "Golden hour", "dusk": "Dusk (lights on)" }],
 		["SURROUNDINGS", Layout.SURROUNDINGS, func(v: String): m.game.set_surroundings(v), m.game.layout.surroundings, SURROUND_NAMES],
+		["CONCOURSE PAVING", paving_ids(), func(v: String): m.game.layout.concourse_paving = v, m.game.layout.concourse_paving, paving_names()],
 		["BOWL SHAPE", ["square", "oval"], func(v: String):
 				var ov: Dictionary = m.game.layout.oval
 				m._report_err(m.game.set_oval(v == "oval", int(ov["ends"]), int(ov["sides"]), float(ov["n"]))), "oval" if bool(m.game.layout.oval["on"]) else "square",
@@ -1595,6 +1612,12 @@ func _stand_card(i: int) -> void:
 	vl.custom_minimum_size = Vector2(260, 0)
 	card_body.add_child(vl)
 	card_body = _tab_boxes["look"]
+	var pv_names := paving_names()
+	pv_names[""] = "As the ground (%s)" % String(pv_names.get(g.layout.concourse_paving, "Concourse"))
+	card_body.add_child(_chips("Concourse paving", [""] + paving_ids(), pv_names, s.paving, func(v: String):
+		s.paving = v
+		m._world_sig = 0
+		m._refresh()))
 	if g.layout.stands.size() > 1:
 		# borrow another stand's whole look (roof, materials, colours, seats)
 		var cp := OptionButton.new()

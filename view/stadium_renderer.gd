@@ -2722,8 +2722,17 @@ var _hollow_from := 999   # rows from this index back are raised over an interna
 ## transport links with no road or a long walk.
 func _build_site(layout: Layout, config: SimConfig) -> void:
 	var site := layout.site
-	var surf := {
+	var surf := _surfaces(layout)
+	# surfaces, merged into runs along x
+	_build_site_surfaces(layout, site, surf)
+	_build_site_rest(layout, config, site)
+
+
+## Every paving and road surface by item id (paths, roads, and concourses).
+func _surfaces(layout: Layout) -> Dictionary:
+	return {
 		"road": tex_mat("asphalt_01", Color(0.55, 0.6, 0.7), 2.0),
+		"path_poured": tex_mat("concrete_floor_02", Color(0.68, 0.67, 0.65), 3.0, true),
 		"path_concrete": tex_mat("square_concrete_pavers", (Color.html(layout.paving_tint) * 1.6) if layout.paving_tint != "" and Color.html_is_valid(layout.paving_tint) else Color(1.05, 1.15, 1.3), 1.5),
 		"path_brick": tex_mat("red_brick_03", Color(1.25, 1.05, 0.95), 0.45),
 		"path_cobble": tex_mat("square_concrete_pavers", Color(0.78, 0.76, 0.74), 0.35),
@@ -2736,7 +2745,9 @@ func _build_site(layout: Layout, config: SimConfig) -> void:
 		"path_stretcher": _paving_mat("stretcher", Color(0.6, 0.58, 0.54)),
 		"path_basket": _paving_mat("basket", Color(0.55, 0.3, 0.22)),
 	}
-	# surfaces, merged into runs along x
+
+
+func _build_site_surfaces(layout: Layout, site: Dictionary, surf: Dictionary) -> void:
 	for kind in surf:
 		for y in range(layout.plot.position.y, layout.plot.end.y):
 			var x := layout.plot.position.x
@@ -2748,6 +2759,9 @@ func _build_site(layout: Layout, config: SimConfig) -> void:
 				while x < layout.plot.end.x and site.get(Vector2i(x, y), "") == kind:
 					x += 1
 				box(_land, Vector3(x0, -0.01, y), Vector3(x, 0.03 if kind == "road" else 0.04, y + 1), surf[kind], false)
+
+
+func _build_site_rest(layout: Layout, config: SimConfig, site: Dictionary) -> void:
 	# kerbs where a road or path meets grass
 	var kerb: Array[Transform3D] = []
 	var kw := 0.12 if layout.kerb_style == "granite" else (0.1 if layout.kerb_style == "timber" else 0.08)
@@ -3201,6 +3215,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			_corner_rects.append(tiles_xz(st.tiles(layout.pitch)))
 			_corner_tiers.append(st.tiers)
 	var ghost_m := mat(Color(0.85, 0.9, 1.0), 1.0, 0.0, 0.0, 0.14)
+	var surfs := _surfaces(layout)
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var root := Node3D.new()
@@ -3231,7 +3246,8 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			box(_ghosts, Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, top, r.end.y), ghost_m, false)
 		for lv in s.tiers:
 			var y := deck_y(s, lv)
-			var deck_m := tex_mat("concrete_floor_02", Color(0.68, 0.67, 0.65), 3.0, true) if lv == 0 else tex_mat("concrete_floor_02", Color(0.62, 0.61, 0.6), 3.0, true)
+			var pave := s.paving if s.paving != "" else layout.concourse_paving
+			var deck_m: Material = surfs.get(pave, surfs["path_poured"])
 			# one multimesh per deck rather than a node per tile
 			var th := 0.05 if lv == 0 else 0.25
 			var decks: Array[Transform3D] = []
