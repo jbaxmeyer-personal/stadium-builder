@@ -30,7 +30,9 @@ func _init() -> void:
 		elif arg.begins_with("--strategy="):
 			strategy = arg.get_slice("=", 1)
 	config = SimConfig.load_default()
-	game = Season.create(config, Layout.create(config, "Autoplay"), seed)
+	var lay := Layout.create(config, "Autoplay")
+	lay.placed_gates = true   # like a player in a new game: the bot puts its own gates down
+	game = Season.create(config, lay, seed)
 	if strategy == "cheap":
 		game.set_squad_budget(config.num("league/min_squad_budget"))
 	print("strategy: ", strategy)
@@ -68,6 +70,7 @@ func _init() -> void:
 
 
 func invest() -> void:
+	ensure_gates()
 	fix_queues()
 	# floodlights once the ground has a stand and there's money to spare
 	if game.layout.floodlights == "none" and not game.layout.stands.is_empty() and game.club.cash > config.num("floodlights/set_cost") * 3.0:
@@ -75,6 +78,7 @@ func invest() -> void:
 	for _i in 20:  # a few actions per match at most
 		if not (grow_transport() or grow_facilities() or grow_stands()):
 			return
+		ensure_gates()   # a new or bigger stand gets its gates straight away
 
 
 ## Like a player reading the match report: fans late for kick-off? More gates,
@@ -95,8 +99,37 @@ func fix_queues() -> void:
 				if game.build_facility(Facility.make("escalator", t)) == "":
 					break
 		else:
-			var now := s.gate_count(config.integer("ingress/gates_per_tiles"), config.integer("ingress/auto_places_per_gate"), s.capacity(config.stand_type(s.type_id)))
-			game.set_gates(i, mini(20, now + 2))
+			place_gates(i, 2)
+
+
+## Every stand needs gates to let anyone in: about one per 1,400 places.
+func ensure_gates() -> void:
+	var counts := game.layout.gate_counts(config)
+	for i in game.layout.stands.size():
+		var s := game.layout.stands[i]
+		var need := maxi(1, ceili(s.capacity(config.stand_type(s.type_id)) / 1400.0))
+		if counts[i] < need:
+			place_gates(i, need - counts[i])
+
+
+## Put n gates against stand i's outside wall, wherever they fit.
+func place_gates(i: int, n: int) -> void:
+	var s := game.layout.stands[i]
+	var tiles := game.layout.stand_tile_map()
+	var placed := 0
+	for t in s.tiles(game.layout.pitch):
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			if placed >= n:
+				return
+			var at: Vector2i = t + d
+			if tiles.has(at) or game.layout.pitch.has_point(at):
+				continue
+			for rot in [0, 1]:
+				var f := Facility.make("gate", at)
+				f.rot = rot
+				if game.layout.gate_stand(f, config, tiles) == i and game.build_facility(f) == "":
+					placed += 1
+					break
 
 
 ## Keep transport ahead of the crowd: bus stops and car parks, then a subway.

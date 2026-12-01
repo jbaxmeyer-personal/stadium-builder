@@ -3126,6 +3126,7 @@ var _ring_reach := 0.0  # with a roof ring, every roof's reach (0 = each its own
 
 func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, selected: int, club: ClubState) -> void:
 	_pitch_rect = Rect2(layout.pitch)
+	_placed_gates = layout.placed_gates
 	_dug_col = layout.dugout_color
 	if _pitch_mat:
 		_pitch_mat.set_shader_parameter("season_wear", clampf(season_t * 1.2, 0.0, 1.0))
@@ -3220,7 +3221,10 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 				if ft.options.has("entrance"):
 					_street_entrance(f, ft, layout, config)
 			"outside":
-				_build_outside_item(f, ft)
+				if ft.kind == "gate":
+					_build_gate(f, ft, layout)
+				else:
+					_build_outside_item(f, ft)
 				_tint_last(_outside, f)
 			_:
 				var y := 0.05
@@ -4798,6 +4802,12 @@ func _problem_markers(layout: Layout, config: SimConfig, report: MatchdayReport)
 		if status.has(f) and not bool((status[f] as Dictionary).get("connected", true)):
 			var sz := f.size(ft)
 			notes.append([Vector3(f.pos.x + sz.x / 2.0, 2.6, f.pos.y + sz.y / 2.0), "NO ROAD"])
+	if layout.placed_gates:
+		var gc := layout.gate_counts(config)
+		for i in layout.stands.size():
+			if gc[i] <= 0:
+				var bb := stand_aabb(layout.stands[i], layout.pitch)
+				notes.append([bb.get_center() + Vector3(0, bb.size.y / 2.0 + 2.0, 0), "NO GATES"])
 	if report != null and report.home and show_problems:
 		# one marker per stand's concourse: what ran out and how many gave up
 		var by_label := {}
@@ -5094,7 +5104,7 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	if String(ent["color"]) != "" and Color.html_is_valid(String(ent["color"])):
 		club_c = Color.html(String(ent["color"]))
 	_gate_word = String(ent["text"]).to_upper() if String(ent["text"]) != "" else "TURNSTILES"
-	for e in n_ent:
+	for e in (0 if _placed_gates else n_ent):   # on new grounds the player places the gates
 		var cx := -L / 2.0 + (e + 0.5) * L / n_ent
 		if ent_style == "doors":
 			# a small stand: plain turnstile doors set into the wall
@@ -5183,6 +5193,56 @@ func _stair_tower(fr: Node3D, cx: float, out: float, h: float, club_c: Color) ->
 
 ## One turnstile entrance on a stand's back wall (local -Z is outside).
 var _gate_word := "TURNSTILES"
+var _placed_gates := false
+
+
+## A turnstile gate the player put down: a gatehouse against the stand's
+## outside wall, its archway leading in.
+func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
+	var st := layout.stand_tile_map()
+	var si := layout.gate_stand(f, _config, st)
+	var fs := f.size(ft)
+	var c := Vector2(f.pos) + Vector2(fs) / 2.0
+	var d := Vector2.ZERO
+	for tile in f.tiles(ft):
+		for dd in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			if d == Vector2.ZERO and st.has(tile + dd) and not layout.pitch.has_point(tile + dd):
+				d = Vector2(dd)
+	if d == Vector2.ZERO:
+		d = Vector2.UP
+	# the frame sits on the wall line, +z pointing into the stand
+	var half := (fs.x if d.x != 0.0 else fs.y) / 2.0
+	var fr := Node3D.new()
+	fr.position = Vector3(c.x + d.x * half, 0.0, c.y + d.y * half)
+	fr.basis = Basis.looking_at(-Vector3(d.x, 0.0, d.y), Vector3.UP)
+	_outside.add_child(fr)
+	var idx := 0
+	for g in layout.facilities:
+		if g == f:
+			break
+		if g.type_id == f.type_id and layout.gate_stand(g, _config, st) == si:
+			idx += 1
+	var plinth_m := tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5), 2.0)
+	var frame_m := mat(Color(0.24, 0.25, 0.27), 0.4, 0.7)
+	var club_c := _club.primary_color if _club else Color(0.8, 0.1, 0.1)
+	if si >= 0:
+		var ent := layout.stands[si].extra("entrances")
+		if String(ent["color"]) != "" and Color.html_is_valid(String(ent["color"])):
+			club_c = Color.html(String(ent["color"]))
+		_gate_word = String(ent["text"]).to_upper() if String(ent["text"]) != "" else "TURNSTILES"
+	match _style(f, ft):
+		"doors":
+			# plain turnstile doors in a little brick surround
+			lbox(fr, Vector3(0, 1.0, -0.15), Vector3(1.6, 2.0, 0.3), tex_mat("red_brick_03", Color.WHITE, 1.0))
+			lbox(fr, Vector3(0, 0.6, -0.31), Vector3(0.9, 1.2, 0.03), mat(Color(0.12, 0.13, 0.14), 0.6))
+			lbox(fr, Vector3(0, 1.45, -0.32), Vector3(1.2, 0.3, 0.03), mat(club_c, 0.5))
+		"modern":
+			# a glass pavilion with a club-coloured canopy
+			lbox(fr, Vector3(0, 1.2, -0.7), Vector3(2.4, 2.4, 1.4), mat(Color(0.55, 0.7, 0.8), 0.05, 0.3, 0.0, 0.45))
+			lbox(fr, Vector3(0, 2.5, -0.8), Vector3(2.8, 0.15, 1.8), mat(club_c, 0.4))
+			lbox(fr, Vector3(0, 0.02, -0.9), Vector3(3.0, 0.04, 2.0), plinth_m)
+		_:
+			_gatehouse(fr, 0.0, 0.0, idx, plinth_m, frame_m, club_c)
 
 
 func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material, frame_m: Material, club_c: Color) -> void:
@@ -9262,7 +9322,7 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 				bucket[0].append(Transform3D(basis, Vector3(p.x, y, p.y)))
 				# rain on an open stand: up go the umbrellas
 				if wet_open and rng.randf() < 0.14:
-					umbrellas.append(Transform3D(Basis().scaled(Vector3(0.42, 0.12, 0.42)), Vector3(p.x, y + 1.05, p.y)))
+					umbrellas.append(Transform3D(Basis().scaled(Vector3(0.42, 0.12, 0.42)), Vector3(p.x, y + (0.62 if seated else 1.05), p.y)))   # over a seated fan, or a standing one
 					umb_c.append([_club.primary_color, _club.secondary_color, Color(0.12, 0.12, 0.14), Color(0.2, 0.3, 0.6)][rng.randi_range(0, 3)])
 				bucket[2].append(Color(rng.randf(), t.noise / 1.5, rng.randf(), kind))
 	if _umbrella_node and is_instance_valid(_umbrella_node):

@@ -25,7 +25,7 @@ const C_BAD := Color(1.0, 0.5, 0.42)
 ## Build categories per layer: [id, label, icon, [item ids]]
 const DOCK := {
 	"stadium": [
-		["stands", "Stands", "stands_cat", ["pitch", "stand"]],
+		["stands", "Stands", "stands_cat", ["pitch", "stand", "gate"]],
 		["bowl", "In the bowl", "bowl_cat", ["floodlight", "video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
@@ -1001,9 +1001,12 @@ func _one_stand_layout(s: Stand) -> Layout:
 	var keep: Array[Stand] = [l.stands[idx]]
 	var conc := l.concourse_tile_map(m.config)
 	var facs: Array[Facility] = []
+	var st := l.stand_tile_map()
 	for f in l.facilities:
 		if conc.has(f.pos) and conc[f.pos] == idx:
 			facs.append(f)
+		elif m.config.facility_type(f.type_id).kind == "gate" and l.gate_stand(f, m.config, st) == idx:
+			facs.append(f)   # its gates
 	l.stands = keep
 	l.facilities = facs
 	return l
@@ -1529,9 +1532,16 @@ func _stand_card(i: int) -> void:
 		card_body.add_child(_slider("Overhang", 0, maxi(1, s.depth / 2 - 1), 1, s.overhang, func(v: float):
 			m._report_err(m.game.set_overhang(i, int(v)))
 			m._refresh()))
-	card_body.add_child(_slider("Gates", 1, 20, 1, s.gate_count(m.config.integer("ingress/gates_per_tiles"), m.config.integer("ingress/auto_places_per_gate"), s.capacity(m.config.stand_type(s.type_id))), func(v: float):
-		m._report_err(m.game.set_gates(i, int(v)))
-		m._refresh()))
+	var n_gates: int = g.layout.gate_counts(m.config)[i]
+	if g.layout.placed_gates:
+		var gl := _label(("Gates: %d" % n_gates) if n_gates > 0 else "NO GATES: nobody can get in. Place Turnstile gates (Stands) against this stand's outside wall.", 12, C_TEXT if n_gates > 0 else C_BAD)
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gl.custom_minimum_size = Vector2(260, 0)
+		card_body.add_child(gl)
+	else:
+		card_body.add_child(_slider("Gates", 1, 20, 1, n_gates, func(v: float):
+			m._report_err(m.game.set_gates(i, int(v)))
+			m._refresh()))
 	var cap_now: int = s.capacity(m.config.stand_type(s.type_id))
 	var est: Dictionary = MatchdaySim.simulate_ingress(m.config, _one_stand_layout(s), [{ "attendance": cap_now, "capacity": cap_now }] as Array[Dictionary], g.club.staff_level("stewards"))
 	var it := "Full house: about %d min queueing" % roundi(float(est["wait"]))

@@ -53,7 +53,9 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   level, prize money that grows each round. Finish in the First Division's top eight
   for continental nights next season (Champions Cup 1-4, Continental League 5-6,
   Conference Cup 7-8).
-- **Getting in:** each stand has turnstile gates (Build tab); upper tiers need stairs,
+- **Getting in:** fans only get into a stand through the **turnstile gates** you place
+  (Stands > Turnstile gate) against its outside wall; a stand with none shows NO GATES and
+  takes nobody. More gates, shorter queues. (Old saves keep their automatic gates.) Upper tiers need stairs,
   spiral ramps, escalators or lifts (Concourse > Stairs & lifts). Fans who can't get
   in by kick-off are late and unhappy; the stand card estimates the queue.
 - **Stand shape:** rake (15-40°), front-row height and extra concourse behind; shallow

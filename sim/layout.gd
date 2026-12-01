@@ -30,6 +30,7 @@ var height: int:
 	get: return plot.size.y
 var pitch: Rect2i
 var pitch_placed := true   # a new game starts with an empty plot (false) until the pitch goes down
+var placed_gates := false               # true: fans only get in through gates the player placed (new games); false: automatic gates (old saves)
 var floodlights: String = "none"         # a bought set of lights ("none" = only the masts placed by hand)
 var pitch_pattern: String = "plain"      # cosmetic
 var surroundings: String = "town"        # cosmetic: what's around the ground
@@ -385,14 +386,49 @@ func facility_error(f: Facility, config: SimConfig, ctx: Dictionary) -> String:
 				if stands[ctx["concourse"][tile]].tiers <= f.level:
 					return "%s: that stand has no level %d concourse (add a tier)" % [f.label(), f.level]
 			"outside":
+				if t.kind == "gate":
+					# a gate goes against a stand's outside wall (on open ground or its concourse)
+					if pitch.has_point(tile) or stand_tiles.has(tile):
+						return "%s: needs to go against a stand's outside wall" % f.label()
+					continue
 				if pitch.has_point(tile) or stand_tiles.has(tile) or ctx["concourse"].has(tile):
 					return "%s: needs open ground outside the stands" % f.label()
 			"underground":
 				if pitch.grow(1).has_point(tile):
 					return "%s: can't dig under the pitch" % f.label()
+	if t.kind == "gate" and gate_stand(f, config, stand_tiles) < 0:
+		return "%s: needs to go against a stand's outside wall" % f.label()
 	for tile in f.tiles(t):
 		taken[tile] = true
 	return ""
+
+
+## The stand a turnstile gate lets fans into: the one it stands against
+## (side by side, not just at a corner). -1 for none.
+func gate_stand(f: Facility, config: SimConfig, stand_tiles := {}) -> int:
+	if stand_tiles.is_empty():
+		stand_tiles = stand_tile_map()
+	for tile in f.tiles(config.facility_type(f.type_id)):
+		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var n: Vector2i = tile + d
+			if stand_tiles.has(n) and not pitch.has_point(n):
+				return stand_tiles[n]
+	return -1
+
+
+## Gates per stand: the placed ones (new games), else each stand's automatic count.
+func gate_counts(config: SimConfig) -> Array[int]:
+	var out: Array[int] = []
+	for s in stands:
+		out.append(0 if placed_gates else s.gate_count(config.integer("ingress/gates_per_tiles"), config.integer("ingress/auto_places_per_gate"), s.capacity(config.stand_type(s.type_id))))
+	if placed_gates:
+		var st := stand_tile_map()
+		for f in facilities:
+			if config.facility_type(f.type_id).kind == "gate":
+				var i := gate_stand(f, config, st)
+				if i >= 0:
+					out[i] += 1
+	return out
 
 
 ## The stand a tile touches (any of its 8 neighbours), or -1.
@@ -643,7 +679,7 @@ func to_dict() -> Dictionary:
 	var f := []
 	for fa in facilities:
 		f.append(fa.to_dict())
-	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
+	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
 
 
 func _site_list() -> Array:
@@ -666,6 +702,7 @@ static func from_dict(d: Dictionary, config: SimConfig) -> Layout:
 		var at: Array = d["pitch_at"]
 		l.pitch.position = Vector2i(int(at[0]), int(at[1]))
 	l.pitch_placed = bool(d.get("pitch_placed", true))
+	l.placed_gates = bool(d.get("placed_gates", false))
 	l.floodlights = d.get("floodlights", "pylons")
 	l.pitch_pattern = d.get("pitch_pattern", "stripes")
 	l.surroundings = d.get("surroundings", "town")

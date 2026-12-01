@@ -90,3 +90,41 @@ func test_ramp_tower_against_the_outside_of_a_stand_counts() -> void:
 	assert_gt(float(after["stands"][0]["climb_rate"]), float(before["stands"][0]["climb_rate"]))
 	# but not out in the open
 	assert_ne(s.build_facility(Facility.make("spiral_ramp", s.layout.plot.position)), "")
+
+
+func test_placed_gates_let_the_fans_in() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 21)
+	s.club.cash = 1e9
+	s.layout.placed_gates = true
+	s.layout.facilities = s.layout.facilities.filter(func(f: Facility) -> bool: return config.facility_type(f.type_id).kind != "gate")
+	assert_eq(s.layout.gate_counts(config)[0], 0, "no gates placed yet")
+	var fx := Fixture.make("X")
+	var none := MatchdaySim.run(config, s.layout, s.club, fx, 3)
+	assert_eq(int(none.stands[0]["attendance"]), 0, "no gates, nobody gets in")
+	assert_true(none.stands[0].get("no_gates", false))
+	# a gate against the stand's outside wall
+	var st: Stand = s.layout.stands[0]
+	var tiles := s.layout.stand_tile_map()
+	var placed := false
+	for t in st.tiles(s.layout.pitch):
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var at: Vector2i = t + d
+			if placed or tiles.has(at) or s.layout.pitch.has_point(at):
+				continue
+			if s.build_facility(Facility.make("gate", at)) == "":
+				placed = true
+	assert_true(placed, "a gate fits against the stand")
+	assert_eq(s.layout.gate_counts(config)[0], 1)
+	var some := MatchdaySim.run(config, s.layout, s.club, fx, 3)
+	assert_gt(int(some.stands[0]["attendance"]), 0, "fans come in through it")
+	# not in the middle of nowhere
+	var far := Vector2i(s.layout.plot.position.x + 1, s.layout.plot.position.y + 1)
+	assert_ne(s.build_facility(Facility.make("gate", far)), "", "a gate must stand against a stand")
+	var back := Layout.from_dict(s.layout.to_dict(), config)
+	assert_true(back.placed_gates, "kept in a save")
+
+
+func test_old_grounds_keep_automatic_gates() -> void:
+	var l := Layout.load_json("res://data/layouts/seated_bowl.json", config)
+	assert_false(l.placed_gates)
+	assert_gt(l.gate_counts(config)[0], 0)

@@ -60,6 +60,7 @@ func _ready() -> void:
 
 func _new_game() -> Season:
 	var l := Layout.create(config, "My Stadium")   # the pitch starts in the middle; it can be moved
+	l.placed_gates = true   # fans get in through the gates the player puts down
 	return Season.create(config, l, int(Time.get_unix_time_from_system()))
 
 

@@ -756,6 +756,22 @@
       "van"
     ]
   },
+  "gate": {
+    "name": "Turnstile gate",
+    "kind": "gate",
+    "layer": "outside",
+    "size": [
+      2,
+      1
+    ],
+    "build_cost": 15000,
+    "upkeep_per_match": 40,
+    "styles": [
+      "gatehouse",
+      "modern",
+      "doors"
+    ]
+  },
   "floodlight": {
     "name": "Floodlight mast",
     "kind": "lighting",

@@ -214,7 +214,9 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 			var pool := config.stand_type(s.tier_type(k)).demand_pool
 			cap_by_type[pool] = cap_by_type.get(pool, 0) + s.tier_places(k, t0)
 	var out: Array[Dictionary] = []
-	for s in layout.stands:
+	var gates := layout.gate_counts(config)
+	for si in layout.stands.size():
+		var s := layout.stands[si]
 		var t0 := config.stand_type(s.type_id)
 		var cap := s.capacity(t0)
 		var price_mult := 1.0 + s.price_adj
@@ -231,6 +233,8 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 			var ck := s.tier_places(k, t0)
 			var share := float(ck) / float(maxi(1, cap_by_type[tk.demand_pool]))
 			var ak: int = mini(ck, roundi(demand.get(tk.demand_pool, 0) * share * view * pow(price_mult, tk.elasticity)))
+			if gates[si] <= 0:
+				ak = 0   # no gates, no way in
 			att += ak
 			noise += tk.noise * ck
 			var j := ids.find(id)
@@ -251,7 +255,9 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 			"steep": steepness(config, s),
 		}
 		if mix.size() > 1:
-			entry["mix"] = mix   # tiers with different seating, for the ticket money
+			entry["mix"] = mix
+		if gates[si] <= 0:
+			entry["no_gates"] = true   # tiers with different seating, for the ticket money
 		out.append(entry)
 	return out
 
@@ -303,10 +309,11 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 	var total_late := 0
 	var total := 0
 	var wait_sum := 0.0
+	var gates := layout.gate_counts(config)
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var att: int = stands[i]["attendance"]
-		var gate_rate := s.gate_count(per_tiles, config.integer("ingress/auto_places_per_gate"), s.capacity(config.stand_type(s.type_id))) * per_gate
+		var gate_rate := gates[i] * per_gate
 		var upper := att * (s.tiers - 1) / maxi(1, s.tiers)
 		var climb_rate := s.length * config.num("ingress/builtin_stairs_per_tile") + float(climb.get(i, 0.0))
 		# the rush: late_share of the crowd in the last `window` minutes
