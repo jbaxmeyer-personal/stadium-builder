@@ -108,18 +108,18 @@ func _build() -> void:
 		var prop: String = k[1]
 		var box := VBoxContainer.new()
 		box.add_child(ui._label(k[0], 11, ui.C_MUTED))
-		var cp := ColorPickerButton.new()
+		var cp := Button.new()
 		cp.custom_minimum_size = Vector2(70, 30)
-		cp.edit_alpha = false
-		cp.color = c.get(prop)
-		var pk := cp.get_picker()
-		pk.picker_shape = ColorPicker.SHAPE_HSV_WHEEL
-		pk.presets_visible = false
-		pk.color_modes_visible = true
-		cp.color_changed.connect(func(col: Color):
+		var paint_btn := func(col: Color) -> void:
+			var sb: StyleBox = ui._box(col, 6, Color(1, 1, 1, 0.35), 1, 2)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				cp.add_theme_stylebox_override(st, sb)
+		paint_btn.call(c.get(prop))
+		cp.pressed.connect(func(): ui.pick_colour(String(k[0]) + " colour", c.get(prop), func(col: Color):
 			c.set(prop, col)
-			preview.refresh())
-		cp.popup_closed.connect(func(): ui.m._refresh())
+			paint_btn.call(col)
+			preview.refresh()
+			ui.m._refresh()))
 		box.add_child(cp)
 		cols.add_child(box)
 	cols.add_child(VSeparator.new())

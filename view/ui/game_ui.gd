@@ -1054,21 +1054,73 @@ func _slider(label: String, lo: float, hi: float, step: float, value: float, cb:
 
 ## A colour button that opens the full picker (hue wheel, saturation, value,
 ## hex). Applies when the picker closes.
-func _picker(tip: String, col: Color, cb: Callable, sz := Vector2(62, 60)) -> ColorPickerButton:
-	var cp := ColorPickerButton.new()
-	cp.custom_minimum_size = sz
-	cp.edit_alpha = false
-	cp.color = col
-	cp.tooltip_text = tip + " (any colour)"
-	var pk := cp.get_picker()
-	pk.picker_shape = ColorPicker.SHAPE_HSV_WHEEL
-	pk.presets_visible = false
-	cp.popup_closed.connect(func():
-		cb.call(cp.color)
+## A colour button: shows the colour; clicking it opens the colour dialog
+## (OK / Cancel). The callback runs only on OK, after the dialog has closed.
+func _picker(tip: String, col: Color, cb: Callable, sz := Vector2(62, 60)) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = sz
+	b.tooltip_text = tip + " (any colour)"
+	var sb := _box(col, 6, Color(1, 1, 1, 0.35), 1, 2)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.pressed.connect(func(): pick_colour(tip, col, func(c: Color):
+		cb.call(c)
 		m._refresh()
 		if category == "looks" and tray.visible:
-			_open_category.call_deferred("looks"))
-	return cp
+			_open_category.call_deferred("looks")))
+	return b
+
+
+var _colour_dlg: Control
+
+
+## The one colour dialog: a wheel, hex entry, OK and Cancel. `cb` gets the
+## colour on OK (deferred, once the dialog is gone, so a rebuild can't pull
+## the dialog out from under itself).
+func pick_colour(title: String, col: Color, cb: Callable) -> void:
+	if _colour_dlg and is_instance_valid(_colour_dlg):
+		_colour_dlg.queue_free()
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.35)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	_colour_dlg = shade
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _box(Color(0.1, 0.12, 0.16, 0.98), 12, C_ACCENT, 1, 12))
+	shade.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	v.add_child(_label(title, 14))
+	var pk := ColorPicker.new()
+	pk.edit_alpha = false
+	pk.picker_shape = ColorPicker.SHAPE_HSV_WHEEL
+	pk.presets_visible = false
+	pk.color = col
+	v.add_child(pk)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 8)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	cancel.custom_minimum_size = Vector2(90, 32)
+	cancel.pressed.connect(func(): shade.queue_free())
+	row.add_child(cancel)
+	var ok := Button.new()
+	ok.text = "OK"
+	ok.custom_minimum_size = Vector2(90, 32)
+	ok.add_theme_stylebox_override("normal", _box(Color(C_ACCENT, 0.85), 8, C_ACCENT, 1, 4))
+	ok.add_theme_color_override("font_color", Color(0.08, 0.08, 0.1))
+	ok.pressed.connect(func():
+		var chosen := pk.color
+		shade.queue_free()
+		cb.call_deferred(chosen))
+	row.add_child(ok)
+	v.add_child(row)
+	(func():
+		panel.reset_size()
+		panel.position = (get_viewport_rect().size - panel.size) / 2.0).call_deferred()
 
 
 func _swatch(col: Color, tip: String, on: bool, cb: Callable, text := "") -> Button:
@@ -1085,8 +1137,15 @@ func _swatch(col: Color, tip: String, on: bool, cb: Callable, text := "") -> But
 	return b
 
 
+var _card_sel_key := ""
+
+
 func refresh_card() -> void:
 	# never free() here: this often runs from a button inside the card
+	var sel_key := "%d|%d" % [m.selected, m.selected_fac]
+	if sel_key == _card_sel_key and card.visible:
+		_card_keep_scroll = card_scroll.scroll_vertical   # same thing, rebuilt: stay where you were
+	_card_sel_key = sel_key
 	card_body = _card_root
 	for c in card_body.get_children():
 		card_body.remove_child(c)
@@ -1116,6 +1175,14 @@ func _place_card() -> void:
 	card.reset_size()
 	card.position = Vector2(get_viewport_rect().size.x - card.size.x - 12, 70)
 	_place_dock()
+	# a click that rebuilds the card keeps your place in it
+	if _card_keep_scroll >= 0:
+		var keep := _card_keep_scroll
+		_card_keep_scroll = -1
+		(func(): card_scroll.scroll_vertical = keep).call_deferred()
+
+
+var _card_keep_scroll := -1
 
 
 func _stand_card(i: int) -> void:
@@ -1310,13 +1377,7 @@ func _stand_card(i: int) -> void:
 		looks.add_child(_swatch(col, FACADE_NAMES[ff] + " walls", ff == s.facade, func():
 			m._report_err(m.game.set_facade(i, ff))
 			m._refresh()))
-	var seat := ColorPickerButton.new()
-	seat.custom_minimum_size = Vector2(40, 30)
-	seat.tooltip_text = "Seat colour"
-	seat.edit_alpha = false
-	seat.color = m.renderer.seat_color(s)
-	seat.popup_closed.connect(func(): m._restyle("", seat.color.to_html(false)))
-	looks.add_child(seat)
+	looks.add_child(_picker("Seat colour", m.renderer.seat_color(s), func(c: Color): m._restyle("", c.to_html(false)), Vector2(40, 30)))
 	card_body.add_child(looks)
 	# seats, aisles and the stand's small parts
 	var dt := s.extra("detail")
@@ -2108,7 +2169,7 @@ func toast(text: String) -> void:
 
 func hover_tip(text: String) -> void:
 	hover_label.text = text
-	hover_label.visible = text != ""
+	hover_label.visible = text != "" and not _over_ui(get_viewport().get_mouse_position())
 	hover_label.position = get_global_mouse_position() + Vector2(18, 14)
 
 
@@ -2137,24 +2198,34 @@ func _toggle_window(id: String) -> void:
 	var w := PanelContainer.new()
 	add_child(w)
 	windows[id] = w
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	w.add_child(v)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 10)
+	w.add_child(outer)
 	var head := HBoxContainer.new()
 	var title := _label({ "club": "CLUB", "settings": "SETTINGS", "report": "MATCH REPORT", "history": "HISTORY", "league": "LEAGUE & SQUAD" }[id], 16)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(_icon_button("cross", "Close", 28, func(): _toggle_window(id)))
-	v.add_child(head)
+	outer.add_child(head)
+	# the body scrolls when it's taller than the screen (the title bar stays put)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(sc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	sc.add_child(v)
 	match id:
 		"club": _club_window(v)
 		"settings": _settings_window(v)
 		"report": _report_window(v)
 		"history": v.add_child(HistoryWindow.new(m.game))
 		"league": v.add_child(LeagueWindow.new(m, league_tab))
-	w.reset_size()
-	var vp := get_viewport_rect().size
-	w.position = (vp - w.size) / 2.0
+	(func():
+		var vp := get_viewport_rect().size
+		var want := v.get_combined_minimum_size()
+		sc.custom_minimum_size = Vector2(want.x + 12.0, minf(want.y, vp.y - 140.0))
+		w.reset_size()
+		w.position = (vp - w.size) / 2.0).call()
 
 
 func _club_window(v: VBoxContainer) -> void:
@@ -2528,6 +2599,9 @@ func _guide_target() -> Vector2:
 
 
 func _process(delta: float) -> void:
+	# the world's hover text never sits over a menu
+	if hover_label.visible and _over_ui(get_viewport().get_mouse_position()):
+		hover_label.visible = false
 	if guide_step < 0 or not guide_panel.visible:
 		return
 	_guide_t += delta
@@ -2732,6 +2806,10 @@ func refresh() -> void:
 
 ## True if a screen position is over any HUD panel (so clicks there don't build).
 func _over_ui(pos: Vector2) -> bool:
+	# whatever control is really under the mouse (panels, dialogs, menus, sliders)
+	var hc := get_viewport().gui_get_hovered_control()
+	if hc and hc.is_visible_in_tree() and hc.get_global_rect().has_point(pos):
+		return true
 	for p in [top_bar, dock, tray, card, play_panel, result_card, md_panel, rail.get_parent()] + windows.values():
 		if p and is_instance_valid(p) and p.visible and p.get_global_rect().has_point(pos):
 			return true
