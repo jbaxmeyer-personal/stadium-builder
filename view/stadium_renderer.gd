@@ -1146,16 +1146,7 @@ func _build_floodlights(layout: Layout) -> void:
 			for s in layout.stands:
 				if s.is_corner() or s.roof == "open" or s.roof_lights:
 					continue   # (stands with their own roof lights are lit below)
-				var tp := to_pitch(s.side)
-				var foot := tiles_xz(s.lower_tiles(layout.pitch))
-				var along := Vector2(abs(tp.y), abs(tp.x))
-				var length := foot.size.x if tp.x == 0.0 else foot.size.y
-				var front := foot.get_center() + tp * ((foot.size.y if tp.x == 0.0 else foot.size.x) / 2.0 + 0.6)
-				var y := stand_top(s) + ROOF_CLEARANCE + 0.9
-				var n := maxi(1, int(length / 3.0))
-				for k in n:
-					var q := front + along * ((k + 0.5) / n - 0.5) * (length - 1.0)
-					_lamp_head(Vector3(q.x, y, q.y), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0)
+				_roof_lamps(s, layout.pitch, centre)
 		"masts":
 			for side in ["N", "S"]:
 				var reach := 2.0
@@ -1228,8 +1219,26 @@ func _build_floodlights(layout: Layout) -> void:
 	set_night(_night)
 
 
-## Lamps along the front edge of a stand's roof (bought per stand).
+var _layout_ref: Layout
+var _roof_edges := {}   # Stand -> [front edge start, end] (world), set as each roof is built
+
+
+## Lamps along the front edge of a stand's roof (bought per stand): hung
+## just under and in front of the edge on short brackets, never inside it.
 func _roof_lamps(s: Stand, pitch: Rect2i, centre: Vector3) -> void:
+	if _roof_edges.has(s):
+		var a: Vector3 = _roof_edges[s][0]
+		var b: Vector3 = _roof_edges[s][1]
+		var tp2 := to_pitch(s.side)
+		var out := Vector3(tp2.x, 0, tp2.y) * 0.45
+		var steel := mat(Color(0.3, 0.31, 0.33), 0.5, 0.7)
+		var n2 := maxi(1, int(a.distance_to(b) / 3.0))
+		for k in n2:
+			var q := a.lerp(b, (k + 0.5) / n2)
+			# a bracket from the roof edge out and down to the lamp
+			box(_lights, Vector3(q.x - 0.05, q.y - 0.5, q.z - 0.05) + out * 0.5, Vector3(q.x + 0.05, q.y + 0.05, q.z + 0.05) + out * 0.5, steel)
+			_lamp_head(q + out + Vector3(0, -0.55, 0), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0)
+		return
 	var tp := to_pitch(s.side)
 	var foot := tiles_xz(s.lower_tiles(pitch))
 	var along := Vector2(abs(tp.y), abs(tp.x))
@@ -3127,6 +3136,8 @@ var _ring_reach := 0.0  # with a roof ring, every roof's reach (0 = each its own
 func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, selected: int, club: ClubState) -> void:
 	_pitch_rect = Rect2(layout.pitch)
 	_placed_gates = layout.placed_gates
+	_layout_ref = layout
+	_roof_edges = {}
 	_dug_col = layout.dugout_color
 	if _pitch_mat:
 		_pitch_mat.set_shader_parameter("season_wear", clampf(season_t * 1.2, 0.0, 1.0))
@@ -3868,6 +3879,24 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	fr.add_child(roof)
 	roof.position.z = -extra / 2.0
 	D += extra
+	# where a side stand's roof already juts out over an open corner, an end
+	# stand's roof stops short of it, so the two meet instead of overlapping
+	var full_L := L
+	if s.roof != "open" and s.side in ["E", "W"] and _layout_ref != null:
+		var trim := { -1: 0.0, 1: 0.0 }
+		for e in [-1, 1]:
+			if open_end.has(e):
+				continue   # a corner stand carries the roof round
+			var probe: Vector3 = fr.transform * Vector3(e * L / 2.0, 0, 0)
+			var nb := "N" if probe.z < _pitch_rect.get_center().y else "S"
+			for st in _layout_ref.stands:
+				if st.side != nb or st.roof == "open":
+					continue
+				var nf := tiles_xz(st.lower_tiles(_layout_ref.pitch))
+				if probe.x >= nf.position.x - 1.0 and probe.x <= nf.end.x + 1.0:
+					trim[e] = maxf(float(trim[e]), maxf(0.0, 0.8 - st.setback + s.setback))
+		L = full_L - float(trim[-1]) - float(trim[1])
+		roof.position.x = (float(trim[-1]) - float(trim[1])) / 2.0
 	_roofs.append(roof)
 	roof.visible = show_roofs
 	var rtop := maxf(top, _ring_top)   # a roof ring puts every roof at one height
@@ -3934,7 +3963,12 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		elif gap > 0.1:
 			var bm: Material = facade_mat(s, true) if String(_rs["back"]) == "closed" else mat(Color(0.6, 0.72, 0.8), 0.05, 0.3, 0.0, 0.45)
 			lbox(roof, Vector3(0, top + 1.1 + gap / 2.0, -D / 2.0 + 0.08), Vector3(L, gap, 0.1), bm)
+	# remember the roof's front edge (for lamps fitted along it)
+	if s.roof != "open":
+		var fz := roof.position.z + _roof_front(D)
+		_roof_edges[s] = [fr.transform * Vector3(roof.position.x - L / 2.0, name_y, fz), fr.transform * Vector3(roof.position.x + L / 2.0, name_y, fz)]
 	_stand_extras(s, is_main, fr, roof, L, D, name_y, name_z)
+	L = full_L
 	# floating label
 	var l := Label3D.new()
 	l.text = label["text"]
