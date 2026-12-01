@@ -15,6 +15,7 @@ var sponsor: String = ""               # naming-rights sponsor at the time
 var naming_fresh := false              # the ground's sponsor name is new this season (fans grumble)
 var transport_capacity: float
 var transport_turned_away: int
+var transport: Dictionary = {}           # arrive, can_bring, modes { walk/car/bus/rail: { want, cap, got } }
 var atmosphere_bonus: float
 var utilities: Dictionary = {}           # power / water units used
 var stands: Array[Dictionary] = []       # label, type, capacity, attendance, fill, proximity
@@ -66,7 +67,7 @@ func to_dict() -> Dictionary:
 		"layout_name": layout_name, "opponent": opponent, "big_match": big_match, "seed": seed,
 		"demand_multipliers": demand_multipliers, "demand": demand, "stands": stands,
 		"layout_facilities": layout_facilities, "transport_capacity": transport_capacity,
-		"transport_turned_away": transport_turned_away, "atmosphere_bonus": atmosphere_bonus,
+		"transport_turned_away": transport_turned_away, "transport": transport, "atmosphere_bonus": atmosphere_bonus,
 		"utilities": utilities, "milestones": milestones, "sponsor": sponsor, "naming_fresh": naming_fresh,
 		"attendance": attendance, "capacity": capacity,
 		"atmosphere": atmosphere, "pitch_quality": pitch_quality, "home_advantage": home_advantage,

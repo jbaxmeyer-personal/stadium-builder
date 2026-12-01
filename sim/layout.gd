@@ -548,16 +548,25 @@ func circulation_stand(f: Facility, config: SimConfig, conc := {}, stand_tiles :
 
 ## Fans who can get to the ground: local streets and walking plus transport links.
 func transport_capacity(config: SimConfig) -> float:
-	var cap := config.num("transport/base_capacity")
+	var cap := 0.0
+	var modes := transport_modes(config)
+	for m in modes:
+		cap += float(modes[m])
+	return cap
+
+
+## Fans each way of travelling can bring: walk (the town's walkers, nothing to
+## build), car, bus and rail (from what's built and linked to the street).
+func transport_modes(config: SimConfig) -> Dictionary:
+	var out := { "walk": config.num("transport/walk_pool"), "car": 0.0, "bus": 0.0, "rail": 0.0 }
 	var status := transport_status(config)
 	for f in facilities:
 		var ft := config.facility_type(f.type_id)
-		if status.has(f):
-			var st: Dictionary = status[f]
-			cap += ft.capacity * float(st["factor"])
-		else:
-			cap += ft.capacity
-	return cap
+		if ft.capacity <= 0.0 or ft.mode == "":
+			continue
+		var factor := float((status[f] as Dictionary)["factor"]) if status.has(f) else 1.0
+		out[ft.mode] = float(out.get(ft.mode, 0.0)) + ft.capacity * factor
+	return out
 
 
 # --- the site: roads, paths, landscaping -----------------------------------------
@@ -590,7 +599,16 @@ func solid_tiles(config: SimConfig) -> Dictionary:
 ## Painted tiles that something has since been built over are cleared.
 func prune_site(config: SimConfig) -> void:
 	var solid := solid_tiles(config)
+	# gates stand on paving: the path under them stays
+	var gate_tiles := {}
+	for f in facilities:
+		var ft := config.facility_type(f.type_id)
+		if ft.kind == "gate":
+			for t in f.tiles(ft):
+				gate_tiles[t] = true
 	for t in site.keys():
+		if gate_tiles.has(t) and config.site_items.has(site[t]) and site_group(t, config) == "path":
+			continue
 		if solid.has(t) or not in_plot(t) or not config.site_items.has(site[t]):
 			site.erase(t)
 

@@ -45,8 +45,12 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 		r.demand = compute_demand(config, club, r.demand_multipliers)
 		r.stands = compute_attendance(config, layout, r.demand)
 		apply_weather(config, layout, r.stands, fixture.weather)
-		r.transport_capacity = layout.transport_capacity(config)
-		r.transport_turned_away = apply_transport_cap(r.stands, r.transport_capacity)
+		var crowd := 0
+		for st in r.stands:
+			crowd += int(st["attendance"])
+		r.transport = travel(config, layout.transport_modes(config), club.division, crowd)
+		r.transport_capacity = float(r.transport["can_bring"])
+		r.transport_turned_away = apply_transport_cap(r.stands, float(r.transport["arrive"]))
 		fill_away_end(config, layout, club, fixture, r.stands)
 	else:
 		# away: your ground stands empty (every stand listed, nobody in it)
@@ -118,6 +122,39 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 
 ## If more fans want to come than can get here, every stand loses the same share.
 ## Returns how many were turned away.
+## How a crowd gets to the ground: the division's split of walk / car / bus /
+## rail, each up to what it can carry; switch_share of those who can't go
+## their way try another with room. -> { arrive, can_bring, modes: { mode:
+## { want, cap, got } } } (got includes those who switched to it).
+static func travel(config: SimConfig, caps: Dictionary, division: int, crowd: int) -> Dictionary:
+	var split: Dictionary = config.division(division).get("travel", { "walk": 1.0 })
+	var modes := {}
+	var stuck := 0.0
+	var spare := 0.0
+	for m in ["walk", "car", "bus", "rail"]:
+		var want := float(crowd) * float(split.get(m, 0.0))
+		var cap := float(caps.get(m, 0.0))
+		var got := minf(want, cap)
+		modes[m] = { "want": roundi(want), "cap": roundi(cap), "got": got }
+		stuck += want - got
+		spare += cap - got
+	var switch := minf(stuck * config.num("transport/switch_share"), spare)
+	var arrive := 0.0
+	for m in modes:
+		var md: Dictionary = modes[m]
+		var room := float(md["cap"]) - float(md["got"])
+		if spare > 0.0:
+			md["got"] = float(md["got"]) + switch * room / spare
+		md["got"] = roundi(float(md["got"]))
+		arrive += float(md["got"])
+	# the biggest crowd that gets here in full: until one way fills up
+	var can := INF
+	for m in ["walk", "car", "bus", "rail"]:
+		if float(split.get(m, 0.0)) > 0.0:
+			can = minf(can, float(caps.get(m, 0.0)) / float(split.get(m, 0.0)))
+	return { "arrive": mini(crowd, roundi(arrive)), "can_bring": roundi(minf(can, 1e7)), "modes": modes }
+
+
 static func apply_transport_cap(stands: Array[Dictionary], cap: float) -> int:
 	var total := 0
 	for s in stands:
@@ -778,7 +815,7 @@ static func crowd_served(config: SimConfig, ft: FacilityType, stewards := 1.0) -
 			return { "fans": roundi(served / share), "what": "in the crowd at half-time (%d served)" % roundi(served) }
 		return { "fans": roundi(served), "what": "served at half-time" }
 	if ft.capacity > 0.0:
-		return { "fans": roundi(ft.capacity), "what": "fans brought to the ground" }
+		return { "fans": roundi(ft.capacity), "what": "fans brought %s" % { "car": "by car", "bus": "by bus", "rail": "by rail" }.get(ft.mode, "to the ground") }
 	if ft.coverage > 0.0 and ft.coverage < 1e8:
 		return { "fans": roundi(ft.coverage), "what": "fans looked after" }
 	return { "fans": 0, "what": "" }

@@ -3363,9 +3363,19 @@ func _report_window(v: VBoxContainer) -> void:
 			line.call(ht, "%s fans had nothing of some kind within reach (put kiosks, bars and toilets behind every stand)." % _n(unreach), C_BAD, Vector3.INF)
 		# 3. getting here (and home)
 		var tr: VBoxContainer = section.call("Getting here", r.transport_turned_away == 0)
-		line.call(tr, "Transport can bring %s fans.%s" % [_n(roundi(r.transport_capacity)),
-			"" if r.transport_turned_away == 0 else " %s couldn't get here: more car parks, bus stops or a station." % _n(r.transport_turned_away)],
-			C_TEXT if r.transport_turned_away == 0 else C_BAD, Vector3.INF)
+		line.call(tr, "%s couldn't get here." % _n(r.transport_turned_away) if r.transport_turned_away > 0 else "Everyone got here.", C_TEXT if r.transport_turned_away == 0 else C_BAD, Vector3.INF)
+		var modes: Dictionary = r.transport.get("modes", {})
+		var mname := { "walk": "Walked", "car": "Drove", "bus": "Bus", "rail": "Train / subway" }
+		for mo in ["walk", "car", "bus", "rail"]:
+			if not modes.has(mo):
+				continue
+			var md: Dictionary = modes[mo]
+			if int(md["want"]) <= 0 and int(md["got"]) <= 0:
+				continue
+			var short := int(md["want"]) > int(md["cap"])
+			line.call(tr, "%s: %s wanted to, room for %s%s" % [mname[mo], _n(int(md["want"])), _n(int(md["cap"])),
+				("  (more %s)" % { "walk": "transport of other kinds", "car": "parking", "bus": "bus stops", "rail": "rail" }[mo]) if short else ""],
+				C_BAD if short else C_MUTED, Vector3.INF)
 	# 4. money
 	var inc := float(r.revenue.get("total", 0.0))
 	var out := float(r.costs.get("total", 0.0))

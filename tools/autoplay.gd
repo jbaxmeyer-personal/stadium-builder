@@ -137,9 +137,18 @@ func grow_transport() -> bool:
 	var crowd := 0.0
 	for type_id in HOME_SIDE:
 		crowd += min(expected_demand(type_id), capacity_of(type_id))
-	if crowd < 0.9 * game.layout.transport_capacity(config):
+	# what this division's crowd needs of each way to travel
+	var split: Dictionary = config.division(game.club.division).get("travel", {})
+	var caps := game.layout.transport_modes(config)
+	var want: Array[String] = []
+	for mode in [["rail", ["subway", "train_station"]], ["car", ["multi_storey", "car_park"]], ["bus", ["bus_stop"]]]:
+		if crowd * float(split.get(mode[0], 0.0)) > 0.9 * float(caps.get(mode[0], 0.0)):
+			for id in mode[1]:
+				if game.is_unlocked(id):
+					want.append(id)
+	if want.is_empty():
 		return false
-	for id in ["subway", "multi_storey", "bus_stop", "car_park"]:
+	for id in want:
 		if config.facility_type(id).build_cost > game.club.cash - RESERVE:
 			continue
 		var ft := config.facility_type(id)

@@ -230,7 +230,7 @@
     ],
     "build_cost": 30000,
     "upkeep_per_match": 250,
-    "capacity": 180,
+    "capacity": 400,
     "styles": [
       "surface"
     ],
@@ -248,7 +248,8 @@
         "yes",
         "no"
       ]
-    }
+    },
+    "mode": "car"
   },
   "multi_storey": {
     "name": "Multi-storey car park",
@@ -260,7 +261,7 @@
     ],
     "build_cost": 650000,
     "upkeep_per_match": 1500,
-    "capacity": 900,
+    "capacity": 2500,
     "power": 4,
     "options": {
       "levels": [
@@ -274,7 +275,8 @@
         "mesh",
         "club"
       ]
-    }
+    },
+    "mode": "car"
   },
   "bus_stop": {
     "name": "Shuttle bus stop",
@@ -286,14 +288,15 @@
     ],
     "build_cost": 30000,
     "upkeep_per_match": 500,
-    "capacity": 1200,
+    "capacity": 1500,
     "options": {
       "shelter": [
         "glass",
         "club",
         "timber"
       ]
-    }
+    },
+    "mode": "bus"
   },
   "taxi_rank": {
     "name": "Taxi rank",
@@ -305,7 +308,8 @@
     ],
     "build_cost": 15000,
     "upkeep_per_match": 150,
-    "capacity": 350
+    "capacity": 300,
+    "mode": "car"
   },
   "garage": {
     "name": "Parking garage",
@@ -317,7 +321,7 @@
     ],
     "build_cost": 900000,
     "upkeep_per_match": 2000,
-    "capacity": 2500,
+    "capacity": 4000,
     "power": 6,
     "options": {
       "entrance": [
@@ -326,7 +330,8 @@
         "glass",
         "arch"
       ]
-    }
+    },
+    "mode": "car"
   },
   "subway": {
     "name": "Subway station",
@@ -338,7 +343,7 @@
     ],
     "build_cost": 2500000,
     "upkeep_per_match": 3000,
-    "capacity": 9000,
+    "capacity": 25000,
     "power": 10,
     "options": {
       "entrance": [
@@ -347,7 +352,8 @@
         "glass",
         "arch"
       ]
-    }
+    },
+    "mode": "rail"
   },
   "plant_room": {
     "name": "Plant room",
@@ -725,7 +731,7 @@
     ],
     "build_cost": 4000000,
     "upkeep_per_match": 5000,
-    "capacity": 15000,
+    "capacity": 20000,
     "power": 8,
     "water": 1,
     "options": {
@@ -734,7 +740,8 @@
         "glass",
         "steel"
       ]
-    }
+    },
+    "mode": "rail"
   },
   "tea_bar": {
     "name": "Tea bar",

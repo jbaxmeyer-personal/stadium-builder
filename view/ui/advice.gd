@@ -137,10 +137,18 @@ static func ground_tips(g: Season, config: SimConfig, cash: float) -> Array[Dict
 		for i in lay.stands.size():
 			if int(acc[i]["nearest"]) >= 0 and float(acc[i]["dist"]) / speed >= config.num("ingress/long_walk_min"):
 				out.append({ "text": "Fans for the %s walk a long way from the nearest gate. A gate closer to it gets them in on time." % _side(lay, i), "need": "gates", "stand": i, "weight": 300000 })
+	# a full house, travelling this division's way: which way runs out?
 	var cap := lay.capacity_total(config)
-	var tc := lay.transport_capacity(config)
-	if tc < cap:
-		out.append({ "text": "Transport brings %s fans but the ground holds %s. Add a car park, bus stop or station." % [_n(roundi(tc)), _n(cap)], "need": "transport", "stand": -1, "weight": cap - roundi(tc) })
+	var tr := MatchdaySim.travel(config, lay.transport_modes(config), g.club.division, cap)
+	var fix := { "walk": "Walkers are all used up: more fans must come by car, bus or rail.", "car": "Add a car park, multi-storey, taxi rank or garage.",
+		"bus": "Add a bus stop.", "rail": "Add a subway or train station." }
+	var name := { "walk": "walk in", "car": "drive", "bus": "come by bus", "rail": "come by train or subway" }
+	for mo in ["car", "bus", "rail", "walk"]:
+		var md: Dictionary = tr["modes"][mo]
+		var short := int(md["want"]) - int(md["cap"])
+		if short > maxi(50, roundi(0.05 * float(md["want"]))):
+			out.append({ "text": "At a full house %s fans would %s but there's room for %s. %s" % [_n(int(md["want"])), name[mo], _n(int(md["cap"])), fix[mo]],
+				"need": "transport", "stand": -1, "weight": short })
 	if cash < 0.0:
 		out.append({ "text": "The club is in debt and pays interest every match. Build less for a while, or raise ticket prices.", "need": "", "stand": -1, "weight": 400000 })
 	return out

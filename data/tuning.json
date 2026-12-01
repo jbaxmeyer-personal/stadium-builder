@@ -34,7 +34,7 @@
   },
   "ingress": {
     "gates_per_tiles": 7,
-    "fans_per_gate_per_min": 22,
+    "fans_per_gate_per_min": 60,
     "gate_cost": 15000,
     "builtin_stairs_per_tile": 6.0,
     "auto_places_per_gate": 1400,
@@ -206,7 +206,9 @@
     "relegation_mood": -6
   },
   "transport": {
-    "base_capacity": 7000
+    "_doc": "How fans get there: each division's 'travel' split (league.json) of walk / car / bus / rail. Walkers need nothing built but the town has only walk_pool of them; the rest need car parks (car), bus stops (bus), a subway or train station (rail). When a way is full, switch_share of those fans try another way with room.",
+    "walk_pool": 10000,
+    "switch_share": 0.5
   },
   "site": {
     "grass_walk_cost": 2.0,

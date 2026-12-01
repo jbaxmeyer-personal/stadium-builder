@@ -67,14 +67,28 @@ func test_outside_and_underground_placement() -> void:
 func test_transport_caps_the_crowd() -> void:
 	var l := _base()
 	var free := _run(l, 40000.0)
-	assert_almost_eq(float(free.attendance), l.transport_capacity(config), float(l.stands.size()), "limited by transport")
-	assert_gt(free.transport_turned_away, 0)
+	assert_gt(free.transport_turned_away, 0, "drivers and bus fans with nowhere to go: some walk, the rest stay home")
+	assert_eq(int(free.transport["modes"]["rail"]["cap"]), 0)
 	l.facilities.append(Facility.make("subway", Vector2i(1, 1)))
 	var no_way_up := _run(l, 40000.0)
-	assert_eq(no_way_up.attendance, free.attendance, "a subway station needs an entrance up to the street")
+	assert_eq(int(no_way_up.transport["modes"]["rail"]["cap"]), 0, "a subway station needs an entrance up to the street")
 	l.facilities.append(Facility.make("entrance", Vector2i(1, 4)))
 	var linked := _run(l, 40000.0)
-	assert_gt(linked.attendance, free.attendance)
+	assert_gt(int(linked.transport["modes"]["rail"]["cap"]), 0)
+	assert_gte(linked.attendance, free.attendance)
+
+
+func test_fans_travel_the_divisions_way() -> void:
+	var caps := { "walk": config.num("transport/walk_pool"), "car": 0.0, "bus": 0.0, "rail": 0.0 }
+	var low := MatchdaySim.travel(config, caps, 0, 5000)
+	var high := MatchdaySim.travel(config, caps, 3, 5000)
+	assert_gt(int(low["arrive"]), int(high["arrive"]), "lower down most walk; higher up they come from further away")
+	caps["car"] = 1e6
+	caps["bus"] = 1e6
+	assert_eq(int(MatchdaySim.travel(config, caps, 0, 5000)["arrive"]), 5000, "enough car parks and buses: everyone gets here")
+	var some := MatchdaySim.travel(config, { "walk": 1e6 }, 0, 1000)
+	var stuck := 1000.0 * (1.0 - float(config.division(0)["travel"]["walk"]))
+	assert_almost_eq(float(some["arrive"]), 1000.0 - stuck * (1.0 - config.num("transport/switch_share")), 2.0, "half of the stuck switch to walking")
 
 
 func test_screens_and_sound_lift_atmosphere_and_boards_earn() -> void:

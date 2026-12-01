@@ -10,7 +10,13 @@
       "overheads_per_match": 3000,
       "sponsor_value": 40000,
       "sponsor_crowd": 1500,
-      "fans_ceiling": 15000
+      "fans_ceiling": 15000,
+      "travel": {
+        "walk": 0.7,
+        "car": 0.2,
+        "bus": 0.1,
+        "rail": 0.0
+      }
     },
     {
       "name": "Third Division",
@@ -22,7 +28,13 @@
       "overheads_per_match": 25000,
       "sponsor_value": 200000,
       "sponsor_crowd": 5000,
-      "fans_ceiling": 30000
+      "fans_ceiling": 30000,
+      "travel": {
+        "walk": 0.5,
+        "car": 0.3,
+        "bus": 0.15,
+        "rail": 0.05
+      }
     },
     {
       "name": "Second Division",
@@ -34,7 +46,13 @@
       "overheads_per_match": 100000,
       "sponsor_value": 800000,
       "sponsor_crowd": 15000,
-      "fans_ceiling": 60000
+      "fans_ceiling": 60000,
+      "travel": {
+        "walk": 0.35,
+        "car": 0.3,
+        "bus": 0.15,
+        "rail": 0.2
+      }
     },
     {
       "name": "First Division",
@@ -46,7 +64,13 @@
       "overheads_per_match": 350000,
       "sponsor_value": 3500000,
       "sponsor_crowd": 35000,
-      "fans_ceiling": 150000
+      "fans_ceiling": 150000,
+      "travel": {
+        "walk": 0.2,
+        "car": 0.3,
+        "bus": 0.15,
+        "rail": 0.35
+      }
     }
   ],
   "cup": {

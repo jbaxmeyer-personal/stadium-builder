@@ -206,3 +206,22 @@ func test_each_thing_says_how_many_fans_it_serves() -> void:
 	assert_gt(int(MatchdaySim.crowd_served(config, config.facility_type("car_park"))["fans"]), 0)
 	var more := MatchdaySim.crowd_served(config, config.facility_type("gate"), 1.5)
 	assert_gt(int(more["fans"]), int(gate["fans"]), "more stewards, more through each gate")
+
+
+func test_a_gate_on_a_path_keeps_its_path_and_the_ground_can_still_grow() -> void:
+	var s := _gateless()
+	var st := s.layout.stand_tile_map()
+	var solid := s.layout.solid_tiles(config)
+	var spot := Vector2i(-1, -1)
+	for t in s.layout.concourse_tile_map(config):
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var a: Vector2i = t + d
+			var b: Vector2i = a + Vector2i.RIGHT
+			if spot.x < 0 and s.layout.in_plot(b) and not solid.has(a) and not solid.has(b):
+				spot = a
+	assert_gt(spot.x, -1)
+	assert_eq(s.paint_site([spot, spot + Vector2i.RIGHT, spot + Vector2i(2, 0)], "path_concrete"), "")
+	assert_eq(s.build_facility(Facility.make("gate", spot)), "", "a gate on a path")
+	assert_eq(s.layout.validate(config).size(), 0)
+	assert_eq(s.build_facility(Facility.make("car_park", s.layout.plot.position)), "", "later building isn't blocked by it")
+	assert_eq(s.layout.site.get(spot, ""), "path_concrete", "the path under the gate is kept")

@@ -21,6 +21,7 @@ var upkeep_per_match: float
 var service_rate_per_min: float = 0.0   # halftime kinds
 var spend_per_customer: float = 0.0
 var capacity: float = 0.0               # transport: fans per match
+var mode: String = ""                   # transport: how its fans travel (car, bus, rail)
 var sponsor_per_match: float = 0.0      # boards
 var atmosphere_bonus: float = 0.0
 var mood_bonus: float = 0.0             # first aid, fan zones
@@ -47,6 +48,7 @@ static func from_dict(type_id: String, d: Dictionary) -> FacilityType:
 	t.service_rate_per_min = float(d.get("service_rate_per_min", 0))
 	t.spend_per_customer = float(d.get("spend_per_customer", 0))
 	t.capacity = float(d.get("capacity", 0))
+	t.mode = String(d.get("mode", ""))
 	t.sponsor_per_match = float(d.get("sponsor_per_match", 0))
 	t.atmosphere_bonus = float(d.get("atmosphere_bonus", 0))
 	t.mood_bonus = float(d.get("mood_bonus", 0))

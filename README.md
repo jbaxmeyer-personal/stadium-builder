@@ -74,6 +74,12 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   (about 12,000 in the Fourth up to 150,000 in the First): growth slows as you near it
   and fans drift away above it, so staying down forever stops paying. Promotion brings
   8% more fans and a happier crowd; relegation loses 6% and dents the mood.
+- **Getting here:** fans travel each division's way. In the Fourth most walk (the town
+  has about 10,000 locals within walking distance, nothing to build); each division up,
+  more come from further away by car (car parks 400, taxi ranks 300, multi-storeys
+  2,500, garages 4,000), bus (stops 1,500) or rail (subway 25,000, train station
+  20,000). When one way is full, half of those fans try another way with room; the rest
+  stay home. The match report shows each way: how many wanted to, and the room for them.
 - **Money:** income comes from tickets, food, drink, shops, hospitality, sponsors and TV;
   costs are wages, club overheads (bigger each division up), stewards per fan, upkeep,
   power and water, and interest if you're in debt. Too deep in debt at the end of a season
@@ -138,7 +144,8 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   concourses) to lead fans from the gates. Looks > Concourse paving picks what every
   concourse is paved with (any path surface); a stand's Look tab can override it.
 - **Gates:** Stands > Turnstile gate (gatehouse, modern, doors or an old brick hut),
-  against a stand's outside wall or out on concourse paving or a path. Gates serve the
+  against a stand's outside wall or out on concourse paving or a path; each gets about
+  3,000 fans in by kick-off. Gates serve the
   whole ground: fans queue at the nearest gate they can walk to along paving (concourses
   and paths, not grass) and walk on to their seats. A stand no gate reaches stays empty
   (NO WAY IN); shared gates queue longer and long walks make fans late (LONG WALK).

@@ -24,7 +24,7 @@ func test_attendance_capped_and_overflow_lost() -> void:
 	var club := ClubState.create(config)
 	club.fanbase = 20000.0
 	var r := _run(_one_stand("premium", 1), 1, club)  # 360 premium seats, far more demand
-	assert_eq(r.attendance, r.capacity)
+	assert_eq(r.attendance + r.transport_turned_away, r.capacity, "full, but for fans who couldn't get here")
 	assert_gt(r.demand["premium"], r.capacity)
 
 
