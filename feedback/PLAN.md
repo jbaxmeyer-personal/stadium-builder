@@ -187,3 +187,24 @@ Throughout: screenshots after every visible change, tests kept passing, saves ke
 4. **One standard stand (2.2):** merge the stand types into one stand with a seating choice
    per tier? And the grass bank: a real earth bank, or drop it? *Recommended: merge; turn the
    bank into a real sloped earth bank.*
+
+---
+
+## Status
+
+- **Phase 0:** done. Gates stand on the ground at any number of tiers; corner roofs meet
+  neighbours with different roofs (or none); the river bridge is a road bridge joined to
+  the streets; seat lettering reads left to right.
+- **Phase 1:** done (on main). The panel's drag-to-build rectangle (1.5) was already how
+  stands are built; shortening was added.
+- **Phase 2:** done. Notes on the choices made:
+  - 2.1: masts are placed by hand (four styles, two or more light the ground) or bought
+    as a full set in Looks; old saves keep the lights they had. Unlit evening fixtures
+    are played on a weekday afternoon with 15% fewer fans wanting to come.
+  - 2.2: one Stand item; the seating new stands get is chosen under it, and each tier's
+    seating is changed on the card (paid like any change). Old saves load as they were.
+  - 2.3: every tile row is three risers with a row of seats on each; "+ Row" adds one
+    row; a part-filled back tile leaves a walkway at the top.
+- **Phase 3:** done. The report has five sections with Show me buttons; a home match is
+  about 20 seconds (three arrival shots, the walk-out, a 90-minute ticker) and one click
+  skips to full time.

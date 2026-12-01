@@ -180,6 +180,12 @@ static func stand_cost(s: Stand, config: SimConfig) -> float:
 	var t := config.stand_type(s.type_id)
 	var factor := 1.0 + (s.tiers - 1) * config.num("layout/upper_tier_cost_factor")
 	var cost := s.tier_capacity(t) * t.build_cost_per_place * factor
+	if s.mixed():
+		# each tier's seating at its own price (the average tier, times the factor)
+		var per := 0.0
+		for k in s.tiers:
+			per += s.tier_places(k, t) * config.stand_type(s.tier_type(k)).build_cost_per_place
+		cost = per / s.tiers * factor
 	if s.gates >= 0:
 		cost += s.gates * config.num("ingress/gate_cost")
 	# steeper and higher stands need more structure; shallow ones are cheaper
@@ -211,7 +217,10 @@ func upkeep(config: SimConfig) -> Dictionary:
 	var stand_upkeep := 0.0
 	for s in stands:
 		var t := config.stand_type(s.type_id)
-		stand_upkeep += s.capacity(t) * t.upkeep_per_place * wear_factor(config, s)
+		var per_place := 0.0
+		for k in s.tiers:
+			per_place += s.tier_places(k, t) * config.stand_type(s.tier_type(k)).upkeep_per_place
+		stand_upkeep += per_place * wear_factor(config, s)
 	var facility_upkeep := 0.0
 	for f in facilities:
 		facility_upkeep += config.facility_type(f.type_id).upkeep_per_match
@@ -271,6 +280,10 @@ func validate(config: SimConfig, budget := -1.0) -> PackedStringArray:
 		if not config.stand_types.has(s.type_id):
 			errors.append("%s: unknown stand type" % s.label())
 			continue
+		for k in range(1, s.tiers):
+			var tt := s.tier_type(k)
+			if not config.stand_types.has(tt) or tt == "bank" or s.type_id == "bank":
+				errors.append("%s: tier %d can't have %s seating" % [s.label(), k + 1, tt])
 		if s.is_corner():
 			if s.offset != 0 or s.length != s.depth:
 				errors.append("%s: corner stands are square" % s.label())

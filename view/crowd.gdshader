@@ -13,6 +13,7 @@ uniform float mexican = 0.0;       // a Mexican wave rolling round the ground on
 uniform vec2 ground_centre = vec2(0.0);
 uniform float hip = 0.25;          // hip height of this mesh (seated / standing)
 uniform vec3 scarf_color : source_color = vec3(1.0);
+uniform float fill = 1.0;          // the ground filling up before kick-off: fans not yet in are hidden
 
 varying vec3 shirt;
 varying float part;
@@ -45,6 +46,9 @@ void vertex() {
 		VERTEX.xy = pivot + vec2(v.x * cos(a) - v.y * sin(a), v.x * sin(a) + v.y * cos(a));
 	}
 	VERTEX.y += max(0.0, sin(TIME * 7.0 + phase)) * (bounce + surge * 0.18) * max(lively, surge * 0.7);
+	if (fract(INSTANCE_CUSTOM.x * 13.7 + INSTANCE_CUSTOM.z * 7.1) > fill) {
+		VERTEX = vec3(0.0);   // not in yet
+	}
 }
 
 vec3 skin_tone(float t) {

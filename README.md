@@ -66,6 +66,12 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   and the club goes into administration: 10 points off and wages capped until you're back
   in the black. Spend nothing on the squad and you'll lose most games; spend everything
   and you'll climb, but the ground (and the bank balance) won't keep up.
+- **A home match** (about 20 seconds, click anywhere to skip): three shots of the fans
+  arriving as the ground fills (different each time), the teams walking out, a 90-minute
+  ticker with the crowd up for every goal, then full time: Back to building, Match report
+  or Next match. The **match report** has sections (Getting in, Half-time, Getting here,
+  Money, Mood); every problem names its stand or concourse, and Show me flies the camera
+  there and marks it on the ground.
 - **Play match** (Matchday mode) plays the next matchday: your game (home or away) and the
   rest of the league. Seasons are a 20-team league, home and away (38 matchdays); the top 3
   go up and the bottom 3 go down (none up from the First, none down from the Fourth). The result card shows your score, scorers, shots, possession, league position
@@ -78,14 +84,24 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **Start:** a new game is a plot in the middle of town with the pitch in the middle. Move
   it with Stands > Pitch: stands move with it, and any that would no longer fit show in
   red and you're asked to confirm.
-- **Building a stand:** pick a type, then press on the strip beside the pitch and drag:
-  along the touchline sets its length, away from the pitch sets its rows. Release to build.
-  A plain click builds a short stand.
+- **Building a stand:** Stands > Stand (pick the seating new stands get underneath), then
+  press on the strip beside the pitch and drag: along the touchline sets its length, away
+  from the pitch sets its depth. Release to build. A plain click builds a short stand.
+  Every stand is built the same way; each tier has its own **seating** (terrace, safe
+  standing, seats, family or premium), changed on the stand's card. **+ Row** adds one real
+  row of seats (three rows to a tile of ground); rows climb in small risers, one row of
+  seats on each. The grass bank is an earth mound you stand on.
+- **Floodlights:** a new ground has none. Put up masts yourself (In the bowl > Floodlight
+  mast: pylon, slim pole, candle or mast; two or more light the ground) or buy a full set
+  (Looks > Floodlights). Without lights, evening fixtures move to a weekday afternoon and
+  fewer fans can come.
+- **Turning buildings:** R or Shift+wheel turns the building in hand before you put it
+  down; Turn on a placed one (concourse items too).
 - **Right-click or Esc** puts the tool down (again: clears the selection; once more with
   nothing in hand opens the menu: save to named slots, load, settings, new club, quit).
 - **Looks > Sky & surroundings** also sets the crowd's culture (British, ultras, South
   American, German, Japanese/Korean) and floodlights (slim masts, pylons, candles...).
-- **Keys:** WASD/arrows move, Q/E rotate, R/F zoom, Ctrl+Z undo, Ctrl+Y redo (the ↶ ↷
+- **Keys:** WASD/arrows move, Q/E rotate, R/F zoom (R turns a building in hand), Ctrl+Z undo, Ctrl+Y redo (the ↶ ↷
   buttons bottom left too; anything since the last match or confirm can be undone), H photo
   mode (hides the interface), F12 screenshot, Ctrl+1..4 remember a view and 1..4 fly back.
 - **Placed buildings:** click one, then Move (pick it up and drop it elsewhere, free) or

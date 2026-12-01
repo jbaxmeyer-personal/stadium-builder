@@ -28,6 +28,7 @@ static func load_from_dir(dir: String) -> SimConfig:
 	var stands: Dictionary = read_json(dir.path_join("stand_types.json"))
 	for id in stands:
 		cfg.stand_types[id] = StandType.from_dict(id, stands[id])
+		Stand.places_per_tile[id] = cfg.stand_types[id].capacity_per_tile
 	var facilities: Dictionary = read_json(dir.path_join("facility_types.json"))
 	for id in facilities:
 		cfg.facility_types[id] = FacilityType.from_dict(id, facilities[id])

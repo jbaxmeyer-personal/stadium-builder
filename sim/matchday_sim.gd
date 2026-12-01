@@ -206,31 +206,53 @@ static func compute_demand(config: SimConfig, club: ClubState, mult: Dictionary)
 ## Each type's demand is shared across its stands by capacity and capped.
 ## Overflow is lost (no spill into other types).
 static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictionary) -> Array[Dictionary]:
+	# places per demand pool, every tier counted with its own seating
 	var cap_by_type := {}
 	for s in layout.stands:
-		var pool := config.stand_type(s.type_id).demand_pool
-		var cap := s.capacity(config.stand_type(s.type_id))
-		cap_by_type[pool] = cap_by_type.get(pool, 0) + cap
+		var t0 := config.stand_type(s.type_id)
+		for k in s.tiers:
+			var pool := config.stand_type(s.tier_type(k)).demand_pool
+			cap_by_type[pool] = cap_by_type.get(pool, 0) + s.tier_places(k, t0)
 	var out: Array[Dictionary] = []
 	for s in layout.stands:
-		var pool := config.stand_type(s.type_id).demand_pool
-		var cap := s.capacity(config.stand_type(s.type_id))
-		var share := float(cap) / float(cap_by_type[pool])
-		# a stand with a poor view sells fewer of its tickets
-		# a stand priced above (or below) its type sells fewer (or more) of its tickets
+		var t0 := config.stand_type(s.type_id)
+		var cap := s.capacity(t0)
 		var price_mult := 1.0 + s.price_adj
-		var price_factor := pow(price_mult, config.stand_type(s.type_id).elasticity)
-		var att: int = min(cap, roundi(demand.get(pool, 0) * share * view_quality(config, s) * price_factor))
-		out.append({
+		var view := view_quality(config, s)
+		# each tier sells its own seating's tickets; a stand with a poor view
+		# sells fewer, and one priced above (or below) its type fewer (or more)
+		var mix: Array[Dictionary] = []
+		var att := 0
+		var noise := 0.0
+		var ids: Array[String] = []
+		for k in s.tiers:
+			var id := s.tier_type(k)
+			var tk := config.stand_type(id)
+			var ck := s.tier_places(k, t0)
+			var share := float(ck) / float(maxi(1, cap_by_type[tk.demand_pool]))
+			var ak: int = mini(ck, roundi(demand.get(tk.demand_pool, 0) * share * view * pow(price_mult, tk.elasticity)))
+			att += ak
+			noise += tk.noise * ck
+			var j := ids.find(id)
+			if j < 0:
+				ids.append(id)
+				mix.append({ "type": id, "capacity": ck, "attendance": ak })
+			else:
+				mix[j]["capacity"] += ck
+				mix[j]["attendance"] += ak
+		var entry := {
 			"label": s.label(), "type": s.type_id, "capacity": cap, "attendance": att, "price_mult": price_mult,
 			"fill": float(att) / float(cap) if cap > 0 else 0.0,
 			"proximity": max(0.0, 1.0 - config.num("atmosphere/proximity_per_setback") * s.setback)
 				* (1.0 - config.num("atmosphere/upper_tier_proximity") * (s.tiers - 1) / float(s.tiers))
 				* clampf(1.0 + (s.rake - 24.0) * 0.01, 0.85, 1.15),
-			"noise": config.stand_type(s.type_id).noise,
-			"view": view_quality(config, s),
+			"noise": noise / cap if cap > 0 else t0.noise,
+			"view": view,
 			"steep": steepness(config, s),
-		})
+		}
+		if mix.size() > 1:
+			entry["mix"] = mix   # tiers with different seating, for the ticket money
+		out.append(entry)
 	return out
 
 
@@ -504,8 +526,11 @@ static func compute_finances(config: SimConfig, layout: Layout, club: ClubState,
 	var rev := { "tickets": 0.0, "food": 0.0, "drinks": 0.0, "merch": 0.0, "premium": 0.0, "sponsors": 0.0,
 		"boxes": 0.0, "venue": 0.0, "naming": 0.0, "stand_naming": 0.0, "kit": 0.0, "tv": 0.0 }
 	for s in r.stands:
-		rev["tickets"] += s["attendance"] * club.price(s["type"]) * float(s.get("price_mult", 1.0)) * (1.0 - club.season_tickets * config.num("season_tickets/discount"))
-		rev["premium"] += s["attendance"] * config.stand_type(s["type"]).hospitality_per_head
+		var parts: Array = s.get("mix", [s])
+		for p in parts:
+			var pd: Dictionary = p
+			rev["tickets"] += pd["attendance"] * club.price(pd["type"]) * float(s.get("price_mult", 1.0)) * (1.0 - club.season_tickets * config.num("season_tickets/discount"))
+			rev["premium"] += pd["attendance"] * config.stand_type(pd["type"]).hospitality_per_head
 	var lost := 0.0
 	for f in r.facilities:
 		if REVENUE_BY_KIND.has(f["kind"]):

@@ -295,7 +295,6 @@ func _set_layer(id: String) -> void:
 func _matchday_show(r: MatchdayReport) -> void:
 	if music:
 		music.duck(true)
-	ui.show_matchday(r)
 	renderer.matchday_live = true
 	_world_sig = 0
 	crowd_audio.play_match(r)
@@ -305,43 +304,171 @@ func _matchday_show(r: MatchdayReport) -> void:
 		renderer.warm_up_floodlights()
 	if md_saved_cam.is_empty():
 		md_saved_cam = { "yaw": camera.yaw, "pitch": camera.pitch, "distance": camera.distance, "target": camera.target }
+	_md_kill()
+	_md_report = r
+	md_running = true
+	# 1. the fans arriving: three shots (different each match) while the ground fills
+	var rng := RandomNumberGenerator.new()
+	rng.seed = r.seed
+	var shots := ["street", "aerial", "corner", "goal", "high_side", "gate"]
+	for i in shots.size():
+		var j := rng.randi_range(i, shots.size() - 1)
+		var tmp: String = shots[i]
+		shots[i] = shots[j]
+		shots[j] = tmp
+	renderer.set_crowd_fill(0.12)
+	renderer.set_crowd_moment(0.0, 0.0)
+	var fill_t := create_tween()
+	fill_t.tween_method(func(v: float): renderer.set_crowd_fill(v), 0.12, 1.0, ARRIVE_SHOT * 3.0).set_trans(Tween.TRANS_SINE)
+	_md_tweens.append(fill_t)
+	var seq := create_tween()
+	_md_tweens.append(seq)
+	for k in 3:
+		var shot: String = shots[k]
+		seq.tween_callback(func(): _md_shot(shot, rng.randf()))
+		seq.tween_interval(ARRIVE_SHOT)
+	# 2. the teams walk out: scarves up
+	seq.tween_callback(func():
+		ui.md_ticker("The teams are out!", "")
+		_md_cam(0.0, -14.0, 38.0, _pitch_centre())
+		_md_scarves = 1.0
+		renderer.set_crowd_moment(1.0, 0.0))
+	seq.tween_interval(2.2)
+	# 3. the match: a ticker from 0' to 90', the crowd up for each of our goals
+	seq.tween_callback(func():
+		_md_scarves = 0.0
+		renderer.set_crowd_moment(0.0, 0.0)
+		camera.pitch = deg_to_rad(-24.0)
+		camera.distance = 48.0
+		var sw := create_tween()
+		sw.tween_method(_sweep, camera.yaw, camera.yaw + deg_to_rad(100.0), MATCH_SECS)
+		_md_tweens.append(sw))
+	var goals: Array = r.events.get("goals", [])
+	var ours := 0
+	var theirs := 0
+	var last_t := 0.0
+	for gl in goals:
+		var gd: Dictionary = gl
+		var at := clampf(float(gd["min"]) / 90.0, 0.0, 1.0) * MATCH_SECS
+		seq.tween_method(func(v: float): ui.md_ticker("%d'" % roundi(v), _md_score_text(ours, theirs)), last_t / MATCH_SECS * 90.0, at / MATCH_SECS * 90.0, maxf(0.01, at - last_t))
+		var us: bool = gd["side"] == "us"
+		if us == r.home:
+			ours += 1
+		else:
+			theirs += 1
+		var o2 := ours
+		var t2 := theirs
+		var who := String(gd["name"])
+		var minute := int(gd["min"])
+		seq.tween_callback(func():
+			ui.md_ticker("%d'  GOAL! %s" % [minute, who], _md_score_text(o2, t2))
+			if us:
+				_md_goal())
+		last_t = at
+	seq.tween_method(func(v: float): ui.md_ticker("%d'" % roundi(v), _md_score_text(ours, theirs)), last_t / MATCH_SECS * 90.0, 90.0, maxf(0.01, MATCH_SECS - last_t))
+	# 4. full time: the result
+	seq.tween_callback(_md_full_time)
+
+
+const ARRIVE_SHOT := 2.4   # seconds per arrival shot
+const MATCH_SECS := 9.0    # the 90 minutes, on the ticker
+var md_running := false
+var _md_report: MatchdayReport
+var _md_tweens: Array[Tween] = []
+
+
+func _md_kill() -> void:
+	for t in _md_tweens:
+		if t and t.is_valid():
+			t.kill()
+	_md_tweens.clear()
 	if md_tween:
 		md_tween.kill()
-	md_tween = create_tween().set_parallel(true)
-	camera.target = Vector3(config.integer("plot/width") / 2.0, 0, config.integer("plot/height") / 2.0)
-	camera.pitch = deg_to_rad(-24.0)
-	camera.distance = 48.0
-	md_tween.tween_method(_sweep, camera.yaw, camera.yaw + deg_to_rad(100.0), 7.0)
-	# the crowd: scarves up as the teams come out, then a surge for each home goal
-	var moment := create_tween()
-	_md_scarves = 1.0
-	_md_surge = 0.0
-	renderer.set_crowd_moment(1.0, 0.0)
-	moment.tween_interval(2.2)
-	moment.tween_method(func(v: float):
-		_md_scarves = v
-		renderer.set_crowd_moment(v, _md_surge), 1.0, 0.0, 0.8)
-	var ours := r.home_goals if r.home else r.away_goals
-	for g in mini(ours, 4):
-		moment.tween_interval(0.6 if g > 0 else 0.4)
-		moment.tween_method(func(v: float):
-			_md_surge = v
-			renderer.set_crowd_moment(_md_scarves, v), 1.0, 0.0, 1.3)
-	# near misses: the crowd half rises, then sits back down groaning
-	for chance in 2:
-		moment.tween_interval(1.2)
-		moment.tween_method(func(v: float):
-			_md_surge = v
-			renderer.set_crowd_moment(_md_scarves, v), 0.0, 0.45, 0.35)
-		moment.tween_method(func(v: float):
-			_md_surge = v
-			renderer.set_crowd_moment(_md_scarves, v), 0.45, 0.0, 0.6)
-	if r.atmosphere < 45.0 and ours == 0:
-		# nothing happening on the pitch: someone starts a Mexican wave
-		moment.tween_interval(0.5)
-		moment.tween_method(func(v: float): renderer.set_crowd_moment(0.0, 0.0, v), 0.0, 1.0, 0.6)
-		moment.tween_interval(3.5)
-		moment.tween_method(func(v: float): renderer.set_crowd_moment(0.0, 0.0, v), 1.0, 0.0, 0.8)
+
+
+func _pitch_centre() -> Vector3:
+	var p := game.layout.pitch
+	return Vector3(p.position.x + p.size.x / 2.0, 0.0, p.position.y + p.size.y / 2.0)
+
+
+func _md_cam(yaw_deg: float, pitch_deg: float, dist: float, target: Vector3) -> void:
+	camera.yaw = deg_to_rad(yaw_deg)
+	camera.pitch = deg_to_rad(pitch_deg)
+	camera.distance = dist
+	camera.target = target
+	camera.snap()
+
+
+## One arrival shot, drifting slowly. `u` (0..1) varies it from match to match.
+func _md_shot(kind: String, u: float) -> void:
+	ui.md_ticker("Fans arriving…", "")
+	var c := _pitch_centre()
+	var yaw := u * 360.0
+	match kind:
+		"street", "gate":
+			# outside the biggest stand, looking up at it
+			var best := -1
+			var cap := -1
+			for i in game.layout.stands.size():
+				var s := game.layout.stands[i]
+				var n := s.capacity(config.stand_type(s.type_id))
+				if n > cap and not s.is_corner():
+					cap = n
+					best = i
+			if best >= 0:
+				var s := game.layout.stands[best]
+				var back: float = { "N": 180.0, "S": 0.0, "E": 90.0, "W": -90.0 }.get(s.side, 0.0)
+				var at := stand_centre(best)
+				_md_cam(back + (u - 0.5) * 40.0, -6.0 if kind == "gate" else -12.0, 14.0 if kind == "gate" else 24.0, Vector3(at.x, 2.0, at.z))
+			else:
+				_md_cam(yaw, -12.0, 40.0, c)
+		"aerial":
+			_md_cam(yaw, -55.0, 78.0, c)
+		"corner":
+			_md_cam(45.0 + 90.0 * floorf(u * 4.0), -16.0, 40.0, c)
+		"goal":
+			_md_cam(90.0 if u < 0.5 else -90.0, -12.0, 30.0, c)
+		_:
+			_md_cam(0.0 if u < 0.5 else 180.0, -30.0, 46.0, c)
+	var drift := create_tween()
+	drift.tween_method(_sweep, camera.yaw, camera.yaw + deg_to_rad(14.0), ARRIVE_SHOT)
+	_md_tweens.append(drift)
+
+
+func _md_score_text(ours: int, theirs: int) -> String:
+	var r := _md_report
+	var home_g := ours if r.home else theirs
+	var away_g := theirs if r.home else ours
+	return "%s %d – %d %s" % [game.club.short_name if game.club.short_name != "" else game.club.club_name, home_g, away_g, r.opponent]
+
+
+## A home goal: everyone up.
+func _md_goal() -> void:
+	var t := create_tween()
+	t.tween_method(func(v: float):
+		_md_surge = v
+		renderer.set_crowd_moment(_md_scarves, v), 1.0, 0.0, 1.4)
+	_md_tweens.append(t)
+
+
+## Full time (or skipped to it): the result and what to do next.
+func _md_full_time() -> void:
+	if not md_running:
+		return
+	md_running = false
+	_md_kill()
+	renderer.set_crowd_fill(1.0)
+	renderer.set_crowd_moment(0.0, 0.0)
+	_md_cam(rad_to_deg(camera.yaw), -24.0, 48.0, _pitch_centre())
+	ui.md_ticker("", "")
+	ui.show_matchday(_md_report)
+	ui.refresh()   # the result card, now the score is known
+
+
+## One click anywhere skips the build-up and the ticker.
+func skip_match() -> void:
+	if md_running:
+		_md_full_time()
 
 
 var _md_scarves := 0.0
@@ -356,8 +483,10 @@ func _sweep(yaw: float) -> void:
 func _matchday_end() -> void:
 	if music:
 		music.duck(false)
-	if md_tween:
-		md_tween.kill()
+	md_running = false
+	_md_kill()
+	renderer.set_crowd_fill(1.0)
+	ui.md_ticker("", "")
 	ui.hide_matchday()
 	renderer.set_crowd_moment(0.0, 0.0)
 	if renderer.matchday_live:
@@ -486,9 +615,9 @@ func _stand_action(action: String) -> void:
 	var err := ""
 	match action:
 		"row":
-			err = game.resize_stand(selected, s.offset, s.depth + 1 if s.is_corner() else s.length, s.depth + 1)
+			err = game.set_rows(selected, s.rows() + 1)   # one real row of seats
 		"unrow":
-			err = "a stand needs at least one row" if s.depth <= 1 else game.resize_stand(selected, s.offset, s.depth - 1 if s.is_corner() else s.length, s.depth - 1)
+			err = "a stand needs at least one row" if s.rows() <= 1 else game.set_rows(selected, s.rows() - 1)
 		"left":
 			var new_off: int = max(0, s.offset - EXTEND_STEP)
 			err = "already at the corner" if new_off == s.offset else game.resize_stand(selected, new_off, s.length + s.offset - new_off, s.depth)
@@ -519,6 +648,9 @@ func _on_play() -> void:
 		return
 	plan_end()
 	_matchday_end()
+	if renderer.show_problems:
+		renderer.show_problems = false   # the last report's markers
+		_world_sig = 0
 	if game.is_over():
 		var promoted := game.promotion_earned()
 		var relegated := game.relegated()
@@ -546,7 +678,7 @@ func _on_play() -> void:
 	if last_report.home:
 		_matchday_show(last_report)   # the crowd, the noise, the lights
 	_refresh()
-	ui.result_card.visible = true
+	ui.result_card.visible = not md_running
 
 
 func _click(tile: Vector2i) -> void:
@@ -980,6 +1112,10 @@ func turn_tool(dir: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if md_running and ((event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventKey and event.pressed and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE])):
+		skip_match()
+		get_viewport().set_input_as_handled()
+		return
 	if can_turn_tool():
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R and not event.ctrl_pressed:
 			turn_tool(1)
@@ -1399,6 +1535,26 @@ func _track_undo() -> void:
 var walk_info := false
 
 
+## Where a stand is: the middle of its footprint, a little up.
+func stand_centre(i: int) -> Vector3:
+	var r := StadiumRenderer.stand_aabb(game.layout.stands[i], game.layout.pitch)
+	return Vector3(r.position.x + r.size.x / 2.0, 2.0, r.position.z + r.size.z / 2.0)
+
+
+## From the match report: fly the camera to a trouble spot, select the stand
+## there and show the problem markers on the ground.
+func fly_to(at: Vector3, stand := -1) -> void:
+	camera.target = Vector3(at.x, 0.0, at.z)
+	camera.distance = minf(camera.distance, 34.0)
+	if stand >= 0 and stand < game.layout.stands.size():
+		selected = stand
+		selected_fac = -1
+	if not renderer.show_problems:
+		renderer.show_problems = true
+		_world_sig = 0
+	_refresh()
+
+
 ## Info view on/off: how far fans walk to the stands from every tile.
 func toggle_walk_info() -> void:
 	walk_info = not walk_info
@@ -1710,6 +1866,25 @@ func _plan_lines() -> Array:
 			listed += ft.build_cost * n
 		else:
 			out.append(["Remove %s ×%d" % [ft.display_name, -n], 0.0])
+	# buildings a bigger stand pushed out of the way
+	var spots := func(l: Layout) -> Dictionary:
+		var d: Dictionary = {}
+		for f in l.facilities:
+			if not d.has(f.type_id):
+				d[f.type_id] = []
+			(d[f.type_id] as Array).append(f.pos)
+		return d
+	var pa: Dictionary = spots.call(was)
+	var pb: Dictionary = spots.call(now)
+	for id in pb:
+		if int(a.get(id, 0)) != int(b.get(id, 0)):
+			continue   # added or removed: listed above
+		var moved := 0
+		for pos in pb[id]:
+			if not (pa.get(id, []) as Array).has(pos):
+				moved += 1
+		if moved > 0:
+			out.append(["Moved out of the way: %s ×%d" % [config.facility_type(id).display_name, moved], 0.0])
 	# land and paths
 	for side in ["N", "S", "E", "W"]:
 		var n := int(now.land.get(side, 0)) - int(was.land.get(side, 0))

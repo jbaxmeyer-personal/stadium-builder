@@ -25,7 +25,7 @@ const C_BAD := Color(1.0, 0.5, 0.42)
 ## Build categories per layer: [id, label, icon, [item ids]]
 const DOCK := {
 	"stadium": [
-		["stands", "Stands", "stands_cat", ["pitch", "bank", "terrace", "seated", "premium", "family", "safe_standing"]],
+		["stands", "Stands", "stands_cat", ["pitch", "stand", "bank"]],
 		["bowl", "In the bowl", "bowl_cat", ["floodlight", "video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
@@ -102,6 +102,9 @@ var drag_icon: Icon
 var md_panel: PanelContainer
 var md_title: Label
 var md_score: Label
+var md_tick_panel: PanelContainer
+var md_tick: Label
+var md_tick_score: Label
 var md_info: Label
 var md_noise: ProgressBar
 var md_milestone: Label
@@ -545,6 +548,22 @@ func _open_category(cid: String) -> void:
 			var t := _tile(id)
 			tray_flow.add_child(t)
 			tiles[id] = t
+		if cid == "stands":
+			# the seating new stands get (each tier can be changed later)
+			var names := {}
+			for sid in SEATINGS:
+				var nm: String = m.config.stand_type(sid).display_name
+				names[sid] = nm if m.game.is_unlocked(sid) else "%s (🔒 %s fans)" % [nm, _n(m.config.unlock_fans(sid))]
+			var row := _chips("New stands", SEATINGS, names, stand_seating, func(v: String):
+				if not m.game.is_unlocked(v):
+					toast("%s unlocks at %s fans" % [m.config.stand_type(v).display_name, _n(m.config.unlock_fans(v))])
+					return
+				stand_seating = v
+				if m.tool in SEATINGS:
+					m._set_tool(v)
+				refresh())
+			row.custom_minimum_size = Vector2(SIDE_W - 40.0, 0)
+			tray_flow.add_child(row)
 	tray.visible = true
 	result_card.visible = false
 	refresh()
@@ -582,7 +601,14 @@ func _tile(id: String) -> PanelContainer:
 	return p
 
 
+## The seating a new stand gets (each tier's seating is changed on its card).
+var stand_seating := "terrace"
+const SEATINGS := ["terrace", "safe_standing", "seated", "family", "premium"]
+
+
 func _item_name(id: String) -> String:
+	if id == "stand":
+		return "Stand"
 	if m.config.stand_types.has(id):
 		return m.config.stand_type(id).display_name
 	if m.config.facility_types.has(id):
@@ -600,9 +626,10 @@ func _tile_input(p: Control, id: String, e: InputEvent) -> void:
 			if id.begins_with("land_"):
 				m._buy_land(id.substr(5))
 				return
-			m._set_tool(id)
-			drag_id = id
-			drag_icon.set_id(id)
+			var tool_id := stand_seating if id == "stand" else id
+			m._set_tool(tool_id)
+			drag_id = tool_id
+			drag_icon.set_id("seated" if id == "stand" else id)
 		elif drag_id != "":
 			var pos := get_global_mouse_position()
 			drag_icon.visible = false
@@ -620,6 +647,8 @@ func _tile_input(p: Control, id: String, e: InputEvent) -> void:
 func _tile_enabled(id: String) -> bool:
 	if id == "pitch":
 		return true
+	if id == "stand":
+		return m.game.layout.pitch_placed and m.game.is_unlocked(stand_seating)
 	if m.config.site_items.has(id):
 		return true
 	if m.config.stand_types.has(id) and not m.game.layout.pitch_placed:
@@ -1112,6 +1141,8 @@ const HELP := {
 	"Age": "How weathered it looks (looks only)",
 	"Aisles": "Gangways up through the seats (looks only)",
 	"Tunnels": "Vomitories: tunnels from the concourse into the seats (looks only)",
+	"New stands": "The seating a new stand gets. Each tier's seating can be changed on the stand's card",
+	"Seating": "What this tier holds: terrace (cheap, loud), safe standing, seats, family seats or premium (pricey, quiet)",
 	"Share": "Season tickets: the share of places sold for the whole season. Cheaper per head, but those fans always come",
 	"Masts": "How many floodlight masts",
 	"Mast height": "How tall the floodlight masts are",
@@ -1129,7 +1160,7 @@ func _help_on(c: Control, label: String) -> void:
 
 
 ## A labelled slider that applies when released.
-func _slider(label: String, lo: float, hi: float, step: float, value: float, cb: Callable) -> Control:
+func _slider(label: String, lo: float, hi: float, step: float, value: float, cb: Callable, live := Callable()) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var l := _label(label, 11, C_MUTED)
@@ -1155,6 +1186,15 @@ func _slider(label: String, lo: float, hi: float, step: float, value: float, cb:
 	sl.drag_ended.connect(func(changed: bool):
 		if changed:
 			cb.call(sl.value))
+	if live.is_valid():
+		# show the change on the ground while dragging (a moment after the
+		# mouse stops), the full refresh when it's let go
+		var tm := Timer.new()
+		tm.one_shot = true
+		tm.wait_time = 0.12
+		row.add_child(tm)
+		tm.timeout.connect(func(): live.call(sl.value))
+		sl.value_changed.connect(func(_v: float): tm.start())
 	row.add_child(sl)
 	row.add_child(val)
 	return row
@@ -1292,7 +1332,7 @@ func _stand_card(i: int) -> void:
 	var t: StandType = m.config.stand_type(s.type_id)
 	var where := "%s corner" % s.side if s.is_corner() else "%s side" % { "N": "North", "S": "South", "E": "East", "W": "West" }[s.side]
 	var own_name := String(s.extra("name")["text"])
-	_card_header(s.type_id, own_name.capitalize() if own_name != "" else "%s stand" % t.display_name, "%s · %s places · %d rows × %d tier%s" % [where, _n(s.capacity(t)), s.depth, s.tiers, "" if s.tiers == 1 else "s"])
+	_card_header(s.type_id, own_name.capitalize() if own_name != "" else "%s stand" % t.display_name, "%s · %s places · %d rows × %d tier%s" % [where, _n(s.capacity(t)), s.rows(), s.tiers, "" if s.tiers == 1 else "s"])
 	# tabs, so the card stays short: everything else lives on its own tab
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 4)
@@ -1316,9 +1356,8 @@ func _stand_card(i: int) -> void:
 	card_body = _tab_boxes["build"]
 	var grid := GridContainer.new()
 	grid.columns = 4
-	var next_len := s.depth + 1 if s.is_corner() else s.length
-	grid.add_child(_action("+ Row", _short_money(g.resize_cost(i, s.offset, next_len, s.depth + 1)), func(): m._stand_action("row"), true, "Add a row"))
-	grid.add_child(_action("− Row", "", func(): m._stand_action("unrow"), s.depth > 1, "Remove a row (partial refund)"))
+	grid.add_child(_action("+ Row", _short_money(g.rows_cost(i, s.rows() + 1)), func(): m._stand_action("row"), true, "Add a row of seats (every %d rows take another tile of ground)" % Stand.ROWS_PER_TILE))
+	grid.add_child(_action("− Row", "", func(): m._stand_action("unrow"), s.rows() > 1, "Remove the back row (partial refund)"))
 	var max_t: int = m.config.integer("layout/max_tiers")
 	var tier_open: bool = s.tiers < max_t and g.is_unlocked("tier%d" % (s.tiers + 1))
 	var tier_tip := "Add a tier" if tier_open else ("Max tiers" if s.tiers >= max_t else "Unlocks at %s fans" % _n(m.config.unlock_fans("tier%d" % (s.tiers + 1))))
@@ -1334,13 +1373,35 @@ func _stand_card(i: int) -> void:
 		grid.add_child(_action("▶ Shorten", "", func(): m._stand_action("trim_left"), cut > 0, "Take %d tiles off the left end (partial refund)" % cut))
 		grid.add_child(_action("Shorten ◀", "", func(): m._stand_action("trim_right"), cut > 0, "Take %d tiles off the right end (partial refund)" % cut))
 	card_body.add_child(grid)
+	# what each tier holds
+	if s.type_id != "bank":
+		card_body.add_child(_label("SEATING", 11, C_MUTED))
+		for k in s.tiers:
+			var tier_k: int = k
+			var names := {}
+			for sid in SEATINGS:
+				var nm: String = m.config.stand_type(sid).display_name
+				var dc: float = g.seating_cost(i, tier_k, sid) if sid != s.tier_type(tier_k) else 0.0
+				names[sid] = nm + ("" if dc == 0.0 else ("  ·  %s%s" % ["+" if dc > 0 else "−", _short_money(absf(dc))])) if g.is_unlocked(sid) else "%s (🔒 %s fans)" % [nm, _n(m.config.unlock_fans(sid))]
+			var lab := "Seating" if s.tiers == 1 else "Tier %d" % (k + 1)
+			var row := _chips(lab, SEATINGS, names, s.tier_type(k), func(v: String):
+				m._report_err(m.game.set_seating(i, tier_k, v))
+				m._refresh())
+			if s.tiers > 1:
+				_help_on(row, "Seating")
+			card_body.add_child(row)
 	# the seating's shape: angle, front height, concourse room
 	card_body.add_child(_label("SHAPE", 11, C_MUTED))
 	var set_shape := func(rake: float, plinth: float, cx: int) -> void:
 		m._report_err(m.game.set_stand_shape(i, rake, plinth, cx))
 		m._refresh()
-	card_body.add_child(_slider("Rake °", m.config.num("layout/rake_min"), m.config.num("layout/rake_max"), 1.0, s.rake, func(v: float): set_shape.call(v, s.plinth, s.concourse_extra)))
-	card_body.add_child(_slider("Front ht", 0.1, m.config.num("layout/plinth_max"), 0.05, s.plinth, func(v: float): set_shape.call(s.rake, v, s.concourse_extra)))
+	var live_shape := func(rake: float, plinth: float) -> void:
+		if m.game.set_stand_shape(i, rake, plinth, s.concourse_extra) == "":
+			m._sync_world()
+	card_body.add_child(_slider("Rake °", m.config.num("layout/rake_min"), m.config.num("layout/rake_max"), 1.0, s.rake, func(v: float): set_shape.call(v, s.plinth, s.concourse_extra),
+		func(v: float): live_shape.call(v, s.plinth)))
+	card_body.add_child(_slider("Front ht", 0.1, m.config.num("layout/plinth_max"), 0.05, s.plinth, func(v: float): set_shape.call(s.rake, v, s.concourse_extra),
+		func(v: float): live_shape.call(s.rake, v)))
 	if not s.is_corner():
 		card_body.add_child(_slider("Concourse", 0, m.config.integer("layout/concourse_extra_max"), 1, s.concourse_extra, func(v: float): set_shape.call(s.rake, s.plinth, int(v))))
 	# how far back from the pitch: set back, the corners sweep round in wide curves
@@ -2206,31 +2267,15 @@ func refresh_result() -> void:
 			bt.pressed.connect(func(): open_league(tabid))
 			btns.add_child(bt)
 		var more := Button.new()
-		more.text = "Match report"
+		more.text = "Match report: what worked, what didn't"
 		more.add_theme_font_size_override("font_size", 12)
 		more.pressed.connect(func(): _toggle_window("report"))
 		btns.add_child(more)
-		# where the queues were: markers over the trouble spots, on request
-		var lost_any := false
-		for q in r.facilities:
-			if int(q.get("lost", 0)) > 50:
-				lost_any = true
-		if fx_home and lost_any:
-			var wq := Button.new()
-			wq.toggle_mode = true
-			wq.button_pressed = m.renderer.show_problems
-			wq.text = "Where were the queues?"
-			wq.add_theme_font_size_override("font_size", 12)
-			wq.toggled.connect(func(on: bool):
-				m.renderer.show_problems = on
-				m._world_sig = 0
-				m._refresh())
-			btns.add_child(wq)
 		result_body.add_child(btns)
 	else:
 		result_card.visible = false
 		return
-	result_card.visible = mode == "match"
+	result_card.visible = mode == "match" and not m.md_running   # not before full time
 	_place_corner.call_deferred()
 
 
@@ -2916,12 +2961,123 @@ func _settings_window(v: VBoxContainer) -> void:
 
 func _report_window(v: VBoxContainer) -> void:
 	var r: MatchdayReport = m.last_report
-	var t := RichTextLabel.new()
-	t.custom_minimum_size = Vector2(620, 420)
-	t.add_theme_font_size_override("normal_font_size", 12)
-	t.add_theme_font_override("normal_font", SystemFont.new())
-	t.text = r.to_text() if r != null else "No match yet."
-	v.add_child(t)
+	if r == null:
+		v.add_child(_label("No match yet.", 13, C_MUTED))
+		return
+	var g: Season = m.game
+	var lay: Layout = g.layout
+	var c: ClubState = g.club
+	v.custom_minimum_size = Vector2(640, 0)
+	var head := _label("%s %d – %d %s  ·  %s crowd  ·  %s%s" % [c.club_name, r.home_goals, r.away_goals, r.opponent, _n(r.attendance),
+		{ "clear": "dry", "rain": "rain", "snow": "snow" }.get(r.weather, r.weather), ", evening" if r.evening else ""], 14, C_TEXT)
+	v.add_child(head)
+	if not r.home:
+		v.add_child(_label("An away game: the ground stood empty. TV money only.", 12, C_MUTED))
+	var section := func(title: String, ok: bool) -> VBoxContainer:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 3)
+		var h := HBoxContainer.new()
+		h.add_child(_label(("✓  " if ok else "⚠  ") + title, 13, C_GOOD if ok else C_ACCENT))
+		box.add_child(h)
+		v.add_child(HSeparator.new())
+		v.add_child(box)
+		return box
+	# a line naming a place, with a button that flies there
+	var line := func(box: VBoxContainer, text: String, col: Color, at: Vector3, stand := -1) -> void:
+		var h := HBoxContainer.new()
+		var l := _label(text, 12, col)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size = Vector2(480, 0)
+		h.add_child(l)
+		if at != Vector3.INF:
+			var b := Button.new()
+			b.text = "Show me"
+			b.add_theme_font_size_override("font_size", 11)
+			b.tooltip_text = "Fly there and mark the trouble on the ground"
+			b.pressed.connect(func(): m.fly_to(at, stand))
+			h.add_child(b)
+		box.add_child(h)
+	if r.home:
+		# 1. getting in
+		var ing: Dictionary = r.ingress
+		var late := int(ing.get("late", 0))
+		var gi: VBoxContainer = section.call("Getting in", late == 0)
+		line.call(gi, "Average wait at the turnstiles %d min. %s" % [roundi(float(ing.get("wait", 0.0))), "Everyone was in for kick-off." if late == 0 else "%s fans missed kick-off." % _n(late)], C_TEXT, Vector3.INF)
+		var per: Array = ing.get("stands", [])
+		for i in mini(per.size(), lay.stands.size()):
+			var sl := int((per[i] as Dictionary).get("late", 0))
+			if sl > 0:
+				var st: Stand = lay.stands[i]
+				line.call(gi, "%s: %s late (more gates, or stairs and lifts for the upper tiers)" % [m._side_name(st.side), _n(sl)], C_BAD, m.stand_centre(i), i)
+		# 2. half-time: queues by concourse
+		var conc := lay.concourse_tile_map(m.config)
+		var by_label := {}
+		for q in r.facilities:
+			by_label[String(q.get("label", ""))] = q
+		var groups := {}
+		for f in lay.facilities:
+			if not by_label.has(f.label()):
+				continue
+			var lost := int((by_label[f.label()] as Dictionary).get("lost", 0))
+			if lost <= 50:
+				continue
+			var si := int(conc.get(f.pos, -1))
+			var key := "%d|%d" % [si, f.level]
+			if not groups.has(key):
+				groups[key] = { "stand": si, "level": f.level, "pos": Vector3.ZERO, "n": 0, "kinds": {}, "lost": 0 }
+			var gp: Dictionary = groups[key]
+			gp["pos"] = (gp["pos"] as Vector3) + Vector3(f.pos.x + 0.5, 0.0, f.pos.y + 0.5)
+			gp["n"] = int(gp["n"]) + 1
+			var kind := String((by_label[f.label()] as Dictionary).get("kind", ""))
+			(gp["kinds"] as Dictionary)[kind] = true
+			gp["lost"] = int(gp["lost"]) + lost
+		var unreach := 0
+		for kind in r.halftime:
+			unreach += int((r.halftime[kind] as Dictionary).get("unreachable", 0))
+		var ht: VBoxContainer = section.call("Half-time", groups.is_empty() and unreach == 0)
+		if groups.is_empty() and unreach == 0:
+			line.call(ht, "Food, bars and toilets kept up.", C_TEXT, Vector3.INF)
+		var names := { "food": "food", "drink": "bars", "restroom": "toilets", "merch": "shop", "first_aid": "first aid" }
+		for key in groups:
+			var gp: Dictionary = groups[key]
+			var what := PackedStringArray()
+			for k in gp["kinds"]:
+				what.append(String(names.get(k, k)))
+			var where := ("%s concourse" % m._side_name(lay.stands[int(gp["stand"])].side)) if int(gp["stand"]) >= 0 else "Outside"
+			if int(gp["level"]) > 0:
+				where += " (level %d)" % (int(gp["level"]) + 1)
+			line.call(ht, "%s: %s gave up queueing at the %s. Add more, or spread them out." % [where, _n(int(gp["lost"])), ", ".join(what)], C_BAD,
+				(gp["pos"] as Vector3) / float(gp["n"]), int(gp["stand"]))
+		if unreach > 0:
+			line.call(ht, "%s fans had nothing of some kind within reach (put kiosks, bars and toilets behind every stand)." % _n(unreach), C_BAD, Vector3.INF)
+		# 3. getting here (and home)
+		var tr: VBoxContainer = section.call("Getting here", r.transport_turned_away == 0)
+		line.call(tr, "Transport can bring %s fans.%s" % [_n(roundi(r.transport_capacity)),
+			"" if r.transport_turned_away == 0 else " %s couldn't get here: more car parks, bus stops or a station." % _n(r.transport_turned_away)],
+			C_TEXT if r.transport_turned_away == 0 else C_BAD, Vector3.INF)
+	# 4. money
+	var inc := float(r.revenue.get("total", 0.0))
+	var out := float(r.costs.get("total", 0.0))
+	var mo: VBoxContainer = section.call("Money", inc >= out)
+	line.call(mo, "In %s  ·  Out %s  ·  %s %s" % [Season.money(inc), Season.money(out), "Profit" if inc >= out else "Loss", Season.money(absf(inc - out))], C_TEXT, Vector3.INF)
+	var biggest := PackedStringArray()
+	for it in HistoryWindow.INCOME:
+		var val := float(r.revenue.get(it[0], 0.0))
+		if val >= 1.0:
+			biggest.append("%s %s" % [String(it[1]).to_lower(), _short_money(val)])
+	if not biggest.is_empty():
+		line.call(mo, "Came from: " + ", ".join(biggest), C_MUTED, Vector3.INF)
+	# 5. mood
+	var mc: Dictionary = r.mood_change
+	var total := float(mc.get("total", 0.0))
+	var md: VBoxContainer = section.call("Mood", total >= 0.0)
+	var why := PackedStringArray()
+	for k in [["result", "the result"], ["atmosphere", "the atmosphere"], ["service", "half-time service"], ["late", "queues to get in"], ["prices", "kiosk prices"], ["steep", "steep stands"], ["care", "the pitch"]]:
+		var val := float(mc.get(k[0], 0.0))
+		if absf(val) >= 0.05:
+			why.append("%s %+.1f" % [k[1], val])
+	line.call(md, "Mood %+.1f: %s" % [total, ", ".join(why) if not why.is_empty() else "nothing much moved it"], C_GOOD if total >= 0.0 else C_BAD, Vector3.INF)
 
 
 # --- matchday banner ---------------------------------------------------------------
@@ -2959,11 +3115,46 @@ func _build_matchday() -> void:
 	md_milestone.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	md_milestone.custom_minimum_size = Vector2(520, 0)
 	v.add_child(md_milestone)
-	var ok := Button.new()
-	ok.text = "Back to building"
-	ok.custom_minimum_size = Vector2(0, 36)
-	ok.pressed.connect(func(): m._matchday_end())
-	v.add_child(ok)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 8)
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	var back := Button.new()
+	back.text = "Back to building"
+	back.custom_minimum_size = Vector2(150, 36)
+	back.pressed.connect(func():
+		m._matchday_end()
+		set_mode("build"))
+	btns.add_child(back)
+	var rep := Button.new()
+	rep.text = "Match report"
+	rep.custom_minimum_size = Vector2(130, 36)
+	rep.pressed.connect(func():
+		m._matchday_end()
+		_toggle_window("report"))
+	btns.add_child(rep)
+	var nxt := Button.new()
+	nxt.text = "Next match ▶"
+	nxt.custom_minimum_size = Vector2(150, 36)
+	nxt.pressed.connect(func(): m._on_play())
+	btns.add_child(nxt)
+	v.add_child(btns)
+	# while the match plays: the minute and the score, and a skip button
+	md_tick_panel = PanelContainer.new()
+	md_tick_panel.visible = false
+	add_child(md_tick_panel)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 14)
+	md_tick_panel.add_child(th)
+	md_tick_score = _label("", 18)
+	th.add_child(md_tick_score)
+	md_tick = _label("", 15, C_ACCENT)
+	md_tick.custom_minimum_size = Vector2(220, 0)
+	th.add_child(md_tick)
+	var sk := Button.new()
+	sk.text = "Skip ▶▶"
+	sk.tooltip_text = "Straight to full time (or click anywhere)"
+	sk.pressed.connect(func(): m.skip_match())
+	th.add_child(sk)
 
 
 func show_matchday(r: MatchdayReport) -> void:
@@ -2995,6 +3186,19 @@ func show_matchday(r: MatchdayReport) -> void:
 
 func hide_matchday() -> void:
 	md_panel.visible = false
+	md_tick_panel.visible = false
+
+
+## The ticker while a match plays ("" hides it).
+func md_ticker(text: String, score: String) -> void:
+	if md_tick_panel == null:
+		return
+	md_tick_panel.visible = text != "" or score != ""
+	md_tick.text = text
+	md_tick_score.text = score
+	md_tick_score.visible = score != ""
+	md_tick_panel.reset_size()
+	md_tick_panel.position = Vector2((get_viewport_rect().size.x - md_tick_panel.size.x) / 2.0, 64)
 
 
 # --- first-time guide ----------------------------------------------------------------
@@ -3324,9 +3528,15 @@ func refresh() -> void:
 		var price: Label = t.get_meta("price")
 		var open := _tile_enabled(id)
 		t.modulate = Color(1, 1, 1, 1.0 if open else 0.45)
-		var sb := _box(Color(C_ACCENT, 0.22) if m.tool == id else Color(1, 1, 1, 0.05), 10, C_ACCENT if m.tool == id else Color(1, 1, 1, 0.06), 2 if m.tool == id else 1, 6)
+		var held: bool = m.tool == id or (id == "stand" and m.tool in SEATINGS)
+		var sb := _box(Color(C_ACCENT, 0.22) if held else Color(1, 1, 1, 0.05), 10, C_ACCENT if held else Color(1, 1, 1, 0.06), 2 if held else 1, 6)
 		t.add_theme_stylebox_override("panel", sb)
-		if id == "pitch":
+		if id == "stand":
+			var st0: StandType = m.config.stand_type(stand_seating)
+			price.text = "%s / tile" % _short_money(st0.capacity_per_tile * st0.build_cost_per_place)
+			price.add_theme_color_override("font_color", C_ACCENT)
+			t.tooltip_text = "A stand: drag out beside the pitch or into a corner. New stands get %s seating; change any tier's seating on its card." % st0.display_name.to_lower()
+		elif id == "pitch":
 			price.text = "Move" if g.layout.pitch_placed else _short_money(m.config.num("plot/pitch_cost"))
 			price.add_theme_color_override("font_color", C_ACCENT)
 			t.tooltip_text = "Move the pitch. Stands move with it; any that wouldn't fit show in red and you're asked first."

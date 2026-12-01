@@ -136,6 +136,14 @@ watch it (and your club) grow. Decisions matter, but a sensible player always gr
   seats follow each row's curve; corner roofs slope like the sides; boats, a railway,
   car parks that fill on matchdays, a shirt sponsor, faster rebuilds of big grounds,
   softer night lighting; Bombonera and Emirates recreations
+- Playtest round (feedback/PLAN.md): crash and plain bug fixes (Phase 0); one drill-down
+  build panel, Build and Matchday modes, plan then confirm, one control layout with help
+  lines, view toggles, a Finances screen with a live forecast, a pre-season board meeting
+  for the squad budget (Phase 1); floodlights bought or placed by hand, one Stand with
+  seating per tier, real rows of seats on small risers, an earth-mound bank, live shape
+  previews, turning buildings before placing, the plan showing moved buildings (Phase 2);
+  a sectioned match report that flies to each problem, and a short skippable match with
+  arrival shots, a walk-out and a ticker (Phase 3)
 
 ## Principle: everything comes in versions
 

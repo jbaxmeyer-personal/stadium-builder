@@ -250,6 +250,45 @@ static func row_height(v: int, s: Stand = null) -> float:
 	return s.plinth + v * tan(deg_to_rad(s.rake))
 
 
+## Each tile row is SUB_ROWS risers, one row of seats on each, so the rake
+## climbs in small steps instead of one big step a tile deep.
+const SUB_ROWS := 3
+
+
+## Height of riser k (0 = front) of tile row v.
+static func sub_height(v: int, k: int, s: Stand) -> float:
+	if v >= s.depth - 1:
+		k = mini(k, SUB_ROWS - 1 - s.short)   # rows left off the back: a level walkway
+	return row_height(v, s) + ((k + 0.5) / SUB_ROWS - 0.5) * _rise(s)
+
+
+## Is riser k of row v a real row of seats (not the walkway at the back)?
+static func has_riser(v: int, k: int, s: Stand) -> bool:
+	return v < s.depth - 1 or k < SUB_ROWS - s.short
+
+
+## Height of the riser under a point `frac` of the way back through tile row v.
+static func riser_y(v: int, frac: float, s: Stand) -> float:
+	return sub_height(v, clampi(floori(frac * SUB_ROWS), 0, SUB_ROWS - 1), s)
+
+
+## The back riser of the stand's deepest row.
+static func back_height(s: Stand) -> float:
+	return sub_height(s.depth - 1, SUB_ROWS - 1, s)
+
+
+## The part of a tile-row rect between fractions a and b of its depth, counted
+## from the front (the pitch side).
+static func _depth_slice(r: Rect2, tp: Vector2, a: float, b: float) -> Rect2:
+	if tp.x > 0:
+		return Rect2(r.end.x - b * r.size.x, r.position.y, (b - a) * r.size.x, r.size.y)
+	if tp.x < 0:
+		return Rect2(r.position.x + a * r.size.x, r.position.y, (b - a) * r.size.x, r.size.y)
+	if tp.y > 0:
+		return Rect2(r.position.x, r.end.y - b * r.size.y, r.size.x, (b - a) * r.size.y)
+	return Rect2(r.position.x, r.position.y + a * r.size.y, r.size.x, (b - a) * r.size.y)
+
+
 static func stand_height(s: Stand) -> float:
 	return stand_top(s) + ROOF_CLEARANCE + 0.6
 
@@ -271,7 +310,7 @@ static func tier_front(s: Stand, k: int) -> int:
 
 ## Top of the highest tier's back row.
 static func stand_top(s: Stand) -> float:
-	return tier_base(s, s.tiers - 1) + row_height(s.depth - 1, s)
+	return tier_base(s, s.tiers - 1) + back_height(s)
 
 
 ## Height of the concourse floor for a level of this stand.
@@ -3600,24 +3639,49 @@ func _build_bank(root: Node3D, s: Stand, pitch: Rect2i) -> void:
 	# in the frame, +z points at the pitch: front edge at z = D/2, back at -D/2
 	var h0 := maxf(0.05, s.plinth - _rise(s) * 0.5)
 	var h1 := s.plinth + (s.depth - 0.5) * _rise(s)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hl := L / 2.0
 	var hd := D / 2.0
-	var quads := [
-		[Vector3(-hl, h0, hd), Vector3(hl, h0, hd), Vector3(hl, h1, -hd), Vector3(-hl, h1, -hd)],   # the slope
-		[Vector3(-hl, 0, hd), Vector3(hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, h0, hd)],       # front lip
-		[Vector3(hl, 0, -hd), Vector3(-hl, 0, -hd), Vector3(-hl, h1, -hd), Vector3(hl, h1, -hd)],   # back
-	]
-	for q in quads:
-		for k in [0, 1, 2, 0, 2, 3]:
-			st.add_vertex(q[k])
-	for e in [-1.0, 1.0]:
-		# the triangular ends
-		var tri := [Vector3(e * hl, 0, hd), Vector3(e * hl, h0, hd), Vector3(e * hl, h1, -hd), Vector3(e * hl, 0, hd), Vector3(e * hl, h1, -hd), Vector3(e * hl, 0, -hd)]
-		# both windings, so each end is lit from whichever side you see it
-		for v in tri + [tri[0], tri[2], tri[1], tri[3], tri[5], tri[4]]:
-			st.add_vertex(v)
+	# an earth mound: the terraced slope up to the back, then grass rolling
+	# down behind it and off both ends (not a box with grass walls)
+	var run := clampf(h1 * 1.1, 0.8, 2.4)   # how far the back slope reaches
+	var ext := clampf(h1 * 0.6, 0.4, 1.2)   # ... and the ends
+	var height := func(x: float, z: float) -> float:
+		var hz := 0.0
+		if z >= -hd:
+			hz = lerpf(h1, h0, (z + hd) / D)
+		else:
+			var u := clampf((-hd - z) / run, 0.0, 1.0)
+			hz = h1 * (1.0 - u * u * (3.0 - 2.0 * u))
+		var ax := absf(x) - hl
+		if ax > 0.0:
+			var w := clampf(ax / ext, 0.0, 1.0)
+			hz *= 1.0 - w * w * (3.0 - 2.0 * w)
+		return hz
+	var nx := maxi(2, ceili((L + 2.0 * ext) / 0.5))
+	var nz := maxi(2, ceili((D + run) / 0.35))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := []
+	for j in nz + 1:
+		var row := []
+		var z := -hd - run + (D + run) * j / nz
+		for i in nx + 1:
+			var x := -hl - ext + (L + 2.0 * ext) * i / nx
+			row.append(Vector3(x, float(height.call(x, z)), z))
+		pts.append(row)
+	for j in nz:
+		for i in nx:
+			var p00: Vector3 = pts[j][i]
+			var p10: Vector3 = pts[j][i + 1]
+			var p01: Vector3 = pts[j + 1][i]
+			var p11: Vector3 = pts[j + 1][i + 1]
+			for v in [p00, p11, p10, p00, p01, p11]:
+				st.add_uv((v as Vector3).x * 0.5 * Vector2(1, 0) + Vector2(0, (v as Vector3).z * 0.5))
+				st.add_vertex(v)
+	# the front lip (where the bank meets the pitch side)
+	for v in [Vector3(-hl, 0, hd), Vector3(hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, h0, hd)]:
+		st.add_uv(Vector2(v.x * 0.5, v.y * 0.5))
+		st.add_vertex(v)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -3661,28 +3725,39 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	_wall_spot = []
 	var tp := to_pitch(s.side)
 	var concrete := tex_mat("rough_concrete", _aged(Color(0.6, 0.6, 0.59), s), 3.0, true)
-	var seat := mat(seat_color(s), 0.7) if not has_seats(s) else tex_mat("rough_concrete", Color(0.68, 0.68, 0.67), 3.0, true)
+	var seat := _tread(s, 0)
 	var rail := mat(_dc(s, "barrier", Color(0.85, 0.75, 0.2) if s.type_id == "terrace" else Color(0.25, 0.26, 0.28)), 0.5 if s.type_id == "terrace" else 0.4, 0.5 if s.type_id == "terrace" else 0.7)
 	var top := 0.0
 	for v in s.depth:
 		var r := tiles_xz(s.row_tiles(pitch, v))
 		var hgt := row_height(v, s)
-		top = hgt
+		top = sub_height(v, SUB_ROWS - 1, s)
 		if v >= _hollow_from:
 			# raised over the internal concourse: a slab on columns
-			box(root, Vector3(r.position.x, hgt - 0.5, r.position.y), Vector3(r.end.x, hgt, r.end.y), concrete)
+			for k in SUB_ROWS:
+				var q := _depth_slice(r, tp, float(k) / SUB_ROWS, float(k + 1) / SUB_ROWS)
+				var hk := sub_height(v, k, s)
+				box(root, Vector3(q.position.x, hk - 0.5, q.position.y), Vector3(q.end.x, hk, q.end.y), concrete)
 			var along := Vector2(abs(tp.y), abs(tp.x))
 			var length := r.size.x if tp.x == 0.0 else r.size.y
 			for k in range(0, int(length) + 1, 4):
 				var c := r.position + along * minf(k, length - 0.15) + (r.size - along * length) / 2.0
 				box(root, Vector3(c.x - 0.08, 0, c.y - 0.08), Vector3(c.x + 0.08, hgt - 0.5, c.y + 0.08), mat(C_CONCRETE_DARK, 0.8))
 		else:
-			box(root, Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, hgt, r.end.y), concrete)
-		var sr := _shrink_away_from_pitch(r, tp, 0.5 if s.type_id == "safe_standing" else 0.3)
-		box(root, Vector3(sr.position.x + 0.03, hgt, sr.position.y + 0.03), Vector3(sr.end.x - 0.03, hgt + 0.07, sr.end.y - 0.03), seat)
+			for k in SUB_ROWS:
+				var q := _depth_slice(r, tp, float(k) / SUB_ROWS, float(k + 1) / SUB_ROWS)
+				box(root, Vector3(q.position.x, 0, q.position.y), Vector3(q.end.x, sub_height(v, k, s), q.end.y), concrete)
+		# a tread on each riser (the seats stand on these)
+		for k in SUB_ROWS:
+			if not has_riser(v, k, s):
+				continue
+			var hk := sub_height(v, k, s)
+			var q := _depth_slice(r, tp, (k + 0.12) / SUB_ROWS, (k + 0.92) / SUB_ROWS)
+			box(root, Vector3(q.position.x + 0.03, hk, q.position.y + 0.03), Vector3(q.end.x - 0.03, hk + 0.03, q.end.y - 0.03), seat)
 		if (s.type_id == "terrace" and v % 2 == 1) or s.type_id == "safe_standing":
-			var b := _shrink_away_from_pitch(r, tp, 0.92 if s.type_id == "terrace" else 0.6)
-			box(root, Vector3(b.position.x, hgt, b.position.y), Vector3(b.end.x, hgt + 0.3, b.end.y), rail)
+			var b := _depth_slice(r, tp, 0.0, 0.1)
+			var hb := sub_height(v, 0, s)
+			box(root, Vector3(b.position.x, hb, b.position.y), Vector3(b.end.x, hb + 0.3, b.end.y), rail)
 	var foot := tiles_xz(s.lower_tiles(pitch))
 	var fr := _frame(root, foot, tp)
 	var L := foot.size.x if tp.x == 0.0 else foot.size.y
@@ -3757,19 +3832,24 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	for k in range(1, s.tiers):
 		var base := tier_base(s, k)
 		var tf := tier_front(s, k)
+		var seat_k := _tread(s, k)
+		var tt := s.tier_type(k)
 		for i in s.depth:
 			var zf := D / 2.0 - tf - i
-			var y := base + row_height(i, s)
-			lbox(fr, Vector3(0, y - 0.3, zf - 0.5), Vector3(L, 0.6, 1.0), concrete)
-			lbox(fr, Vector3(0, y + 0.035, zf - 0.35), Vector3(L - 0.06, 0.07, 0.68), seat)
-			if s.type_id == "safe_standing" or (s.type_id == "terrace" and i % 2 == 1):
-				lbox(fr, Vector3(0, y + 0.15, zf - 0.6), Vector3(L - 0.06, 0.3, 0.05), rail)
+			for sk in SUB_ROWS:
+				var y := base + sub_height(i, sk, s)
+				var zc := zf - (sk + 0.5) / SUB_ROWS
+				lbox(fr, Vector3(0, y - 0.3, zc), Vector3(L, 0.6, 1.0 / SUB_ROWS), concrete)
+				if has_riser(i, sk, s):
+					lbox(fr, Vector3(0, y + 0.015, zc), Vector3(L - 0.06, 0.03, 0.8 / SUB_ROWS), seat_k)
+			if tt == "safe_standing" or (tt == "terrace" and i % 2 == 1):
+				lbox(fr, Vector3(0, base + sub_height(i, 0, s) + 0.15, zf - 0.05), Vector3(L - 0.06, 0.3, 0.05), rail)
 		var front_z := D / 2.0 - tf
 		_tier_front(fr, s, L, base, front_z, k)
 		# lamps along the concourse ceiling under this tier, warm at night
 		var soffit := lbox(fr, Vector3(0, base - 0.75, -D / 2.0 + 0.6), Vector3(L - 0.4, 0.04, 0.1), _concourse_lamp())
 		soffit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var t_top := base + row_height(s.depth - 1, s)
+		var t_top := base + back_height(s)
 		for e in [-1, 1]:
 			if int(open_end.get(e, 0)) > k or stacked:
 				continue   # the corner carries this tier round (or the bands wrap it)
@@ -6128,14 +6208,17 @@ func _build_rounded_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool
 func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: Dictionary) -> void:
 	var cf := corner_frame(s.side, pitch)
 	var concrete := tex_mat("rough_concrete", _aged(Color(0.6, 0.6, 0.59), s), 3.0, true)
-	var seat := mat(seat_color(s), 0.7) if not has_seats(s) else tex_mat("rough_concrete", Color(0.68, 0.68, 0.67), 3.0, true)
+	var seat := _tread(s, 0)
 	var top := 0.0
 	var o := float(s.setback)   # open ground between the pitch corner and the stand
 	for v in s.depth:
-		var hgt := row_height(v, s)
-		top = hgt
-		sector(root, cf, o + v, o + v + 1, hgt - 0.5 if v >= _hollow_from else 0.0, hgt, concrete)
-		sector(root, cf, o + v + 0.04, o + v + 0.7, hgt, hgt + 0.07, seat)
+		top = sub_height(v, SUB_ROWS - 1, s)
+		for sk in SUB_ROWS:
+			var hk := sub_height(v, sk, s)
+			var r0 := o + v + float(sk) / SUB_ROWS
+			sector(root, cf, r0, r0 + 1.0 / SUB_ROWS, hk - 0.5 if v >= _hollow_from else 0.0, hk, concrete)
+			if has_riser(v, sk, s):
+				sector(root, cf, r0 + 0.1 / SUB_ROWS, r0 + 0.9 / SUB_ROWS, hk, hk + 0.03, seat)
 	if o > 0.0:
 		# the front wall facing the pitch, round the curve
 		sector(root, cf, o - 0.15, o - 0.03, 0.0, row_height(0, s) + 0.05, facade_mat(s))
@@ -6143,11 +6226,14 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		var base := tier_base(s, k)
 		var tf := o + float(tier_front(s, k))
 		for v in s.depth:
-			var y := base + row_height(v, s)
-			sector(root, cf, tf + v, tf + v + 1, y - 0.6, y, concrete)
-			sector(root, cf, tf + v + 0.04, tf + v + 0.7, y, y + 0.07, seat)
+			for sk in SUB_ROWS:
+				var y := base + sub_height(v, sk, s)
+				var r0 := tf + v + float(sk) / SUB_ROWS
+				sector(root, cf, r0, r0 + 1.0 / SUB_ROWS, y - 0.6, y, concrete)
+				if has_riser(v, sk, s):
+					sector(root, cf, r0 + 0.1 / SUB_ROWS, r0 + 0.9 / SUB_ROWS, y, y + 0.03, _tread(s, k))
 		sector(root, cf, tf - 0.06, tf + 0.04, base - 0.55, base + 0.2, _fascia())
-		top = base + row_height(s.depth - 1, s)
+		top = base + back_height(s)
 	var R := o + float(s.depth + tier_front(s, s.tiers - 1))
 	if s.facade != "stacked":
 		sector(root, cf, R - 0.14, R, 0.0, top + 1.1, facade_mat(s))
@@ -6254,30 +6340,88 @@ func _stand_label_node(root: Node3D, label: Dictionary, pos: Vector3) -> void:
 	root.add_child(l)
 
 
+## Where a point sits in a square corner's tile: 0 at the tile's front (the
+## pitch side) to 1 at its back. A tile on one arm of the L steps back along
+## that arm; the tile on the diagonal steps back in both.
+static func _corner_frac(cf: Dictionary, s: Stand, pitch: Rect2i, tile: Vector2i, p: Vector2) -> float:
+	var sx: float = cf["sx"]
+	var sz: float = cf["sz"]
+	var a := (pitch.position.x - 1 - tile.x) if sx < 0 else (tile.x - pitch.end.x)
+	var b := (pitch.position.y - 1 - tile.y) if sz < 0 else (tile.y - pitch.end.y)
+	var fx := (p.x - tile.x) if sx > 0 else (tile.x + 1.0 - p.x)
+	var fz := (p.y - tile.y) if sz > 0 else (tile.y + 1.0 - p.y)
+	if a > b:
+		return fx
+	if b > a:
+		return fz
+	return maxf(fx, fz)
+
+
+## The risers of one square-corner tile: for each riser, the part of the tile
+## at least that far back, raised to its height (the higher boxes hide the
+## lower ones). `drop` < 0 builds from the ground, else a slab that deep.
+func _corner_risers(root: Node3D, s: Stand, cf: Dictionary, t: Vector2i, v: int, base: float, drop: float, concrete: Material, seat: Material) -> void:
+	var sx: float = cf["sx"]
+	var sz: float = cf["sz"]
+	# which way the tile steps back: along x, along z or (the diagonal) both
+	var a := (int(cf["centre"].x) - 1 - t.x) if sx < 0 else (t.x - int(cf["centre"].x))
+	var b := (int(cf["centre"].y) - 1 - t.y) if sz < 0 else (t.y - int(cf["centre"].y))
+	for k in SUB_ROWS:
+		var f := float(k) / SUB_ROWS
+		var y := base + sub_height(v, k, s)
+		var y0 := 0.0 if drop < 0.0 else y - drop
+		var parts: Array[Rect2] = []
+		var rx := Rect2(t.x + (f if sx > 0 else 0.0), t.y, 1.0 - f, 1.0)   # at least f back along x
+		var rz := Rect2(t.x, t.y + (f if sz > 0 else 0.0), 1.0, 1.0 - f)   # ... along z
+		if a > b:
+			parts.append(rx)
+		elif b > a:
+			parts.append(rz)
+		else:
+			parts.append(rx)
+			parts.append(rz)
+		for q in parts:
+			box(root, Vector3(q.position.x, y0, q.position.y), Vector3(q.end.x, y, q.end.y), concrete)
+		# the tread: a thin strip along this riser
+		var w := 0.8 / SUB_ROWS
+		var tr: Array[Rect2] = []
+		var ox := t.x + (f + 0.1 / SUB_ROWS if sx > 0 else 1.0 - f - 0.9 / SUB_ROWS)
+		var oz := t.y + (f + 0.1 / SUB_ROWS if sz > 0 else 1.0 - f - 0.9 / SUB_ROWS)
+		if a > b:
+			tr.append(Rect2(ox, t.y + 0.04, w, 0.92))
+		elif b > a:
+			tr.append(Rect2(t.x + 0.04, oz, 0.92, w))
+		else:
+			var lo := f + 0.1 / SUB_ROWS   # the L-shaped tread on the diagonal tile
+			tr.append(Rect2(ox, t.y + (lo if sz > 0 else 0.0), w, 1.0 - lo))
+			tr.append(Rect2(t.x + (lo if sx > 0 else 0.0), oz, 1.0 - lo, w))
+		if not has_riser(v, k, s):
+			continue
+		for q in tr:
+			box(root, Vector3(q.position.x, y, q.position.y), Vector3(q.end.x, y + 0.03, q.end.y), seat)
+
+
 func _build_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: Dictionary) -> void:
 	if s.shape == "rounded":
 		_build_rounded_corner(root, s, pitch, selected, label)
 		return
 	var tp := to_pitch(s.side)
 	var concrete := tex_mat("rough_concrete", _aged(Color(0.6, 0.6, 0.59), s), 3.0, true)
-	var seat := mat(seat_color(s), 0.7) if not has_seats(s) else tex_mat("rough_concrete", Color(0.68, 0.68, 0.67), 3.0, true)
+	var seat := _tread(s, 0)
 	var top := 0.0
+	var cfr := corner_frame(s.side, pitch)
 	for v in s.depth:
-		var hgt := row_height(v, s)
-		top = hgt
+		top = sub_height(v, SUB_ROWS - 1, s)
 		for t in s.row_tiles(pitch, v):
-			box(root, Vector3(t.x, hgt - 0.5 if v >= _hollow_from else 0.0, t.y), Vector3(t.x + 1, hgt, t.y + 1), concrete)
-			box(root, Vector3(t.x + 0.06, hgt, t.y + 0.06), Vector3(t.x + 0.94, hgt + 0.07, t.y + 0.94), seat)
+			_corner_risers(root, s, cfr, t, v, 0.0, -1.0 if v < _hollow_from else 0.5, concrete, seat)
 	for k in range(1, s.tiers):
 		var base := tier_base(s, k)
 		var tf := tier_front(s, k)
 		for v in s.depth:
-			var y := base + row_height(v, s)
 			for ab in s._corner_cells(s.setback + tf + v, 1):
 				var t := Stand.corner_to_grid(s.side, pitch, ab.x, ab.y)
-				box(root, Vector3(t.x, y - 0.6, t.y), Vector3(t.x + 1, y, t.y + 1), concrete)
-				box(root, Vector3(t.x + 0.06, y, t.y + 0.06), Vector3(t.x + 0.94, y + 0.07, t.y + 0.94), seat)
-		top = base + row_height(s.depth - 1, s)
+				_corner_risers(root, s, cfr, t, v, base, 0.6, concrete, _tread(s, k))
+		top = base + back_height(s)
 	var R := s.setback + s.depth + tier_front(s, s.tiers - 1)
 	var outer: Array[Vector2i] = [Stand.corner_to_grid(s.side, pitch, 0, 0), Stand.corner_to_grid(s.side, pitch, R - 1, R - 1)]
 	var foot := tiles_xz(outer)
@@ -8530,7 +8674,21 @@ func _marker(p: Vector3, letter: String, color: Color) -> void:
 
 ## Stand types with individual seats (the rest stand on terrace steps).
 static func has_seats(s: Stand) -> bool:
-	return s.type_id in ["seated", "premium", "family"]
+	for k in s.tiers:
+		if tier_seated(s, k):
+			return true
+	return false
+
+
+## Does tier k have seats (not a terrace or rails to stand at)?
+static func tier_seated(s: Stand, k: int) -> bool:
+	return s.tier_type(k) in ["seated", "premium", "family"]
+
+
+## What the risers of tier k are topped with: bare concrete under seats, the
+## stand's colour on a terrace (the steps are what you see).
+func _tread(s: Stand, k: int) -> Material:
+	return tex_mat("rough_concrete", Color(0.68, 0.68, 0.67), 3.0, true) if tier_seated(s, k) else mat(seat_color(s), 0.7)
 
 
 ## Every place in a stand: [position (xz), floor height, tier, row, toward-pitch dir, along dir].
@@ -8568,14 +8726,22 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 					row_tiles.append(Stand.corner_to_grid(s.side, layout.pitch, ab.x, ab.y))
 			else:
 				row_tiles = s._band(layout.pitch, s.setback + tf + v, 1)
-			var y_row := tier_base(s, tier) + row_height(v, s)
+			var tb := tier_base(s, tier)
+			var cfr := corner_frame(s.side, layout.pitch) if s.is_corner() else {}
 			for tile in row_tiles:
 				var centre := Vector2(tile) + Vector2(0.5, 0.5)
 				for k in per_tile:
 					var a := (float(k % cols) + 0.5) / cols - 0.5
 					var li: int = k / cols
-					var depth_off := (0.22 - li * 0.32) if lines == 2 else (0.3 - li * 0.6 / (lines - 1))
+					# one line of seats on each riser (fans spread over them)
+					var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.5) / lines
 					var pos := centre + along * a * 0.9 + tp * depth_off
+					var frac := 0.5 - depth_off
+					if s.is_corner():
+						frac = _corner_frac(cfr, s, layout.pitch, tile, pos)
+					if not has_riser(v, clampi(floori(frac * SUB_ROWS), 0, SUB_ROWS - 1), s):
+						continue   # the walkway at the back
+					var y_row := tb + riser_y(v, frac, s)
 					if s.is_corner():
 						# keep the diagonal gangway clear
 						var cf := corner_frame(s.side, layout.pitch)
@@ -8798,10 +8964,12 @@ func _arc_slots(layout: Layout, s: Stand, per_tile: int, lines: int) -> Array:
 		var tf := float(tier_front(s, tier))
 		for v in s.depth:
 			var r_row := float(s.setback) + tf + v
-			var y_row := tier_base(s, tier) + row_height(v, s)
 			for li in lines:
-				var depth_off := (0.22 - li * 0.32) if lines == 2 else (0.3 - li * 0.6 / (lines - 1))
+				var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.5) / lines
 				var r := r_row + 0.5 - depth_off
+				var y_row := tier_base(s, tier) + riser_y(v, 0.5 - depth_off, s)
+				if not has_riser(v, clampi(floori((0.5 - depth_off) * SUB_ROWS), 0, SUB_ROWS - 1), s):
+					continue   # the walkway at the back
 				# arc length of this line, measured along the outline
 				var arc := 0.0
 				var prev := _cpt(cf, r, 0.0)
@@ -8863,6 +9031,8 @@ func build_seats(layout: Layout, config: SimConfig) -> void:
 			buf = _seat_cache[key]
 		else:
 			var slots := _stand_slots(layout, s, SEATS_ACROSS * SEAT_LINES, SEAT_LINES)
+			if s.mixed():
+				slots = slots.filter(func(sl: Array) -> bool: return tier_seated(s, int(sl[2])))   # terraces have no seats
 			var pat := _seat_pattern(layout, s, slots)
 			buf.resize(slots.size() * 16)
 			for i in slots.size():
@@ -9071,9 +9241,8 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 			_tifo_len = s_len
 			if tifo:
 				fill = maxf(fill, 0.98)
-			var seated := has_seats(s)
 			var wet_open := report.weather == "rain" and s.roof == "open"
-			var bucket: Array = sets[seated]
+
 			var origin := tiles_xz(s.lower_tiles(layout.pitch)).position
 			for slot in _stand_slots(layout, s, maxi(1, roundi(t.capacity_per_tile / (FIGURES_PER_PLACES * (0.7 if s.type_id in ["safe_standing", "terrace"] else 1.0))))):
 				# a part-full stand fills the middle and the front first: the ends
@@ -9086,6 +9255,8 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 					local_fill = clampf(fill + (1.0 - fill) * ((centre - 0.5) * 0.9 + (front - 0.5) * 0.5), 0.0, 1.0)
 				if rng.randf() >= local_fill:
 					continue
+				var seated := tier_seated(s, int(slot[2]))   # each tier sits or stands
+				var bucket: Array = sets[seated]
 				var p: Vector2 = slot[0] + Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
 				var tp: Vector2 = slot[4]
 				var along: Vector2 = slot[5]
@@ -9105,7 +9276,7 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 					var ar := rng.randf()
 					bucket[1].append(away_col if ar < 0.65 else (Color(0.95, 0.95, 0.95) if ar < 0.8 else Color.from_hsv(rng.randf(), 0.2, rng.randf_range(0.2, 0.6))))
 				else:
-					bucket[1].append(_shirt(s.type_id, rng))
+					bucket[1].append(_shirt(s.tier_type(int(slot[2])), rng))
 				bucket[0].append(Transform3D(basis, Vector3(p.x, y, p.y)))
 				# rain on an open stand: up go the umbrellas
 				if wet_open and rng.randf() < 0.14:
@@ -9222,6 +9393,13 @@ func _roof_led() -> StandardMaterial3D:
 	if _club:
 		_roof_led_mat.emission = _club.primary_color.lightened(0.2)
 	return _roof_led_mat
+
+
+## How full the ground looks (0..1) while the fans are still arriving.
+func set_crowd_fill(f: float) -> void:
+	for m in [_crowd_mat, _crowd_mat_standing]:
+		if m:
+			(m as ShaderMaterial).set_shader_parameter("fill", f)
 
 
 func set_crowd_moment(scarves: float, surge: float, mexican := 0.0) -> void:

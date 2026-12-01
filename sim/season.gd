@@ -721,6 +721,91 @@ func resize_stand(index: int, offset: int, length: int, depth: int) -> String:
 			layout.facilities.assign(old_facilities))
 
 
+## Rows of seats (one real row each, ROWS_PER_TILE to a tile of ground): the
+## footprint grows a tile every few rows. Costs or refunds like a resize.
+func set_rows(index: int, n: int) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	if n < 1:
+		return "a stand needs at least one row"
+	var s := layout.stands[index]
+	var depth := ceili(n / float(Stand.ROWS_PER_TILE))
+	var old := [s.length, s.depth, s.short]
+	var old_facilities := layout.facilities.duplicate()
+	return _modify(
+		func():
+			if s.is_corner():
+				s.length = depth
+			s.depth = depth
+			s.short = depth * Stand.ROWS_PER_TILE - n
+			_drop_orphan_facilities(),
+		func():
+			s.length = old[0]
+			s.depth = old[1]
+			s.short = old[2]
+			layout.facilities.assign(old_facilities))
+
+
+## Change the seating of one tier (terrace, seated, premium, family, safe
+## standing). The new seats are paid for; what comes out is partly refunded.
+func set_seating(index: int, tier: int, type: String) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	var s := layout.stands[index]
+	if tier < 0 or tier >= s.tiers:
+		return "no tier %d" % (tier + 1)
+	if not config.stand_types.has(type) or type == "bank" or s.type_id == "bank":
+		return "a grass bank has no seats to change" if s.type_id == "bank" else "unknown seating '%s'" % type
+	var locked := _locked_error(type, config.stand_type(type).display_name)
+	if locked != "":
+		return locked
+	var old_type := s.type_id
+	var old_seats := s.tier_seats.duplicate()
+	return _modify(
+		func():
+			# spell out every tier first, so changing tier 1 doesn't change the rest
+			var seats: Array = []
+			for k in s.tiers:
+				seats.append(s.tier_type(k))
+			seats[tier] = type
+			s.type_id = String(seats[0])
+			for k in s.tiers:
+				if String(seats[k]) == s.type_id:
+					seats[k] = ""
+			while not seats.is_empty() and String(seats[-1]) == "":
+				seats.pop_back()
+			s.tier_seats = seats,
+		func():
+			s.type_id = old_type
+			s.tier_seats = old_seats)
+
+
+## Cost of set_seating without doing it (negative = refund).
+func seating_cost(index: int, tier: int, type: String) -> float:
+	var s := layout.stands[index]
+	var r := Stand.from_dict(s.to_dict())
+	var seats: Array = []
+	for k in r.tiers:
+		seats.append(r.tier_type(k))
+	seats[tier] = type
+	r.type_id = String(seats[0])
+	r.tier_seats = seats
+	var cost := Layout.stand_cost(r, config) - Layout.stand_cost(s, config)
+	return cost if cost >= 0.0 else cost * config.num("season/demolish_refund_fraction")
+
+
+## Cost of set_rows without doing it (negative = refund).
+func rows_cost(index: int, n: int) -> float:
+	var s := layout.stands[index]
+	var r := Stand.from_dict(s.to_dict())
+	r.depth = ceili(maxi(1, n) / float(Stand.ROWS_PER_TILE))
+	if r.is_corner():
+		r.length = r.depth
+	r.short = r.depth * Stand.ROWS_PER_TILE - maxi(1, n)
+	var cost := Layout.stand_cost(r, config) - Layout.stand_cost(s, config)
+	return cost if cost >= 0.0 else cost * config.num("season/demolish_refund_fraction")
+
+
 ## Cost of a resize without doing it (negative = refund).
 func resize_cost(index: int, offset: int, length: int, depth: int) -> float:
 	var s := layout.stands[index]

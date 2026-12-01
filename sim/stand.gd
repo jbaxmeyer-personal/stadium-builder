@@ -73,7 +73,9 @@ var side: String = "N"
 var type_id: String = "seated"
 var offset: int = 0
 var length: int = 1
-var depth: int = 1
+var depth: int = 1     # ground tiles deep; each tile holds ROWS_PER_TILE rows of seats
+var tier_seats: Array = []   # seating of each tier (type ids); missing or "" = type_id (tier 0's)
+var short: int = 0     # seat rows left off the back tile (0 .. ROWS_PER_TILE - 1): a back walkway
 var setback: int = 0
 ## The seating's shape: rake (degrees; shallow is cheap but far, steep is close
 ## but intimidating), front height above the pitch (metres-ish), and extra
@@ -339,13 +341,45 @@ func bow_at(t: float) -> float:
 	return bow * (1.0 - x * x)
 
 
-## Places in one tier.
+## Rows of seats per ground tile of depth (a stand is drawn and sold by the row).
+const ROWS_PER_TILE := 3
+
+
+## Places per tile of each seating type (filled in when the config loads, so a
+## stand with mixed tiers can count its places without a config to hand).
+static var places_per_tile := {}
+
+
+## The seating of tier k: terrace, seated, premium, family or safe standing.
+func tier_type(k: int) -> String:
+	if k > 0 and k < tier_seats.size() and String(tier_seats[k]) != "":
+		return String(tier_seats[k])
+	return type_id
+
+
+## Do the tiers have different seating?
+func mixed() -> bool:
+	for k in range(1, tiers):
+		if tier_type(k) != type_id:
+			return true
+	return false
+
+
+## Rows of seats in one tier.
+func rows() -> int:
+	return depth * ROWS_PER_TILE - short
+
+
+## Places in one tier (the back tile counts only the rows it holds).
 func tier_capacity(t: StandType) -> int:
+	var tiles := length * depth
 	if is_oval() and oval_pitch.x > 0:
-		return _oval_band(Rect2i(Vector2i.ZERO, oval_pitch), setback, depth).size() * t.capacity_per_tile
-	if is_corner():
-		return _corner_cells(setback, depth).size() * t.capacity_per_tile
-	return length * depth * t.capacity_per_tile
+		tiles = _oval_band(Rect2i(Vector2i.ZERO, oval_pitch), setback, depth).size()
+	elif is_corner():
+		tiles = _corner_cells(setback, depth).size()
+	if short <= 0:
+		return tiles * t.capacity_per_tile
+	return roundi(tiles * t.capacity_per_tile * float(rows()) / (depth * ROWS_PER_TILE))
 
 
 ## Turnstile entrances: the player's number, or by default enough for the
@@ -360,9 +394,24 @@ func gate_count(per_tiles: int, places_per_gate := 0, places := 0) -> int:
 	return by_len
 
 
-## Places across all tiers (each tier matches the footprint of the lower one).
+## Places across all tiers (each tier matches the footprint of the lower one;
+## a tier with other seating holds that seating's places per tile).
 func capacity(t: StandType) -> int:
-	return tier_capacity(t) * tiers
+	if not mixed():
+		return tier_capacity(t) * tiers
+	var total := 0
+	for k in tiers:
+		total += tier_places(k, t)
+	return total
+
+
+## Places in tier k. `t` is tier 0's type (type_id).
+func tier_places(k: int, t: StandType) -> int:
+	var id := tier_type(k)
+	if id == type_id or not places_per_tile.has(id):
+		return tier_capacity(t)
+	var own := tier_capacity(t)
+	return roundi(own * float(places_per_tile[id]) / maxf(1.0, float(t.capacity_per_tile)))
 
 
 ## Splits the stand into sections of up to section_length tiles. Each section's
@@ -403,7 +452,7 @@ func to_dict() -> Dictionary:
 		"side": side, "type": type_id, "offset": offset,
 		"length": length, "depth": depth, "setback": setback,
 		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
-		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang,
+		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang, "short": short, "tier_seats": tier_seats.duplicate(),
 		"extras": extras.duplicate(true), "v": 2,
 	}
 
@@ -419,6 +468,10 @@ static func from_dict(d: Dictionary) -> Stand:
 	s.price_adj = float(d.get("price_adj", 0.0))
 	s.away = bool(d.get("away", false))
 	s.wear = int(d.get("wear", 0))
+	s.short = clampi(int(d.get("short", 0)), 0, ROWS_PER_TILE - 1)
+	var ts: Variant = d.get("tier_seats", [])
+	if ts is Array:
+		s.tier_seats = (ts as Array).duplicate()
 	s.bow = int(d.get("bow", 0))
 	s.oval_n = float(d.get("oval_n", 0.0))
 	s.oval_ends = int(d.get("oval_ends", 0))

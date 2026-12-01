@@ -285,3 +285,60 @@ func test_the_forecast_changes_nothing() -> void:
 	assert_not_null(f)
 	assert_true(f.home)
 	assert_eq(JSON.stringify(s.to_save()), before)
+
+
+func test_a_row_is_one_row_of_seats() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 3)
+	s.club.cash = 1e9
+	var st: Stand = s.layout.stands[0]
+	var t := config.stand_type(st.type_id)
+	var tiles := st.depth
+	var cap := st.capacity(t)
+	assert_eq(st.rows(), tiles * Stand.ROWS_PER_TILE, "whole tiles hold three rows each")
+	assert_eq(s.set_rows(0, st.rows() + 1), "")
+	st = s.layout.stands[0]
+	assert_eq(st.depth, tiles + 1, "the first extra row takes a new tile of ground")
+	assert_eq(st.rows(), tiles * Stand.ROWS_PER_TILE + 1)
+	var one_row := st.capacity(t) - cap
+	assert_gt(one_row, 0)
+	assert_eq(s.set_rows(0, st.rows() + 2), "")
+	st = s.layout.stands[0]
+	assert_eq(st.depth, tiles + 1, "three rows to a tile")
+	assert_almost_eq(float(st.capacity(t) - cap), float(one_row * 3), 3.0, "a full tile of rows holds what a tile always held")
+	var back := Stand.from_dict(st.to_dict())
+	assert_eq(back.rows(), st.rows(), "rows survive a save")
+	assert_eq(s.set_rows(0, 0), "a stand needs at least one row")
+
+
+func test_each_tier_has_its_own_seating() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 3)
+	s.club.cash = 1e9
+	s.club.peak_fanbase = 1e9
+	assert_eq(s.set_tiers(0, 2), "")
+	var st: Stand = s.layout.stands[0]
+	var t0 := config.stand_type(st.type_id)
+	var was := st.capacity(t0)
+	assert_false(st.mixed())
+	var cash := s.club.cash
+	assert_eq(s.set_seating(0, 1, "premium"), "")
+	st = s.layout.stands[0]
+	assert_true(st.mixed())
+	assert_eq(st.tier_type(0), "seated")
+	assert_eq(st.tier_type(1), "premium")
+	assert_lt(st.capacity(config.stand_type(st.type_id)), was, "premium seats take more room")
+	assert_lt(s.club.cash, cash, "new seats cost money")
+	# tier 1 to terrace leaves tier 2 alone
+	assert_eq(s.set_seating(0, 0, "terrace"), "")
+	st = s.layout.stands[0]
+	assert_eq(st.tier_type(0), "terrace")
+	assert_eq(st.tier_type(1), "premium")
+	var back := Stand.from_dict(st.to_dict())
+	assert_eq(back.tier_type(1), "premium", "seating survives a save")
+	assert_ne(s.set_seating(0, 1, "bank"), "", "no grass bank up a tier")
+	# a match sells both kinds of ticket
+	var r := s.play_next()
+	while not r.home:
+		r = s.play_next()
+	var mixed_entry: Dictionary = r.stands[0]
+	assert_true(mixed_entry.has("mix"))
+	assert_gt(float(r.revenue.get("premium", 0.0)), 0.0, "hospitality from the premium tier")
