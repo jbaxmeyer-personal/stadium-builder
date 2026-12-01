@@ -3676,11 +3676,11 @@ func _build_bank(root: Node3D, s: Stand, pitch: Rect2i) -> void:
 			var p01: Vector3 = pts[j + 1][i]
 			var p11: Vector3 = pts[j + 1][i + 1]
 			for v in [p00, p11, p10, p00, p01, p11]:
-				st.add_uv((v as Vector3).x * 0.5 * Vector2(1, 0) + Vector2(0, (v as Vector3).z * 0.5))
+				st.set_uv((v as Vector3).x * 0.5 * Vector2(1, 0) + Vector2(0, (v as Vector3).z * 0.5))
 				st.add_vertex(v)
 	# the front lip (where the bank meets the pitch side)
 	for v in [Vector3(-hl, 0, hd), Vector3(hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, h0, hd)]:
-		st.add_uv(Vector2(v.x * 0.5, v.y * 0.5))
+		st.set_uv(Vector2(v.x * 0.5, v.y * 0.5))
 		st.add_vertex(v)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
