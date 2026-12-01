@@ -575,7 +575,10 @@ func _open_category(cid: String) -> void:
 	tray_title.text = String(cat[1]).to_upper()
 	var n: int = maxi(1, (cat[3] as Array).size())
 	tray_flow.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
-	tray.size = Vector2.ZERO
+	if side == null:
+		tray.size = Vector2.ZERO
+	else:
+		side_root.queue_sort()   # inside the side panel its container sizes it
 	if cid == "looks":
 		_looks_tray()
 	else:
@@ -830,7 +833,10 @@ func _looks_tray() -> void:
 			ob.add_child(_slider("At the ends", 0, mx, 1, int(ov["ends"]), func(v: float): set_ov.call(int(v), int(lay.oval["sides"]), float(lay.oval["n"]))))
 			ob.add_child(_slider("At the sides", 0, mx, 1, int(ov["sides"]), func(v: float): set_ov.call(int(lay.oval["ends"]), int(v), float(lay.oval["n"]))))
 			ob.add_child(_slider("Squareness", 1.6, 6.0, 0.1, float(ov["n"]), func(v: float): set_ov.call(int(lay.oval["ends"]), int(lay.oval["sides"]), v)))
-			ob.add_child(_label("Rows from the goal lines and touchlines to the oval's front. 2 is a true ellipse; higher is squarer.", 11, C_MUTED))
+			var oh := _label("Rows from the goal lines and touchlines to the oval's front. 2 is a true ellipse; higher is squarer.", 11, C_MUTED)
+			oh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			oh.custom_minimum_size = Vector2(300, 0)
+			ob.add_child(oh)
 			flow.add_child(ob)
 		if gr[0] == "ROOF LINE" and lay.roof_ring:
 			flow.add_child(_chips("Over the pitch", ["open", "closed"], { "open": "Open", "closed": "Closed lid" }, lay.roof_lid, func(v: String):
@@ -2803,7 +2809,10 @@ func hover_tip(text: String) -> void:
 	hover_label.visible = text != ""
 	hover_label.reset_size()
 	var vp := get_viewport_rect().size
-	hover_label.position = Vector2((vp.x - hover_label.size.x) / 2.0, vp.y - hover_label.size.y - 14)
+	var bottom := vp.y - 14.0
+	if tools and tools.visible:
+		bottom = tools.position.y - 8.0   # above the bottom tool bar, never under it
+	hover_label.position = Vector2((vp.x - hover_label.size.x) / 2.0, bottom - hover_label.size.y)
 
 
 # --- windows -------------------------------------------------------------------------
