@@ -171,7 +171,10 @@ func _missing(club: ClubState) -> void:
 		if sid.begins_with("tree"):
 			ty = 2.6
 			dist = 9.0
-		elif sid.begins_with("lamp") or sid.begins_with("flagpole") or sid == "signpost":
+		elif sid.begins_with("flagpole"):
+			ty = 2.6
+			dist = 10.0
+		elif sid.begins_with("lamp") or sid == "signpost":
 			ty = 1.6
 			dist = 6.0
 		elif line:
@@ -182,12 +185,13 @@ func _missing(club: ClubState) -> void:
 
 func _shoot(l: Layout, club: ClubState, id: String, target: Vector3, dist: float, under := false, show_pitch := false, yaw_deg := -1.0, lights := false, show_ground := false, site := false) -> void:
 	renderer.surroundings = "none"
+	renderer.bare_land = site
 	renderer.build_layout(l, config, null, -1, club)
 	renderer.set_layer("underground" if under else "stadium")
 	for n in ["_ground", "_trees", "_lights", "_land", "_pitch_node", "_display", "_offers", "_markers", "_ghosts"]:
 		var node = renderer.get(n)
 		if node and node is Node3D:
-			(node as Node3D).visible = (n == "_lights" and lights) or (n == "_land" and site) or (n == "_ground" and show_ground)
+			(node as Node3D).visible = (n == "_lights" and lights) or (n == "_land" and site)
 	# no light beams (they draw black on a clear background)
 	var stack: Array[Node] = [renderer.get("_lights")]
 	while not stack.is_empty():

@@ -2796,7 +2796,8 @@ func _build_site(layout: Layout, config: SimConfig) -> void:
 				continue
 			var sc := wrng.randf_range(0.3, 0.6)
 			worn.append(Transform3D(Basis(Vector3.UP, wrng.randf() * TAU).scaled(Vector3(sc, 0.004, sc * 0.7)), Vector3(n.x + 0.5 - d.x * 0.3, 0.012, n.y + 0.5 - d.y * 0.3)))
-	_mm(_land, worn, tex_mat("forrest_ground_01", Color(0.75, 0.62, 0.48), 1.0), false)
+	if not bare_land:
+		_mm(_land, worn, tex_mat("forrest_ground_01", Color(0.75, 0.62, 0.48), 1.0), false)
 	# road markings: a dashed centre line along straight runs of access road,
 	# and give-way lines where a road meets a path (a crossing)
 	var marks: Array[Transform3D] = []
@@ -9899,6 +9900,7 @@ static func _rod(a: Vector3, b: Vector3, w: float, h := -1.0) -> Transform3D:
 # --- landscaping on the plot ---------------------------------------------------
 
 var _land: Node3D
+var bare_land := false   # thumbnails: no lawn tufts or boundary fence round painted items
 
 ## The free ground on the plot, laid out like a real stadium precinct: a paved
 ## plaza round the building, lawns beyond it with clipped hedges, paved walks
@@ -9918,6 +9920,8 @@ func _build_landscape(layout: Layout, config: SimConfig) -> void:
 		busy[t] = true
 	var paved := layout.site
 	_build_site(layout, config)
+	if bare_land:
+		return   # a menu picture: just the painted items, no lawn or fence
 	# the rest of the club's land is open grass, with tufts for close views
 	var tufts: Array[Transform3D] = []
 	var tufts_c: Array[Color] = []
