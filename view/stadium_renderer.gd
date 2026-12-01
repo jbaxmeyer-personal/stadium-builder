@@ -1134,14 +1134,17 @@ func _build_floodlights(layout: Layout) -> void:
 	var nside := int(layout.flood.get("per_side", 0))
 	_lamp_style = String(layout.flood.get("lamp", "round"))
 	_placed_masts(layout, centre, steel, painted, hmul)
+	for s in layout.stands:
+		if s.roof_lights and s.roof != "open" and not s.is_corner():
+			_roof_lamps(s, layout.pitch, centre)
 	var style := layout.floodlights if not layout.stands.is_empty() else "none"
 	match style:
 		"none":
 			pass   # only the masts the player placed
 		"roof":
 			for s in layout.stands:
-				if s.is_corner() or s.roof == "open":
-					continue
+				if s.is_corner() or s.roof == "open" or s.roof_lights:
+					continue   # (stands with their own roof lights are lit below)
 				var tp := to_pitch(s.side)
 				var foot := tiles_xz(s.lower_tiles(layout.pitch))
 				var along := Vector2(abs(tp.y), abs(tp.x))
@@ -1222,6 +1225,20 @@ func _build_floodlights(layout: Layout) -> void:
 					_lattice_pylon(Vector2(c.x, c.y), height, steel)
 					_lamp_head(Vector3(c.x, height + 1.0, c.y), centre, Vector3(3.2, 2.0, 0.25), true)
 	set_night(_night)
+
+
+## Lamps along the front edge of a stand's roof (bought per stand).
+func _roof_lamps(s: Stand, pitch: Rect2i, centre: Vector3) -> void:
+	var tp := to_pitch(s.side)
+	var foot := tiles_xz(s.lower_tiles(pitch))
+	var along := Vector2(abs(tp.y), abs(tp.x))
+	var length := foot.size.x if tp.x == 0.0 else foot.size.y
+	var front := foot.get_center() + tp * ((foot.size.y if tp.x == 0.0 else foot.size.x) / 2.0 + 0.6)
+	var y := stand_top(s) + ROOF_CLEARANCE + 0.9
+	var n := maxi(1, int(length / 3.0))
+	for k in n:
+		var q := front + along * ((k + 0.5) / n - 0.5) * (length - 1.0)
+		_lamp_head(Vector3(q.x, y, q.y), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0)
 
 
 ## Floodlight masts the player put down, each in its own style, as tall as the
@@ -8426,7 +8443,17 @@ func _build_underground_floor(layout: Layout) -> void:
 func _build_underground_item(f: Facility, ft: FacilityType, layout: Layout) -> void:
 	var g := Node3D.new()
 	g.position = Vector3(f.pos.x, UNDER_Y, f.pos.y)
-	_under.add_child(g)
+	if f.rot % 4 == 0:
+		_under.add_child(g)
+	else:
+		# turned: spin about the middle of the (turned) footprint
+		var fs := f.size(ft)
+		var pivot := Node3D.new()
+		pivot.position = Vector3(f.pos.x + fs.x / 2.0, UNDER_Y, f.pos.y + fs.y / 2.0)
+		pivot.rotation.y = -f.rot * PI / 2.0
+		_under.add_child(pivot)
+		g.position = Vector3(-ft.size.x / 2.0, 0.0, -ft.size.y / 2.0)
+		pivot.add_child(g)
 	var w := float(ft.size.x)
 	var d := float(ft.size.y)
 	var concrete := mat(Color(0.6, 0.6, 0.58), 0.9)
@@ -9298,6 +9325,49 @@ func _roof_led() -> StandardMaterial3D:
 	if _club:
 		_roof_led_mat.emission = _club.primary_color.lightened(0.2)
 	return _roof_led_mat
+
+
+var _plan_node: Node3D
+
+
+## The building plan on the ground: what's new or changed in see-through
+## blueprint blue, what's coming down as a faint red outline (until Confirm).
+func show_plan_marks(added: Array, removed: Array) -> void:
+	if _plan_node == null:
+		_plan_node = Node3D.new()
+		add_child(_plan_node)
+	for c in _plan_node.get_children():
+		c.free()
+	var blue := StandardMaterial3D.new()
+	blue.albedo_color = Color(0.35, 0.65, 1.0, 0.16)
+	blue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blue.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blue.no_depth_test = false
+	var edge := blue.duplicate() as StandardMaterial3D
+	edge.albedo_color = Color(0.45, 0.75, 1.0, 0.9)
+	var red := edge.duplicate() as StandardMaterial3D
+	red.albedo_color = Color(1.0, 0.35, 0.3, 0.8)
+	for a in added:
+		var bb: AABB = a
+		bb = bb.grow(0.08)
+		box(_plan_node, bb.position, bb.end, blue)
+		_plan_outline(bb, edge)
+	for a in removed:
+		_plan_outline(a as AABB, red)
+
+
+func _plan_outline(bb: AABB, m: Material) -> void:
+	var t := 0.06
+	var p := bb.position
+	var e := bb.end
+	for y in [p.y + 0.02, e.y]:
+		box(_plan_node, Vector3(p.x, y, p.z), Vector3(e.x, y + t, p.z + t), m)
+		box(_plan_node, Vector3(p.x, y, e.z - t), Vector3(e.x, y + t, e.z), m)
+		box(_plan_node, Vector3(p.x, y, p.z), Vector3(p.x + t, y + t, e.z), m)
+		box(_plan_node, Vector3(e.x - t, y, p.z), Vector3(e.x, y + t, e.z), m)
+	for c in [Vector2(p.x, p.z), Vector2(e.x - t, p.z), Vector2(p.x, e.z - t), Vector2(e.x - t, e.z - t)]:
+		box(_plan_node, Vector3(c.x, p.y, c.y), Vector3(c.x + t, e.y, c.y + t), m)
 
 
 ## How full the ground looks (0..1) while the fans are still arriving.

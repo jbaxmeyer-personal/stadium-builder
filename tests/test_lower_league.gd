@@ -105,3 +105,20 @@ func test_no_lights_moves_evening_games_and_costs_fans() -> void:
 		da += int(a.demand[k])
 		db += int(b.demand[k])
 	assert_lt(db, da, "fewer fans can come on a weekday afternoon")
+
+
+func test_roof_lights_are_bought_per_stand() -> void:
+	var s := _season()
+	var p := s.layout.pitch
+	assert_eq(s.build_stand(Stand.make("N", "seated", 0, p.size.x, 3)), "")
+	assert_eq(s.build_stand(Stand.make("S", "seated", 0, p.size.x, 3)), "")
+	assert_ne(s.set_roof_lights(0, true), "", "no roof, no roof lights")
+	assert_eq(s.restyle_stand(0, "cantilever", ""), "")
+	assert_eq(s.restyle_stand(1, "cantilever", ""), "")
+	var cash := s.club.cash
+	assert_eq(s.set_roof_lights(0, true), "")
+	assert_lt(s.club.cash, cash, "they cost money")
+	assert_false(s.layout.has_lights(config), "one lit roof isn't enough")
+	assert_eq(s.set_roof_lights(1, true), "")
+	assert_true(s.layout.has_lights(config), "two lit roofs light the pitch")
+	assert_true(Stand.from_dict(s.layout.stands[1].to_dict()).roof_lights, "kept in a save")

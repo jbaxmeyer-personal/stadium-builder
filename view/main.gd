@@ -1102,7 +1102,7 @@ var place_rot := 0
 
 ## Is the tool in hand a building that can be turned before it goes down?
 func can_turn_tool() -> bool:
-	return config.facility_types.has(tool) and config.facility_type(tool).layer in ["outside", "concourse"]
+	return config.facility_types.has(tool) and config.facility_type(tool).layer in ["outside", "concourse", "underground"]
 
 
 func turn_tool(dir: int) -> void:
@@ -1496,6 +1496,7 @@ func _refresh() -> void:
 	_track_undo()
 	ui.refresh()
 	_sync_world()
+	_show_plan()
 	_autosave()  # cheap; keeps every build and setting safe
 
 
@@ -1789,6 +1790,48 @@ func plan_cancel() -> void:
 	_undo_reset()
 	_say("Plan cancelled.")
 	_refresh()
+
+
+## Mark the plan on the ground: new and changed stands and buildings, and the
+## outlines of what's coming down.
+func _show_plan() -> void:
+	var added: Array = []
+	var removed: Array = []
+	if plan_open():
+		var was := Layout.from_dict(_plan_base["layout"], config)
+		var old_by: Dictionary = {}
+		for s in was.stands:
+			old_by["%s:%d" % [s.side, s.offset]] = s
+		var seen: Dictionary = {}
+		for s in game.layout.stands:
+			var key := "%s:%d" % [s.side, s.offset]
+			seen[key] = true
+			if not old_by.has(key) or JSON.stringify((old_by[key] as Stand).to_dict()) != JSON.stringify(s.to_dict()):
+				if not old_by.has(key) or absf(Layout.stand_cost(old_by[key], config) - Layout.stand_cost(s, config)) >= 1.0:
+					added.append(StadiumRenderer.stand_aabb(s, game.layout.pitch))
+		for key in old_by:
+			if not seen.has(key):
+				removed.append(StadiumRenderer.stand_aabb(old_by[key], was.pitch))
+		var old_f: Dictionary = {}
+		for f in was.facilities:
+			old_f["%s@%d,%d:%d" % [f.type_id, f.pos.x, f.pos.y, f.level]] = f
+		var new_f: Dictionary = {}
+		for f in game.layout.facilities:
+			var k := "%s@%d,%d:%d" % [f.type_id, f.pos.x, f.pos.y, f.level]
+			new_f[k] = true
+			if not old_f.has(k):
+				added.append(_fac_box(game.layout, f))
+		for k in old_f:
+			if not new_f.has(k):
+				removed.append(_fac_box(was, old_f[k]))
+	renderer.show_plan_marks(added, removed)
+
+
+func _fac_box(l: Layout, f: Facility) -> AABB:
+	var ft := config.facility_type(f.type_id)
+	var sz := f.size(ft)
+	var y := renderer.level_height(l, f.level) if ft.layer == "concourse" else 0.0
+	return AABB(Vector3(f.pos.x, y, f.pos.y), Vector3(sz.x, 1.6, sz.y))
 
 
 static func _side_name(side: String) -> String:

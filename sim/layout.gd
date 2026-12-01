@@ -115,6 +115,9 @@ func has_lights(config: SimConfig) -> bool:
 	for f in facilities:
 		if config.facility_type(f.type_id).kind == "lighting":
 			masts += 1
+	for s in stands:
+		if s.roof_lights and s.roof != "open":
+			masts += 1   # a roof lit along its front counts like a mast
 	return masts >= config.integer("floodlights/min_masts")
 
 
@@ -190,6 +193,8 @@ static func stand_cost(s: Stand, config: SimConfig) -> float:
 		cost += s.gates * config.num("ingress/gate_cost")
 	# steeper and higher stands need more structure; shallow ones are cheaper
 	cost *= 1.0 + config.num("layout/rake_cost_per_degree") * (s.rake - 24.0) + config.num("layout/plinth_cost_per_metre") * (s.plinth - 0.35)
+	if s.roof_lights and s.roof != "open":
+		cost += s.length * config.num("floodlights/roof_lights_per_tile")
 	if s.roof != "open":
 		# a roof covers every place in the stand
 		cost += s.capacity(t) * config.num("layout/roof_cost_per_place")

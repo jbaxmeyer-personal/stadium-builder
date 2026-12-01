@@ -1084,6 +1084,17 @@ func set_stand_shape(index: int, rake: float, plinth: float, concourse_extra: in
 			layout.facilities.assign(old_facilities))
 
 
+## Floodlights along a stand's roof (they need a roof). Paid like a build.
+func set_roof_lights(index: int, on: bool) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	var s := layout.stands[index]
+	if on and s.roof == "open":
+		return "roof lights need a roof"
+	var old := s.roof_lights
+	return _modify(func(): s.roof_lights = on, func(): s.roof_lights = old)
+
+
 ## Add or remove upper tiers. Costs (or refunds) the difference; concourse
 ## items on a removed level go with it.
 func set_tiers(index: int, tiers: int) -> String:

@@ -1083,7 +1083,24 @@ func _wall_signs_section(i: int, s: Stand) -> void:
 
 
 ## A labelled row of choice buttons; the current one is highlighted.
-func _chips(label: String, options: Array, names: Dictionary, current: String, cb: Callable) -> Control:
+var _thumb_small := {}
+
+
+## A small preview picture for a dropdown entry (assets/thumbs), or null.
+func _small_thumb(id: String) -> Texture2D:
+	if _thumb_small.has(id):
+		return _thumb_small[id]
+	var t := Icon.thumb(id)
+	var out: Texture2D = null
+	if t != null:
+		var img := t.get_image()
+		img.resize(40, 40, Image.INTERPOLATE_LANCZOS)
+		out = ImageTexture.create_from_image(img)
+	_thumb_small[id] = out
+	return out
+
+
+func _chips(label: String, options: Array, names: Dictionary, current: String, cb: Callable, thumbs := "") -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var l := _label(label, 11, C_MUTED)
@@ -1099,7 +1116,11 @@ func _chips(label: String, options: Array, names: Dictionary, current: String, c
 		ob.fit_to_longest_item = false
 		for k in options.size():
 			var v: String = options[k]
-			ob.add_item(String(names.get(v, v.capitalize())), k)
+			var tex: Texture2D = _small_thumb(thumbs + v) if thumbs != "-" else null
+			if tex != null:
+				ob.add_icon_item(tex, String(names.get(v, v.capitalize())), k)
+			else:
+				ob.add_item(String(names.get(v, v.capitalize())), k)
 			if v == current:
 				ob.select(k)
 		ob.item_selected.connect(func(k: int): cb.call(String(options[k])))
@@ -1530,7 +1551,17 @@ func _stand_card(i: int) -> void:
 	var roof_names := {}
 	for r in Stand.ROOF_STYLES:
 		roof_names[r] = ROOF_NAMES[r] + ("  ·  %s" % Season.money(roof_cost) if s.roof == "open" and r != "open" else "")
-	card_body.add_child(_chips("Roof", Array(Stand.ROOF_STYLES), roof_names, s.roof, func(v: String): m._restyle(v, "")))
+	card_body.add_child(_chips("Roof", Array(Stand.ROOF_STYLES), roof_names, s.roof, func(v: String): m._restyle(v, ""), "roof_"))
+	if s.roof != "open" and not s.is_corner():
+		var rl := CheckButton.new()
+		rl.text = "Floodlights on the roof  ·  %s" % _short_money(s.length * m.config.num("floodlights/roof_lights_per_tile"))
+		rl.add_theme_font_size_override("font_size", 12)
+		rl.tooltip_text = "Lamps along the front of this roof. Two lit roofs (or a lit roof and a mast) light the pitch for evening games."
+		rl.button_pressed = s.roof_lights
+		rl.toggled.connect(func(on: bool):
+			m._report_err(m.game.set_roof_lights(i, on))
+			m._refresh())
+		card_body.add_child(rl)
 	card_body.add_child(_label("WALLS & SEATS", 11, C_MUTED))
 	var looks := HBoxContainer.new()
 	for f in Stand.FACADES:
@@ -2075,7 +2106,7 @@ func _facility_card(i: int) -> void:
 			m.moving = i
 			m._say("Click where the %s should go. Right-click to cancel." % ft.display_name.to_lower()))
 		bot.add_child(mb)
-	if ft.layer in ["outside", "concourse"]:
+	if ft.layer in ["outside", "concourse", "underground"]:
 		var rb := Button.new()
 		rb.text = "↻ Turn"
 		rb.tooltip_text = "Turn it a quarter turn"
@@ -2497,6 +2528,10 @@ func _build_tools() -> void:
 		h.add_child(b)
 	view.call("roofs", "Roofs off", "Hide the roofs to see the seats (view only)", func(on: bool): m.renderer.show_roofs = not on)
 	view.call("walls", "Walls down", "Take the walls and roofs away to see inside (view only)", func(on: bool): m.renderer.set_cutaway(on))
+	view.call("labels", "Labels", "Each stand's name and places (or the crowd after a match) above it", func(on: bool):
+		m.renderer.show_stand_labels = on
+		m._world_sig = 0
+		m._refresh())
 	view.call("town", "Hide town", "Hide the town, trees and traffic: focus on the ground (and faster)", func(on: bool): m.renderer.set_surroundings_visible(not on))
 	view.call("walk", "Walk times", "How far fans walk to each stand (green close, red far)", func(_on: bool): m.toggle_walk_info())
 	_place_tools.call_deferred()

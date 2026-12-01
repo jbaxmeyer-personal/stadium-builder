@@ -207,6 +207,7 @@
     "set_cost": 240000,
     "refund": 0.5,
     "min_masts": 2,
+    "roof_lights_per_tile": 4000,
     "unlit_evening_demand": 0.85
   },
   "land": {

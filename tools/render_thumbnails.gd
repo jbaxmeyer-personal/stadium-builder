@@ -52,6 +52,16 @@ func _run() -> void:
 	vp.add_child(renderer)
 	await process_frame
 	var club := ClubState.create(config)
+	# every roof style on the same stand (for the roof dropdown); --roofs for only these
+	for rs in Stand.ROOF_STYLES:
+		var lr := Layout.create(config, "thumb")
+		lr.stands.append(Stand.make("S", "seated", 10, 8, 4))
+		lr.stands[0].roof = rs
+		var rb := StadiumRenderer.stand_aabb(lr.stands[0], lr.pitch)
+		await _shoot(lr, club, "roof_" + rs, rb.get_center() + Vector3(0, 0.8, 0), 17.0)
+	if "--roofs" in OS.get_cmdline_user_args():
+		quit(0)
+		return
 	# the pitch
 	var lp := Layout.create(config, "thumb")
 	renderer.build_static(lp)
