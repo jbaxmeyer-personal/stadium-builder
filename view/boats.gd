@@ -39,17 +39,22 @@ func _boat(rng: RandomNumberGenerator) -> Node3D:
 	var hi := 0.12 + 0.15
 	var v := [Vector3(-width / 2.0, lo, z0), Vector3(width / 2.0, lo, z0), Vector3(0, lo, z0 + bl),
 		Vector3(-width / 2.0, hi, z0), Vector3(width / 2.0, hi, z0), Vector3(0, hi, z0 + bl)]
+	var mid := Vector3(0, 0.12, z0 + bl / 3.0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for tri in [[3, 4, 5], [0, 2, 1], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]]:
-		for idx in tri:
-			st.add_vertex(v[idx])
-	st.generate_normals()
+		var a3: Vector3 = v[tri[0]]
+		var b3: Vector3 = v[tri[1]]
+		var c3: Vector3 = v[tri[2]]
+		var n := (b3 - a3).cross(c3 - a3)
+		var out := n.dot((a3 + b3 + c3) / 3.0 - mid) > 0.0
+		var nn := n.normalized() * (1.0 if out else -1.0)
+		for p in ([a3, b3, c3] if out else [a3, c3, b3]):
+			st.set_normal(nn)
+			st.add_vertex(p)
 	var bow := MeshInstance3D.new()
 	bow.mesh = st.commit()
-	var bm := _mat(hull_c, 0.5)
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bow.material_override = bm
+	bow.material_override = _mat(hull_c, 0.5)
 	g.add_child(bow)
 	match kind:
 		0:

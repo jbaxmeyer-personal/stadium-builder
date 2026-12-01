@@ -259,7 +259,8 @@ const SUB_ROWS := 3
 static func sub_height(v: int, k: int, s: Stand) -> float:
 	if v >= s.depth - 1:
 		k = mini(k, SUB_ROWS - 1 - s.short)   # rows left off the back: a level walkway
-	return row_height(v, s) + ((k + 0.5) / SUB_ROWS - 0.5) * _rise(s)
+	# the first riser is at the front height; each one after climbs a third of a tile's rise
+	return s.plinth + (v + float(k) / SUB_ROWS) * _rise(s)
 
 
 ## Is riser k of row v a real row of seats (not the walkway at the back)?
@@ -1530,6 +1531,24 @@ func terrain_h(x: float, z: float) -> float:
 	return minf(h, 400.0)
 
 
+## Is there a level, dry plot for a building here? The whole plot (and a
+## margin back from any water) is on land, and the ground across it is flat
+## enough that the building doesn't sink into a bank or hang over a drop.
+func _plot_ok(x: float, z: float, r := 2.6) -> bool:
+	var lo := INF
+	var hi := -INF
+	for k in 9:
+		var q := Vector2.ZERO if k == 8 else Vector2.from_angle(k * PI / 4.0) * r
+		var h := terrain_h(x + q.x, z + q.y)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+		# set back from the water: nothing wet within a few metres of the plot
+		var w := Vector2.ZERO if k == 8 else Vector2.from_angle(k * PI / 4.0) * (r + 2.5)
+		if terrain_h(x + w.x, z + w.y) < -0.15:
+			return false
+	return lo > -0.05 and hi - lo <= 0.45
+
+
 func _slope(x: float, z: float) -> float:
 	var e := 1.5
 	return Vector2(terrain_h(x + e, z) - terrain_h(x - e, z), terrain_h(x, z + e) - terrain_h(x, z - e)).length() / (2.0 * e)
@@ -1820,8 +1839,8 @@ func _build_trees(layout: Layout) -> void:
 		if hy < -0.3:
 			return  # in the water
 		var is_tree := path.begins_with("nature-kit") or path.begins_with("proc/")
-		if not is_tree and _slope(xf.origin.x, xf.origin.z) > 0.18:
-			return  # no buildings on hillsides
+		if not is_tree and (_slope(xf.origin.x, xf.origin.z) > 0.18 or not _plot_ok(xf.origin.x, xf.origin.z)):
+			return  # buildings only on level, dry plots
 		xf.origin.y += hy - (0.15 if is_tree else 0.05)
 		var key := path + ("|fade" if fade else "")
 		if not batches.has(key):
@@ -1834,8 +1853,8 @@ func _build_trees(layout: Layout) -> void:
 	town.night = _night
 	var bld := func(kind: String, p: Vector2, yaw: float, fade := false) -> void:
 		var hy := terrain_h(p.x, p.y)
-		if hy < -0.3 or _slope(p.x, p.y) > 0.18:
-			return
+		if hy < -0.3 or _slope(p.x, p.y) > 0.18 or not _plot_ok(p.x, p.y):
+			return   # buildings only on level, dry plots
 		town.add(kind, p, hy - 0.05, yaw, rng, fade)
 	var houses := []
 	for c in "abcdefghijklmnopqrstu":
@@ -2375,20 +2394,33 @@ func _wedge(parent: Node3D, x0: float, x1: float, z0: float, z1: float, y0: floa
 	var c := [Vector3(x0, b0, z0), Vector3(x1, b0, z0), Vector3(x1, y0, z0), Vector3(x0, y0, z0),
 		Vector3(x0, b1, z1), Vector3(x1, b1, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
 	var faces := [[0, 1, 2, 3], [5, 4, 7, 6], [3, 2, 6, 7], [4, 5, 1, 0], [4, 0, 3, 7], [1, 5, 6, 2]]
+	var mid := Vector3.ZERO
+	for p in c:
+		mid += p
+	mid /= 8.0
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for f in faces:
 		var q: Array = f
-		for k in [0, 1, 2, 0, 2, 3]:
-			var v: Vector3 = c[q[k]]
-			st.set_uv(Vector2(v.x + v.y, v.z) * 0.5)
-			st.add_vertex(v)
-	st.generate_normals()
+		var fc: Vector3 = (c[q[0]] + c[q[1]] + c[q[2]] + c[q[3]]) / 4.0
+		for tri in [[0, 1, 2], [0, 2, 3]]:
+			var a3: Vector3 = c[q[tri[0]]]
+			var b3: Vector3 = c[q[tri[1]]]
+			var c3: Vector3 = c[q[tri[2]]]
+			var n := (b3 - a3).cross(c3 - a3)
+			if n.length() < 1e-6:
+				continue
+			# every face wound to face outward, so it's lit from outside
+			var order := [a3, b3, c3] if n.dot(fc - mid) > 0.0 else [a3, c3, b3]
+			var nn := n.normalized() * (1.0 if n.dot(fc - mid) > 0.0 else -1.0)
+			for v in order:
+				var vv: Vector3 = v
+				st.set_normal(nn)
+				st.set_uv(Vector2(vv.x + vv.y, vv.z) * 0.5)
+				st.add_vertex(vv)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var mm := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
-	mm.cull_mode = BaseMaterial3D.CULL_DISABLED   # either winding reads right
-	mi.material_override = mm
+	mi.material_override = m
 	parent.add_child(mi)
 
 
@@ -3711,7 +3743,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	if stacked and s.tiers <= 1:
 		_stacked_back(fr, s, L, -D / 2.0, top + 1.1)
 	else:
-		lbox(fr, Vector3(0, (top + 1.1) / 2.0, -D / 2.0 + 0.07), Vector3(L, top + 1.1, 0.14), wall_m)
+		lbox(fr, Vector3(0, (top + 1.1) / 2.0, -D / 2.0 + 0.03), Vector3(L, top + 1.1, 0.06), wall_m)   # thin, so the back row fits
 	if s.tiers <= 1 and not stacked:
 		_facade_detail(fr, s, L, -D / 2.0, top + 1.1, is_main)
 	_gangways(fr, s, L, D)
@@ -3736,7 +3768,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 				px += 1.2
 			_mm(fr, posts, _steel())
 		_:
-			lbox(fr, Vector3(0, s.plinth * 0.5 + 0.12, D / 2.0 + 0.03), Vector3(L, s.plinth + 0.24, 0.08), front_m)
+			lbox(fr, Vector3(0, (s.plinth + 0.1) / 2.0, D / 2.0 + 0.03), Vector3(L, s.plinth + 0.1, 0.08), front_m)   # low enough to see the front row
 	if is_main:
 		_tunnel_and_gantry(fr, s, L, D, top)
 	var open_end := {}
@@ -6161,7 +6193,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 				sector(root, cf, r0 + 0.1 / SUB_ROWS, r0 + 0.9 / SUB_ROWS, hk, hk + 0.03, seat)
 	if o > 0.0:
 		# the front wall facing the pitch, round the curve
-		sector(root, cf, o - 0.15, o - 0.03, 0.0, row_height(0, s) + 0.05, facade_mat(s))
+		sector(root, cf, o - 0.15, o - 0.03, 0.0, s.plinth + 0.05, facade_mat(s))
 	for k in range(1, s.tiers):
 		var base := tier_base(s, k)
 		var tf := o + float(tier_front(s, k))
@@ -6176,7 +6208,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		top = base + back_height(s)
 	var R := o + float(s.depth + tier_front(s, s.tiers - 1))
 	if s.facade != "stacked":
-		sector(root, cf, R - 0.14, R, 0.0, top + 1.1, facade_mat(s))
+		sector(root, cf, R - 0.06, R, 0.0, top + 1.1, facade_mat(s))
 	sector(root, cf, R - 0.04, R + 0.12, top + 1.0, top + 1.16, _fascia(0.15))
 	var cc: Vector2 = cf["centre"]
 	var split := float(s.extra("split")["height"])
@@ -6367,7 +6399,7 @@ func _build_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label:
 	var foot := tiles_xz(outer)
 	var dark := facade_mat(s)
 	for axis in [Vector2(tp.x, 0), Vector2(0, tp.y)]:
-		var w := _strip_away_from_pitch(foot, axis, 0.14)
+		var w := _strip_away_from_pitch(foot, axis, 0.06)
 		box(root, Vector3(w.position.x, 0, w.position.y), Vector3(w.end.x, top + 1.1, w.end.y), dark)
 		# pilasters and a club-colour coping on the outer walls
 		var out: Vector2 = -axis * 0.1
@@ -8684,7 +8716,7 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 					var a := (float(k % cols) + 0.5) / cols - 0.5
 					var li: int = k / cols
 					# one line of seats on each riser (fans spread over them)
-					var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.5) / lines
+					var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.42) / lines
 					var pos := centre + along * a * 0.9 + tp * depth_off
 					var frac := 0.5 - depth_off
 					if s.is_corner():
@@ -8915,7 +8947,7 @@ func _arc_slots(layout: Layout, s: Stand, per_tile: int, lines: int) -> Array:
 		for v in s.depth:
 			var r_row := float(s.setback) + tf + v
 			for li in lines:
-				var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.5) / lines
+				var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.42) / lines
 				var r := r_row + 0.5 - depth_off
 				var y_row := tier_base(s, tier) + riser_y(v, 0.5 - depth_off, s)
 				if not has_riser(v, clampi(floori((0.5 - depth_off) * SUB_ROWS), 0, SUB_ROWS - 1), s):

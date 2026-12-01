@@ -1377,7 +1377,10 @@ func refresh_card() -> void:
 		card.visible = false
 		return
 	card.visible = true
-	card.size = Vector2(380, 0)
+	if side == null:
+		card.size = Vector2(380, 0)   # the old floating card; in the side panel its container sizes it
+	else:
+		card.get_parent().queue_sort()
 	_place_card.call_deferred()
 	_place_dock.call_deferred()
 
