@@ -581,6 +581,11 @@ func _tile(id: String) -> PanelContainer:
 	v.add_theme_constant_override("separation", 2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(v)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.alignment = BoxContainer.ALIGNMENT_END
+	top.add_child(_info_button(func() -> String: return String(p.get_meta("info", ""))))
+	v.add_child(top)
 	var ic := Icon.new(id)
 	ic.custom_minimum_size = Vector2(80, 64)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1175,9 +1180,55 @@ func _help_on(c: Control, label: String) -> void:
 	var help: String = HELP.get(label, "")
 	if help == "":
 		return
-	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.mouse_entered.connect(func(): hover_tip(help))
-	c.mouse_exited.connect(func(): hover_tip(""))
+	# an ⓘ at the end of the row (added once the row's own controls are in)
+	var b := _info_button(func() -> String: return help)
+	c.add_child.call_deferred(b)
+
+
+## A small round ⓘ: click it for a pop-up explaining the thing next to it.
+func _info_button(text: Callable) -> Button:
+	var b := Button.new()
+	b.text = "i"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(22, 22)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 12)
+	var sb := _box(Color(1, 1, 1, 0.10), 11, Color(1, 1, 1, 0.35), 1, 0)
+	var hv := _box(Color(C_ACCENT, 0.35), 11, C_ACCENT, 1, 0)
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", hv)
+	b.pressed.connect(func(): show_info(String(text.call()), b.get_global_rect()))
+	return b
+
+
+var _info_pop: PopupPanel
+var _info_label: Label
+
+
+## The info pop-up: the text wrapped to a small panel beside `at`.
+func show_info(text: String, at: Rect2) -> void:
+	if text == "":
+		return
+	if _info_pop == null:
+		_info_pop = PopupPanel.new()
+		_info_pop.add_theme_stylebox_override("panel", _box(Color(0.1, 0.12, 0.15, 0.97), 8, Color(1, 1, 1, 0.18), 1, 10))
+		add_child(_info_pop)
+		_info_label = Label.new()
+		_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_info_label.custom_minimum_size = Vector2(260, 0)
+		_info_label.add_theme_font_size_override("font_size", 13)
+		_info_label.add_theme_color_override("font_color", C_TEXT)
+		_info_pop.add_child(_info_label)
+	_info_label.text = text.replace("\n", "\n")
+	_info_pop.reset_size()
+	var sz := _info_pop.get_contents_minimum_size() + Vector2(20, 20)
+	var vp := get_viewport_rect().size
+	var pos := Vector2(at.end.x + 6, at.position.y)
+	if pos.x + sz.x > vp.x - 8:
+		pos.x = at.position.x - sz.x - 6
+	pos.y = clampf(pos.y, 8, vp.y - sz.y - 8)
+	_info_pop.popup(Rect2i(Vector2i(pos), Vector2i(sz)))
 
 
 ## A labelled slider that applies when released.
@@ -1199,11 +1250,7 @@ func _slider(label: String, lo: float, hi: float, step: float, value: float, cb:
 	val.custom_minimum_size = Vector2(40, 0)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sl.value_changed.connect(func(v: float): val.text = fmt % v)
-	var help: String = HELP.get(label, "")
-	if help != "":
-		sl.mouse_entered.connect(func(): hover_tip(help))
-		sl.mouse_exited.connect(func(): hover_tip(""))
-		sl.drag_started.connect(func(): hover_tip(help))
+	_help_on(row, label)
 	sl.drag_ended.connect(func(changed: bool):
 		if changed:
 			cb.call(sl.value))
@@ -3600,6 +3647,9 @@ func refresh() -> void:
 			price.text = _short_money(ft.build_cost)
 			price.add_theme_color_override("font_color", C_ACCENT)
 			t.tooltip_text = m._facility_blurb(ft)
+		# what the item does goes behind its ⓘ, not in a hover tooltip
+		t.set_meta("info", t.tooltip_text)
+		t.tooltip_text = ""
 	refresh_levels(m._max_tiers(), m.level, m.layer == "concourse")
 	# build mode: money, fans, seats, mood. Matchday: the league and the board too
 	var md := mode == "match"
