@@ -3627,101 +3627,7 @@ func lbox(parent: Node3D, centre: Vector3, size: Vector3, m: Material, tilt := 0
 	return mi
 
 
-## A grass bank: a smooth earth slope (the crowd stands where each row
-## would be), worn concrete steps cut into it, a crush barrier here and there,
-## and a post-and-rail fence along the top.
-func _build_bank(root: Node3D, s: Stand, pitch: Rect2i) -> void:
-	var tp := to_pitch(s.side)
-	var foot := tiles_xz(s.lower_tiles(pitch))
-	var fr := _frame(root, foot, tp)
-	var L := foot.size.x if tp.x == 0.0 else foot.size.y
-	var D := foot.size.y if tp.x == 0.0 else foot.size.x
-	# in the frame, +z points at the pitch: front edge at z = D/2, back at -D/2
-	var h0 := maxf(0.05, s.plinth - _rise(s) * 0.5)
-	var h1 := s.plinth + (s.depth - 0.5) * _rise(s)
-	var hl := L / 2.0
-	var hd := D / 2.0
-	# an earth mound: the terraced slope up to the back, then grass rolling
-	# down behind it and off both ends (not a box with grass walls)
-	var run := clampf(h1 * 1.1, 0.8, 2.4)   # how far the back slope reaches
-	var ext := clampf(h1 * 0.6, 0.4, 1.2)   # ... and the ends
-	var height := func(x: float, z: float) -> float:
-		var hz := 0.0
-		if z >= -hd:
-			hz = lerpf(h1, h0, (z + hd) / D)
-		else:
-			var u := clampf((-hd - z) / run, 0.0, 1.0)
-			hz = h1 * (1.0 - u * u * (3.0 - 2.0 * u))
-		var ax := absf(x) - hl
-		if ax > 0.0:
-			var w := clampf(ax / ext, 0.0, 1.0)
-			hz *= 1.0 - w * w * (3.0 - 2.0 * w)
-		return hz
-	var nx := maxi(2, ceili((L + 2.0 * ext) / 0.5))
-	var nz := maxi(2, ceili((D + run) / 0.35))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pts := []
-	for j in nz + 1:
-		var row := []
-		var z := -hd - run + (D + run) * j / nz
-		for i in nx + 1:
-			var x := -hl - ext + (L + 2.0 * ext) * i / nx
-			row.append(Vector3(x, float(height.call(x, z)), z))
-		pts.append(row)
-	for j in nz:
-		for i in nx:
-			var p00: Vector3 = pts[j][i]
-			var p10: Vector3 = pts[j][i + 1]
-			var p01: Vector3 = pts[j + 1][i]
-			var p11: Vector3 = pts[j + 1][i + 1]
-			for v in [p00, p11, p10, p00, p01, p11]:
-				st.set_uv((v as Vector3).x * 0.5 * Vector2(1, 0) + Vector2(0, (v as Vector3).z * 0.5))
-				st.add_vertex(v)
-	# the front lip (where the bank meets the pitch side)
-	for v in [Vector3(-hl, 0, hd), Vector3(hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, 0, hd), Vector3(hl, h0, hd), Vector3(-hl, h0, hd)]:
-		st.set_uv(Vector2(v.x * 0.5, v.y * 0.5))
-		st.add_vertex(v)
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = tex_mat("grass_ground", Color(0.62, 0.72, 0.42), 2.0)
-	fr.add_child(mi)
-	# concrete steps across the slope every other row, a central gangway
-	var step := tex_mat("rough_concrete", Color(0.7, 0.69, 0.66), 1.5)
-	var slope := atan2(h1 - h0, D)
-	for v in range(0, s.depth, 2):
-		var z := hd - (v + 0.5)
-		var y := row_height(v, s)
-		lbox(fr, Vector3(0, y - 0.02, z), Vector3(L - 0.4, 0.06, 0.32), step)
-	var gw := lbox(fr, Vector3(0, (h0 + h1) / 2.0 + 0.03, 0), Vector3(0.9, 0.06, sqrt(D * D + (h1 - h0) * (h1 - h0))), step, 0.0)
-	gw.rotation.x = slope
-	# crush barriers in short runs
-	var bar := mat(Color(0.3, 0.32, 0.3), 0.5, 0.6)
-	for v in range(2, s.depth, 3):
-		var z := hd - (v + 0.5)
-		var y := row_height(v, s)
-		var x := -hl + 1.5
-		while x < hl - 1.5:
-			if absf(x) > 1.0:
-				lbox(fr, Vector3(x, y + 0.42, z + 0.3), Vector3(1.6, 0.05, 0.05), bar)
-				for px in [x - 0.75, x + 0.75]:
-					lbox(fr, Vector3(px, y + 0.21, z + 0.3), Vector3(0.05, 0.42, 0.05), bar)
-			x += 3.5
-	# post-and-rail fence along the top
-	var wood := mat(Color(0.42, 0.34, 0.26), 0.9)
-	var px := -hl
-	while px <= hl:
-		lbox(fr, Vector3(px, h1 + 0.3, -hd + 0.1), Vector3(0.08, 0.6, 0.08), wood)
-		px += 1.5
-	for hy in [0.3, 0.55]:
-		lbox(fr, Vector3(0, h1 + hy, -hd + 0.1), Vector3(L, 0.05, 0.04), wood)
-
-
 func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: Dictionary, is_main: bool) -> void:
-	if s.type_id == "bank":
-		_build_bank(root, s, pitch)
-		return
 	_wall_spot = []
 	var tp := to_pitch(s.side)
 	var concrete := tex_mat("rough_concrete", _aged(Color(0.6, 0.6, 0.59), s), 3.0, true)
@@ -4397,7 +4303,6 @@ func stand_title(s: Stand, is_main: bool) -> String:
 	match s.type_id:
 		"family": return "FAMILY STAND"
 		"terrace", "safe_standing": return "%s TERRACE" % SIDE_NAMES.get(s.side, "")
-		"bank": return "%s BANK" % SIDE_NAMES.get(s.side, "")
 	return "%s STAND" % SIDE_NAMES.get(s.side, "")
 
 

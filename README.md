@@ -90,7 +90,7 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   Every stand is built the same way; each tier has its own **seating** (terrace, safe
   standing, seats, family or premium), changed on the stand's card. **+ Row** adds one real
   row of seats (three rows to a tile of ground); rows climb in small risers, one row of
-  seats on each. The grass bank is an earth mound you stand on.
+  seats on each.
 - **Floodlights:** a new ground has none. Put up masts yourself (In the bowl > Floodlight
   mast: pylon, slim pole, candle or mast; two or more light the ground) or buy a full set
   (Looks > Floodlights). Without lights, evening fixtures move to a weekday afternoon and

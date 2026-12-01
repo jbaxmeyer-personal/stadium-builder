@@ -205,6 +205,7 @@ Throughout: screenshots after every visible change, tests kept passing, saves ke
     seating is changed on the card (paid like any change). Old saves load as they were.
   - 2.3: every tile row is three risers with a row of seats on each; "+ Row" adds one
     row; a part-filled back tile leaves a walkway at the top.
+  - Grass banks were dropped altogether (old saves load them as terraces).
 - **Phase 3:** done. The report has five sections with Show me buttons; a home match is
   about 20 seconds (three arrival shots, the walk-out, a 90-minute ticker) and one click
   skips to full time.

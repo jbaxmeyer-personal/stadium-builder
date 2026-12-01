@@ -754,8 +754,8 @@ func set_seating(index: int, tier: int, type: String) -> String:
 	var s := layout.stands[index]
 	if tier < 0 or tier >= s.tiers:
 		return "no tier %d" % (tier + 1)
-	if not config.stand_types.has(type) or type == "bank" or s.type_id == "bank":
-		return "a grass bank has no seats to change" if s.type_id == "bank" else "unknown seating '%s'" % type
+	if not config.stand_types.has(type):
+		return "unknown seating '%s'" % type
 	var locked := _locked_error(type, config.stand_type(type).display_name)
 	if locked != "":
 		return locked
@@ -1069,8 +1069,6 @@ func set_stand_shape(index: int, rake: float, plinth: float, concourse_extra: in
 	if index < 0 or index >= layout.stands.size():
 		return "no stand %d" % index
 	var s := layout.stands[index]
-	if s.type_id == "bank" and (rake > 30.0):
-		return "a grass bank can't be that steep"
 	var old := [s.rake, s.plinth, s.concourse_extra]
 	var old_facilities := layout.facilities.duplicate()
 	return _modify(

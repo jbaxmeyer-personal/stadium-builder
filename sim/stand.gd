@@ -458,7 +458,8 @@ func to_dict() -> Dictionary:
 
 
 static func from_dict(d: Dictionary) -> Stand:
-	var s := make(d["side"], d["type"], int(d["offset"]), int(d["length"]),
+	# grass banks were dropped: an old save's bank comes back as a terrace
+	var s := make(d["side"], "terrace" if String(d["type"]) == "bank" else d["type"], int(d["offset"]), int(d["length"]),
 		int(d["depth"]), int(d.get("setback", 0)))
 	s.roof = d.get("roof", "cantilever")
 	s.seat_color = d.get("seat_color", "")

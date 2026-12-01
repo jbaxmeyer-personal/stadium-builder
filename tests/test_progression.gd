@@ -334,7 +334,7 @@ func test_each_tier_has_its_own_seating() -> void:
 	assert_eq(st.tier_type(1), "premium")
 	var back := Stand.from_dict(st.to_dict())
 	assert_eq(back.tier_type(1), "premium", "seating survives a save")
-	assert_ne(s.set_seating(0, 1, "bank"), "", "no grass bank up a tier")
+	assert_ne(s.set_seating(0, 1, "lawn"), "", "unknown seating")
 	# a match sells both kinds of ticket
 	var r := s.play_next()
 	while not r.home:

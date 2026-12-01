@@ -140,7 +140,7 @@ watch it (and your club) grow. Decisions matter, but a sensible player always gr
   build panel, Build and Matchday modes, plan then confirm, one control layout with help
   lines, view toggles, a Finances screen with a live forecast, a pre-season board meeting
   for the squad budget (Phase 1); floodlights bought or placed by hand, one Stand with
-  seating per tier, real rows of seats on small risers, an earth-mound bank, live shape
+  seating per tier, real rows of seats on small risers, grass banks dropped, live shape
   previews, turning buildings before placing, the plan showing moved buildings (Phase 2);
   a sectioned match report that flies to each problem, and a short skippable match with
   arrival shots, a walk-out and a ticker (Phase 3)

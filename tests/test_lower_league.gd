@@ -1,6 +1,6 @@
 extends GutTest
-## The lower-league kit: grass banks share the terrace's fans, have no roof or
-## tiers; tea bars feed fans at halftime from outside; a new ground has slim masts.
+## The lower-league kit (grass banks were dropped; old ones load as terraces),
+## tea bars feed fans at halftime from outside; a new ground has no floodlights.
 
 var config: SimConfig
 
@@ -16,29 +16,12 @@ func _season() -> Season:
 	return s
 
 
-func test_a_bank_shares_the_terrace_crowd() -> void:
-	var s := _season()
-	var p := s.layout.pitch
-	assert_eq(s.build_stand(Stand.make("N", "terrace", 0, p.size.x, 3)), "")
-	var club := ClubState.create(config)
-	club.fanbase = 60000.0
-	var alone := MatchdaySim.run(config, s.layout, club, Fixture.make("X"), 1)
-	assert_eq(s.build_stand(Stand.make("S", "bank", 0, p.size.x, 3)), "")
-	var both := MatchdaySim.run(config, s.layout, club, Fixture.make("X"), 1)
-	var demand: int = alone.demand["terrace"]
-	assert_false(both.demand.has("bank"), "no demand of its own")
-	assert_lte(both.stands[0]["attendance"] + both.stands[1]["attendance"], demand, "the two share one pool")
-	assert_gt(both.stands[1]["attendance"], 0)
-
-
-func test_banks_stay_simple() -> void:
-	var s := _season()
-	var p := s.layout.pitch
-	assert_ne(s.build_stand(Stand.make_corner("NE", "bank", 3)), "", "not in a corner")
-	assert_eq(s.build_stand(Stand.make("N", "bank", 0, p.size.x, 3)), "")
-	assert_ne(s.restyle_stand(0, "gable", ""), "", "no roof")
-	assert_ne(s.set_tiers(0, 2), "", "no tiers")
-	assert_lt(Layout.stand_cost(s.layout.stands[0], config), Layout.stand_cost(Stand.make("N", "terrace", 0, p.size.x, 3), config), "cheaper than a terrace")
+func test_an_old_grass_bank_loads_as_a_terrace() -> void:
+	var d := Stand.make("N", "terrace", 0, 10, 3).to_dict()
+	d["type"] = "bank"
+	var st := Stand.from_dict(d)
+	assert_eq(st.type_id, "terrace")
+	assert_false(config.stand_types.has("bank"), "no grass banks any more")
 
 
 func test_tea_bar_serves_from_outside() -> void:

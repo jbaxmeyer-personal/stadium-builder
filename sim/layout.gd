@@ -282,15 +282,13 @@ func validate(config: SimConfig, budget := -1.0) -> PackedStringArray:
 			continue
 		for k in range(1, s.tiers):
 			var tt := s.tier_type(k)
-			if not config.stand_types.has(tt) or tt == "bank" or s.type_id == "bank":
+			if not config.stand_types.has(tt):
 				errors.append("%s: tier %d can't have %s seating" % [s.label(), k + 1, tt])
 		if s.is_corner():
 			if s.offset != 0 or s.length != s.depth:
 				errors.append("%s: corner stands are square" % s.label())
 		elif s.length < 1 or s.offset < 0 or s.offset + s.length > Stand.side_length(s.side, pitch):
 			errors.append("%s: offset/length outside the pitch side" % s.label())
-		if s.type_id == "bank" and (s.is_corner() or s.tiers > 1 or s.roof != "open"):
-			errors.append("%s: a grass bank goes along a side, with no roof and no tiers" % s.label())
 		if s.rake < config.num("layout/rake_min") or s.rake > config.num("layout/rake_max"):
 			errors.append("%s: rake must be %d..%d degrees" % [s.label(), config.integer("layout/rake_min"), config.integer("layout/rake_max")])
 		if s.plinth < 0.1 or s.plinth > config.num("layout/plinth_max"):

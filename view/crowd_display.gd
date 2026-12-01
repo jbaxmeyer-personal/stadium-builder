@@ -106,7 +106,7 @@ func build(layout: Layout, config: SimConfig, report: MatchdayReport, club: Club
 			flag_phase.append(Color(rng.randf(), 0, 0, 0))
 		# flares and smoke on loud terraces, during the match only
 		var flare_at := float(cult["flares"])
-		if live and flare_at >= 0.0 and a >= flare_at and s.type_id in ["terrace", "safe_standing", "bank"] and st["attendance"] > 0:
+		if live and flare_at >= 0.0 and a >= flare_at and s.type_id in ["terrace", "safe_standing"] and st["attendance"] > 0:
 			var flares := clampi(int((a - flare_at + 0.1) * 10.0 * s.length / 10.0), 1, 10)
 			for k in flares:
 				var tile: Vector2i = tiles[rng.randi_range(0, tiles.size() - 1)]

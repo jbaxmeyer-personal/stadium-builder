@@ -11,7 +11,7 @@ var elasticity: float
 var upkeep_per_place: float
 var demand_share: float
 var hospitality_per_head: float
-var demand_pool: String     # stand types that share another type's fans (a grass bank shares the terrace's)
+var demand_pool: String     # stand types that share another type's fans
 
 
 static func from_dict(type_id: String, d: Dictionary) -> StandType:
