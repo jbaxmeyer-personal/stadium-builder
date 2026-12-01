@@ -249,3 +249,39 @@ func test_no_relegation_from_the_bottom_division() -> void:
 	s.set_squad_budget(1000.0)
 	s.play_all()
 	assert_false(s.relegated())
+
+
+func test_squad_budget_is_set_between_seasons_only() -> void:
+	var s := _season()
+	assert_true(s.budget_open(), "open before the first match")
+	assert_eq(s.set_squad_budget(5000.0), "")
+	s.play_next()
+	assert_false(s.budget_open())
+	assert_ne(s.set_squad_budget(9000.0), "", "fixed during the season")
+	assert_eq(s.club.squad_budget, 5000.0)
+	while not s.is_over():
+		s.play_next()
+	assert_true(s.budget_open(), "the board meets after the last match")
+	assert_eq(s.set_squad_budget(9000.0), "")
+
+
+func test_a_stand_can_be_shortened_for_a_refund() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 3)
+	var st: Stand = s.layout.stands[0]
+	var t := config.stand_type(st.type_id)
+	var cap := st.capacity(t)
+	var cash := s.club.cash
+	var was_len := st.length
+	assert_eq(s.resize_stand(0, st.offset + 2, st.length - 2, st.depth), "")
+	assert_eq(s.layout.stands[0].length, was_len - 2)
+	assert_lt(s.layout.stands[0].capacity(t), cap)
+	assert_gt(s.club.cash, cash, "a partial refund")
+
+
+func test_the_forecast_changes_nothing() -> void:
+	var s := _season()
+	var before := JSON.stringify(s.to_save())
+	var f := s.forecast()
+	assert_not_null(f)
+	assert_true(f.home)
+	assert_eq(JSON.stringify(s.to_save()), before)

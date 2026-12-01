@@ -518,8 +518,26 @@ func pitch_move_plan(pos: Vector2i) -> Dictionary:
 	return out
 
 
-## Squad spend per match (wages). More spend = a stronger team next match on.
+## The next home match as things stand (nothing changes): for showing what a
+## lever does before the match is played. null when no home match is left.
+func forecast() -> MatchdayReport:
+	for i in range(reports.size(), fixtures.size()):
+		var fx := fixtures[i]
+		if fx.home:
+			return MatchdaySim.run(config, layout, club, fx, match_seeds[fx.round] if fx.is_league() else fx.seed, pitch_damage)
+	return null
+
+
+## The squad budget is set once a season, at the board meeting between
+## seasons (before the first match, or once the last one is played).
+func budget_open() -> bool:
+	return reports.is_empty() or is_over()
+
+
+## Squad spend per match (wages) for the season. More spend = a stronger team.
 func set_squad_budget(amount: float) -> String:
+	if not budget_open():
+		return "the squad budget is set at the board meeting, before the season starts"
 	if amount < config.num("league/min_squad_budget"):
 		return "the squad needs at least %s a match" % money(config.num("league/min_squad_budget"))
 	if amount > wage_cap():
@@ -1418,9 +1436,20 @@ func set_crowd_culture(kind: String) -> String:
 	return ""
 
 
+## A full set of floodlights: buying the first set costs floodlights/set_cost;
+## changing its style is free; taking it down refunds part of it.
 func set_floodlights(style: String) -> String:
 	if not style in Layout.FLOODLIGHT_STYLES:
 		return "unknown floodlight style '%s'" % style
+	var cost := 0.0
+	if layout.floodlights == "none" and style != "none":
+		cost = config.num("floodlights/set_cost")
+		if cost > club.cash:
+			return "not enough cash: a set of floodlights costs %s" % money(cost)
+	elif layout.floodlights != "none" and style == "none":
+		cost = -config.num("floodlights/set_cost") * config.num("floodlights/refund")
+	club.cash -= cost
+	build_spend += maxf(cost, 0.0)
 	layout.floodlights = style
 	return ""
 

@@ -26,7 +26,7 @@ const C_BAD := Color(1.0, 0.5, 0.42)
 const DOCK := {
 	"stadium": [
 		["stands", "Stands", "stands_cat", ["pitch", "bank", "terrace", "seated", "premium", "family", "safe_standing"]],
-		["bowl", "In the bowl", "bowl_cat", ["video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
+		["bowl", "In the bowl", "bowl_cat", ["floodlight", "video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
 		["green", "Landscaping", "green_cat", ["tree_oak", "tree_birch", "tree_pine", "tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bench_stone", "bin", "lamp", "lamp_heritage", "lamp_banner", "flagpole", "flagpole_stripes", "fence", "fence_palisade", "wall_brick", "lawn_stripes", "bike_rack", "bollards", "planter", "signpost"]],
@@ -74,7 +74,7 @@ var rail: VBoxContainer
 var layer_btns := {}
 var level_box: VBoxContainer
 var dock: PanelContainer
-var dock_row: HBoxContainer
+var dock_row: GridContainer
 var tray: PanelContainer
 var tray_title: Label
 var tray_flow: HFlowContainer
@@ -125,10 +125,12 @@ func _ready() -> void:
 	_build_matchday()
 	hover_label = Label.new()
 	hover_label.add_theme_font_size_override("font_size", 13)
-	hover_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	hover_label.add_theme_constant_override("outline_size", 6)
+	hover_label.add_theme_stylebox_override("normal", _box(Color(0.07, 0.09, 0.12, 0.85), 8, Color(1, 1, 1, 0.08), 1, 8))
 	hover_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hover_label)
+	_build_side()
+	_build_tools()
+	_build_plan_bar()
 	_build_guide()
 	drag_icon = Icon.new()
 	drag_icon.size = Vector2(56, 56)
@@ -219,12 +221,30 @@ func _build_top_bar() -> void:
 	sb.content_margin_bottom = 6
 	top_bar.add_theme_stylebox_override("panel", sb)
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 160
-	top_bar.offset_right = -160
+	top_bar.offset_left = 12
+	top_bar.offset_right = -12
 	add_child(top_bar)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	top_bar.add_child(row)
+	# the two modes
+	var mg := ButtonGroup.new()
+	for md in [["build", "BUILD", "Build and change the ground"], ["match", "MATCHDAY", "Play the season: the next match, results, the table"]]:
+		var mb := Button.new()
+		mb.text = md[1]
+		mb.tooltip_text = md[2]
+		mb.toggle_mode = true
+		mb.button_group = mg
+		mb.custom_minimum_size = Vector2(110, 34)
+		mb.add_theme_font_size_override("font_size", 13)
+		mb.add_theme_stylebox_override("pressed", _box(Color(C_ACCENT, 0.9), 8, C_ACCENT, 1, 4))
+		mb.add_theme_color_override("font_pressed_color", Color(0.08, 0.08, 0.1))
+		mb.button_pressed = md[0] == "build"
+		var mid: String = md[0]
+		mb.pressed.connect(func(): set_mode(mid))
+		mode_btns[mid] = mb
+		row.add_child(mb)
+	row.add_child(VSeparator.new())
 	crest = Badge.new(m.game.club)
 	crest.custom_minimum_size = Vector2(34, 34)
 	row.add_child(crest)
@@ -286,7 +306,10 @@ func _build_top_bar() -> void:
 	row.add_child(spacer)
 	stat["season"] = _label("", 13, C_MUTED)
 	row.add_child(stat["season"])
-	row.add_child(_icon_button("trophy", "League table, results and squad budget", 34, func(): open_league("table")))
+	row.add_child(_icon_button("shirt", "Club: name, colours, badge", 34, func(): _toggle_window("club")))
+	row.add_child(_icon_button("coin", "Finances: money in and out, and the levers", 34, func(): _toggle_window("finances")))
+	stat["league_btn"] = _icon_button("trophy", "League table and results", 34, func(): open_league("table"))
+	row.add_child(stat["league_btn"])
 	row.add_child(_icon_button("history", "History: seasons, money, charts", 34, func(): _toggle_window("history")))
 	row.add_child(_icon_button("gear", "Menu: save, load, settings (Esc)", 34, func(): open_menu(true)))
 
@@ -386,19 +409,28 @@ func _build_dock() -> void:
 	tray.visible = false
 	tray.resized.connect(func(): _place_dock())
 	add_child(tray)
+	tray.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var tsc := ScrollContainer.new()
+	tsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tray.add_child(tsc)
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 8)
-	tray.add_child(tv)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tsc.add_child(tv)
 	tray_title = _label("", 13, C_MUTED)
+	tray_title.visible = false   # the panel's breadcrumb says where you are
 	tv.add_child(tray_title)
 	tray_flow = HFlowContainer.new()
 	tray_flow.add_theme_constant_override("h_separation", 8)
 	tray_flow.add_theme_constant_override("v_separation", 8)
 	tv.add_child(tray_flow)
 	dock = PanelContainer.new()
+	dock.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	add_child(dock)
-	dock_row = HBoxContainer.new()
-	dock_row.add_theme_constant_override("separation", 6)
+	dock_row = GridContainer.new()
+	dock_row.columns = 3
+	dock_row.add_theme_constant_override("h_separation", 8)
+	dock_row.add_theme_constant_override("v_separation", 8)
 	dock.add_child(dock_row)
 	rebuild_dock()
 
@@ -418,7 +450,6 @@ func rebuild_dock() -> void:
 		b.set_meta("cat", cid)
 		b.toggled.connect(func(on: bool): _open_category(cid if on else ""))
 		dock_row.add_child(b)
-	dock_row.add_child(VSeparator.new())
 	var sel := _dock_button("select", "Select")
 	sel.pressed.connect(func():
 		_close_tray()
@@ -435,7 +466,7 @@ func rebuild_dock() -> void:
 func _dock_button(icon: String, label: String) -> Button:
 	var b := Button.new()
 	b.toggle_mode = true
-	b.custom_minimum_size = Vector2(70, 66)
+	b.custom_minimum_size = Vector2(118, 84)
 	b.tooltip_text = label
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -443,10 +474,10 @@ func _dock_button(icon: String, label: String) -> Button:
 	v.add_theme_constant_override("separation", 0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var ic := Icon.new(icon)
-	ic.custom_minimum_size = Vector2(36, 36)
+	ic.custom_minimum_size = Vector2(44, 44)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var l := _label(label, 11, C_MUTED)
+	var l := _label(label, 12, C_TEXT)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
@@ -456,6 +487,9 @@ func _dock_button(icon: String, label: String) -> Button:
 
 func _place_dock() -> void:
 	if dock == null or tray == null:
+		return
+	if side != null:
+		_sync_side()
 		return
 	var vp := get_viewport_rect().size
 	dock.reset_size()
@@ -502,7 +536,7 @@ func _open_category(cid: String) -> void:
 			cat = c
 	tray_title.text = String(cat[1]).to_upper()
 	var n: int = maxi(1, (cat[3] as Array).size())
-	tray_flow.custom_minimum_size = Vector2(700 if cid == "looks" else mini(n, 8) * 100, 0)
+	tray_flow.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
 	tray.size = Vector2.ZERO
 	if cid == "looks":
 		_looks_tray()
@@ -520,7 +554,7 @@ func _open_category(cid: String) -> void:
 ## A build tile: icon, name and price. Click to pick the tool, or drag it onto the ground.
 func _tile(id: String) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(92, 104)
+	p.custom_minimum_size = Vector2(114, 118)   # three to a row in the side panel
 	p.add_theme_stylebox_override("panel", _box(Color(1, 1, 1, 0.05), 10, Color(1, 1, 1, 0.06), 1, 6))
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -532,10 +566,11 @@ func _tile(id: String) -> PanelContainer:
 	ic.custom_minimum_size = Vector2(80, 64)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ic)
-	var name := _label(_item_name(id), 12)
+	var name := _label(_item_name(id), 11)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.clip_text = true
-	name.custom_minimum_size = Vector2(80, 0)
+	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name.max_lines_visible = 2
+	name.custom_minimum_size = Vector2(100, 0)
 	v.add_child(name)
 	var price := _label("", 11, C_ACCENT)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -601,7 +636,7 @@ func _looks_tray() -> void:
 			m._set_night(false), m.game.layout.sky, { "sunny": "Sunny", "cloudy": "Cloudy", "overcast": "Overcast", "golden": "Golden hour", "dusk": "Dusk (lights on)" }],
 		["SURROUNDINGS", Layout.SURROUNDINGS, func(v: String): m.game.set_surroundings(v), m.game.layout.surroundings, SURROUND_NAMES],
 		["FLOODLIGHTS", Layout.FLOODLIGHT_STYLES, func(v: String): m.game.set_floodlights(v), m.game.layout.floodlights,
-			{ "slim": "4 slim masts", "slim6": "6 slim masts", "pylons": "Pylons", "candles": "Candles", "roof": "On the roof", "masts": "Side masts" }],
+			{ "none": "None (or place masts)", "slim": "4 slim masts", "slim6": "6 slim masts", "pylons": "Pylons", "candles": "Candles", "roof": "On the roof", "masts": "Side masts" }],
 		["BOWL SHAPE", ["square", "oval"], func(v: String):
 				var ov: Dictionary = m.game.layout.oval
 				m._report_err(m.game.set_oval(v == "oval", int(ov["ends"]), int(ov["sides"]), float(ov["n"]))), "oval" if bool(m.game.layout.oval["on"]) else "square",
@@ -840,7 +875,7 @@ func _looks_tray() -> void:
 
 func _build_card() -> void:
 	card = PanelContainer.new()
-	card.custom_minimum_size = Vector2(300, 0)
+	card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	card.visible = false
 	add_child(card)
 	card_scroll = ScrollContainer.new()
@@ -1021,26 +1056,84 @@ func _wall_signs_section(i: int, s: Stand) -> void:
 ## A labelled row of choice buttons; the current one is highlighted.
 func _chips(label: String, options: Array, names: Dictionary, current: String, cb: Callable) -> Control:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	var l := _label(label, 11, C_MUTED)
-	l.custom_minimum_size = Vector2(62, 0)
+	l.custom_minimum_size = Vector2(ROW_LABEL_W, 0)
 	row.add_child(l)
+	_help_on(row, label)
+	if options.size() > 4:
+		# long lists are a dropdown, not a wall of buttons
+		var ob := OptionButton.new()
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.custom_minimum_size = Vector2(0, 28)
+		ob.add_theme_font_size_override("font_size", 12)
+		ob.fit_to_longest_item = false
+		for k in options.size():
+			var v: String = options[k]
+			ob.add_item(String(names.get(v, v.capitalize())), k)
+			if v == current:
+				ob.select(k)
+		ob.item_selected.connect(func(k: int): cb.call(String(options[k])))
+		row.add_child(ob)
+		return row
 	var flow := HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for o in options:
 		var v: String = o
 		var on := v == current
 		var b := _swatch(Color(C_ACCENT, 0.9) if on else Color(0.25, 0.28, 0.33), String(names.get(v, v.capitalize())), on, func(): cb.call(v), String(names.get(v, v.capitalize())))
-		b.custom_minimum_size = Vector2(0, 26)
+		b.custom_minimum_size = Vector2(0, 28)
 		flow.add_child(b)
 	row.add_child(flow)
 	return row
 
 
+## Every row is label | control | value, the label this wide.
+const ROW_LABEL_W := 92.0
+
+## One plain line for each setting, shown in the status line while the mouse is on it.
+const HELP := {
+	"Rake °": "Rake: how steep the seating is. Steeper = better view and louder; too steep scares some fans",
+	"Front ht": "Front height: how high the first row sits above the pitch. Higher = better view over the front, further from the action",
+	"Concourse": "Concourse: extra room behind the stand for kiosks, bars and toilets",
+	"From pitch": "From the pitch: how far the stand is set back. More room for sweeping corners; a little less atmosphere",
+	"Gates": "Gates: turnstile entrances. More gates = shorter queues to get in",
+	"Overhang": "Overhang: how far each upper tier reaches out over the one below",
+	"Price ±": "Ticket price for this stand only, against its seating type's price",
+	"Curve": "Curve: how far the middle of the stand bows back from the pitch",
+	"At the ends": "Oval: how far the bowl's front sits from the goal lines",
+	"At the sides": "Oval: how far the bowl's front sits from the touchlines",
+	"Roundness": "How round the corner is: a full quarter circle, or squarer",
+	"Squareness": "How square the oval is: lower = a true ellipse, higher = a rounded rectangle",
+	"Roof reach": "How far the roof reaches over the seats",
+	"Reach": "How far the roof reaches over the seats",
+	"Tilt": "How steeply the roof slopes",
+	"Height": "How high it stands",
+	"Age": "How weathered it looks (looks only)",
+	"Aisles": "Gangways up through the seats (looks only)",
+	"Tunnels": "Vomitories: tunnels from the concourse into the seats (looks only)",
+	"Share": "Season tickets: the share of places sold for the whole season. Cheaper per head, but those fans always come",
+	"Masts": "How many floodlight masts",
+	"Mast height": "How tall the floodlight masts are",
+}
+
+
+## Show the setting's one-line explanation in the status line while the mouse is on it.
+func _help_on(c: Control, label: String) -> void:
+	var help: String = HELP.get(label, "")
+	if help == "":
+		return
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.mouse_entered.connect(func(): hover_tip(help))
+	c.mouse_exited.connect(func(): hover_tip(""))
+
+
 ## A labelled slider that applies when released.
 func _slider(label: String, lo: float, hi: float, step: float, value: float, cb: Callable) -> Control:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	var l := _label(label, 11, C_MUTED)
-	l.custom_minimum_size = Vector2(62, 0)
+	l.custom_minimum_size = Vector2(ROW_LABEL_W, 0)
 	row.add_child(l)
 	var sl := HSlider.new()
 	sl.min_value = lo
@@ -1049,8 +1142,16 @@ func _slider(label: String, lo: float, hi: float, step: float, value: float, cb:
 	sl.value = value
 	sl.custom_minimum_size = Vector2(170, 24)
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var val := _label("%.2f" % value, 11)
-	sl.value_changed.connect(func(v: float): val.text = "%.2f" % v)
+	var fmt := "%d" if step >= 1.0 else ("%.1f" if step >= 0.1 else "%.2f")
+	var val := _label(fmt % value, 11)
+	val.custom_minimum_size = Vector2(40, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	sl.value_changed.connect(func(v: float): val.text = fmt % v)
+	var help: String = HELP.get(label, "")
+	if help != "":
+		sl.mouse_entered.connect(func(): hover_tip(help))
+		sl.mouse_exited.connect(func(): hover_tip(""))
+		sl.drag_started.connect(func(): hover_tip(help))
 	sl.drag_ended.connect(func(changed: bool):
 		if changed:
 			cb.call(sl.value))
@@ -1174,13 +1275,6 @@ func refresh_card() -> void:
 
 
 func _place_card() -> void:
-	# fit the card between the top bar and the play panel; scroll the rest
-	var room := get_viewport_rect().size.y - 70.0 - 120.0
-	var want := _card_root.get_combined_minimum_size()
-	card_scroll.custom_minimum_size = Vector2(maxf(want.x, 380.0), minf(want.y, room))
-	card.size = Vector2(300, 0)
-	card.reset_size()
-	card.position = Vector2(get_viewport_rect().size.x - card.size.x - 12, 70)
 	_place_dock()
 	# a click that rebuilds the card keeps your place in it
 	if _card_keep_scroll >= 0:
@@ -1236,6 +1330,9 @@ func _stand_card(i: int) -> void:
 		var new_len: int = mini(side_len - s.offset, s.length + m.EXTEND_STEP)
 		grid.add_child(_action("◀ Extend", _short_money(g.resize_cost(i, new_off, s.length + s.offset - new_off, s.depth)), func(): m._stand_action("left"), new_off != s.offset))
 		grid.add_child(_action("Extend ▶", _short_money(g.resize_cost(i, s.offset, new_len, s.depth)), func(): m._stand_action("right"), new_len != s.length))
+		var cut: int = mini(m.EXTEND_STEP, s.length - 1)
+		grid.add_child(_action("▶ Shorten", "", func(): m._stand_action("trim_left"), cut > 0, "Take %d tiles off the left end (partial refund)" % cut))
+		grid.add_child(_action("Shorten ◀", "", func(): m._stand_action("trim_right"), cut > 0, "Take %d tiles off the right end (partial refund)" % cut))
 	card_body.add_child(grid)
 	# the seating's shape: angle, front height, concourse room
 	card_body.add_child(_label("SHAPE", 11, C_MUTED))
@@ -1344,22 +1441,23 @@ func _stand_card(i: int) -> void:
 	card_body = _tab_boxes["look"]
 	if g.layout.stands.size() > 1:
 		# borrow another stand's whole look (roof, materials, colours, seats)
-		var cp := HFlowContainer.new()
-		cp.add_child(_label("Copy look from", 11, C_MUTED))
+		var cp := OptionButton.new()
+		cp.add_theme_font_size_override("font_size", 12)
+		cp.add_item("Copy the look of another stand…", -1)
+		var ids: Array[int] = []
 		for j in g.layout.stands.size():
 			if j == i:
 				continue
 			var o: Stand = g.layout.stands[j]
-			var jj := j
 			var nm := ("%s corner" % o.side) if o.is_corner() else ("%s %s" % [o.side, m.config.stand_type(o.type_id).display_name.to_lower()])
-			var b := Button.new()
-			b.text = nm
-			b.add_theme_font_size_override("font_size", 11)
-			b.tooltip_text = "Copy the roof, materials, colours and seats of the %s stand onto this one" % nm
-			b.pressed.connect(func():
+			cp.add_item(nm, j)
+			ids.append(j)
+		cp.tooltip_text = "Copy the roof, materials, colours and seats of another stand onto this one"
+		cp.item_selected.connect(func(k: int):
+			var jj := cp.get_item_id(k)
+			if jj >= 0:
 				m._report_err(g.copy_stand_look(jj, i))
 				m._refresh())
-			cp.add_child(b)
 		card_body.add_child(cp)
 	var roof_cost: float = s.capacity(m.config.stand_type(s.type_id)) * m.config.num("layout/roof_cost_per_place")
 	card_body.add_child(_label("ROOF", 11, C_MUTED))
@@ -1368,14 +1466,10 @@ func _stand_card(i: int) -> void:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(240, 0)
 		card_body.add_child(hint)
-	var roofs := HFlowContainer.new()
+	var roof_names := {}
 	for r in Stand.ROOF_STYLES:
-		var rr: String = r
-		var tip: String = ROOF_NAMES[rr] + " roof"
-		if s.roof == "open" and rr != "open":
-			tip += " · %s" % Season.money(roof_cost)
-		roofs.add_child(_swatch(Color(0.25, 0.28, 0.33) if rr != s.roof else Color(C_ACCENT, 0.9), tip, rr == s.roof, func(): m._restyle(rr, ""), ROOF_NAMES[rr]))
-	card_body.add_child(roofs)
+		roof_names[r] = ROOF_NAMES[r] + ("  ·  %s" % Season.money(roof_cost) if s.roof == "open" and r != "open" else "")
+	card_body.add_child(_chips("Roof", Array(Stand.ROOF_STYLES), roof_names, s.roof, func(v: String): m._restyle(v, "")))
 	card_body.add_child(_label("WALLS & SEATS", 11, C_MUTED))
 	var looks := HBoxContainer.new()
 	for f in Stand.FACADES:
@@ -1920,7 +2014,7 @@ func _facility_card(i: int) -> void:
 			m.moving = i
 			m._say("Click where the %s should go. Right-click to cancel." % ft.display_name.to_lower()))
 		bot.add_child(mb)
-	if ft.layer == "outside":
+	if ft.layer in ["outside", "concourse"]:
 		var rb := Button.new()
 		rb.text = "↻ Turn"
 		rb.tooltip_text = "Turn it a quarter turn"
@@ -2098,7 +2192,7 @@ func refresh_result() -> void:
 			result_body.add_child(_row("fans", "%s fans missed kick-off queueing to get in (avg wait %d min)" % [_n(int(r.ingress["late"])), roundi(float(r.ingress["wait"]))], C_BAD, 12))
 		if g.club.administration:
 			result_body.add_child(_row("coin", "In administration: points deducted, wages capped", C_BAD, 12))
-		elif g.club.cash < 0.0:
+		elif m.real_cash() < 0.0:
 			result_body.add_child(_row("coin", "In debt: paying %s interest a match" % _short_money(float(r.costs.get("interest", 0.0))), C_BAD, 12))
 		# the one thing worth doing next
 		if fx_home and r.transport_turned_away > 0:
@@ -2136,7 +2230,7 @@ func refresh_result() -> void:
 	else:
 		result_card.visible = false
 		return
-	result_card.visible = not tray.visible and not card.visible
+	result_card.visible = mode == "match"
 	_place_corner.call_deferred()
 
 
@@ -2161,6 +2255,296 @@ func _place_corner() -> void:
 	play_panel.position = Vector2(vp.x - play_panel.size.x - 12, vp.y - play_panel.size.y - 12)
 	result_card.reset_size()
 	result_card.position = Vector2(vp.x - result_card.size.x - 12, play_panel.position.y - result_card.size.y - 10)
+
+
+# --- the side panel, modes, tools ------------------------------------------------
+# One menu area on the left: categories -> items -> the selected thing's
+# settings, with a back arrow and a breadcrumb. Two modes: Build (the panel
+# and the plan) and Matchday (just the ground, the next match and the results).
+
+const SIDE_W := 400.0
+var side: PanelContainer
+var side_crumb: Label
+var side_back: Button
+var side_layers: HBoxContainer
+var side_root: VBoxContainer
+var tools: PanelContainer
+var mode := "build"
+var mode_btns := {}
+var view_btns := {}
+
+
+func _build_side() -> void:
+	side = PanelContainer.new()
+	add_child(side)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	side.add_child(v)
+	# header: back arrow and where you are
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	side_back = Button.new()
+	side_back.text = "‹"
+	side_back.tooltip_text = "Back"
+	side_back.custom_minimum_size = Vector2(34, 32)
+	side_back.add_theme_font_size_override("font_size", 20)
+	side_back.pressed.connect(func(): side_go_back())
+	head.add_child(side_back)
+	side_crumb = _label("Build", 15)
+	side_crumb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_crumb.clip_text = true
+	head.add_child(side_crumb)
+	v.add_child(head)
+	# where you're building: the three layers, and the concourse levels
+	side_layers = HBoxContainer.new()
+	side_layers.add_theme_constant_override("separation", 6)
+	var g := ButtonGroup.new()
+	layer_btns.clear()
+	for l in [["stadium", "layer_stadium", "Stadium"], ["concourse", "layer_concourse", "Concourse"], ["underground", "layer_underground", "Underground"]]:
+		var lid: String = l[0]
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_group = g
+		b.text = l[2]
+		b.icon = null
+		b.custom_minimum_size = Vector2((SIDE_W - 40.0) / 3.0, 34)
+		b.add_theme_font_size_override("font_size", 12)
+		b.button_pressed = lid == "stadium"
+		b.pressed.connect(func(): m._set_layer(lid))
+		layer_btns[lid] = b
+		side_layers.add_child(b)
+	v.add_child(side_layers)
+	if level_box.get_parent():
+		level_box.get_parent().remove_child(level_box)
+	level_box.add_theme_constant_override("separation", 4)
+	v.add_child(level_box)
+	v.add_child(HSeparator.new())
+	# the pages: the category grid (the old dock), a category's items (the
+	# old tray) and the selected thing's settings (the old card)
+	side_root = VBoxContainer.new()
+	side_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(side_root)
+	for n in [dock, tray, card]:
+		n.get_parent().remove_child(n)
+		n.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side_root.add_child(n)
+	card_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# the old left rail is replaced by the tools cluster
+	rail.get_parent().visible = false
+	_sync_side.call_deferred()
+
+
+## Which page shows, the breadcrumb, and the panel's size.
+func _sync_side() -> void:
+	if side == null:
+		return
+	var vp := get_viewport_rect().size
+	side.visible = mode == "build" and (new_game_screen == null or not is_instance_valid(new_game_screen))
+	side.position = Vector2(12, 70)
+	side.size = Vector2(SIDE_W, vp.y - 70.0 - 70.0)
+	side.custom_minimum_size = side.size
+	var page := "root"
+	if card.visible:
+		page = "card"
+	elif tray.visible:
+		page = "cat"
+	dock.visible = page == "root"
+	side_layers.visible = page != "card"
+	side_back.disabled = page == "root"
+	var crumb := "Build"
+	if category != "":
+		for c in DOCK[m.layer]:
+			if c[0] == category:
+				crumb += "  ›  " + String(c[1])
+	if page == "card":
+		crumb += "  ›  " + _selection_name()
+	side_crumb.text = crumb
+	card_scroll.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
+
+
+func _selection_name() -> String:
+	var g: Season = m.game
+	if m.selected >= 0 and m.selected < g.layout.stands.size():
+		return g.layout.stands[m.selected].display_name(m.config) if g.layout.stands[m.selected].has_method("display_name") else "%s stand" % g.layout.stands[m.selected].side
+	if m.selected_fac >= 0 and m.selected_fac < g.layout.facilities.size():
+		return m.config.facility_type(g.layout.facilities[m.selected_fac].type_id).display_name
+	return ""
+
+
+## Back: from a selection to its category (or the grid), from a category to the grid.
+func side_go_back() -> void:
+	if card.visible:
+		m._deselect()
+		if category != "":
+			tray.visible = true
+	elif tray.visible:
+		_close_tray()
+		m._set_tool("select")
+	_sync_side()
+
+
+## Build or Matchday. Matchday hides everything to do with building.
+func set_mode(md: String) -> void:
+	if md == mode:
+		return
+	if md == "match" and m.plan_open():
+		toast("Confirm or cancel your building plan first")
+		mode_btns["build"].set_pressed_no_signal(true)
+		return
+	mode = md
+	if md == "match":
+		m.plan_end()
+	else:
+		m.plan_begin()
+	for k in mode_btns:
+		(mode_btns[k] as Button).set_pressed_no_signal(k == md)
+	if md == "match":
+		_close_tray()
+		m._deselect()
+		m._set_tool("select")
+		m.renderer.clear_overlay()
+	refresh()
+
+
+func _build_tools() -> void:
+	# a small cluster bottom-left: undo/redo, the camera, and view options
+	tools = PanelContainer.new()
+	add_child(tools)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	tools.add_child(h)
+	var small := func(id: String, tip: String, cb: Callable, toggle := false) -> Button:
+		var b := _icon_button(id, tip, 34, cb, toggle)
+		h.add_child(b)
+		return b
+	var txt := func(t: String, tip: String, cb: Callable) -> void:
+		var b := Button.new()
+		b.text = t
+		b.tooltip_text = tip
+		b.custom_minimum_size = Vector2(30, 34)
+		b.add_theme_font_size_override("font_size", 17)
+		b.pressed.connect(cb)
+		h.add_child(b)
+		_build_only.append(b)
+	_build_only.clear()
+	txt.call("↶", "Undo (Ctrl+Z)", func(): m.undo())
+	txt.call("↷", "Redo (Ctrl+Y)", func(): m.redo())
+	var sep := VSeparator.new()
+	h.add_child(sep)
+	_build_only.append(sep)
+	small.call("zoomIn", "Zoom in (mouse wheel)", func(): m.camera.zoom(0.8))
+	small.call("zoomOut", "Zoom out", func(): m.camera.zoom(1.25))
+	small.call("rotate_l", "Rotate left (Q, or right-drag)", func(): m.camera.spin(-0.35))
+	small.call("rotate", "Rotate right (E)", func(): m.camera.spin(0.35))
+	small.call("home", "Reset the view", func(): m._reset_camera())
+	h.add_child(VSeparator.new())
+	# views: what's shown, never what's built
+	var view := func(key: String, t: String, tip: String, cb: Callable) -> void:
+		var b := Button.new()
+		b.text = t
+		b.toggle_mode = true
+		b.tooltip_text = tip
+		b.custom_minimum_size = Vector2(0, 34)
+		b.add_theme_font_size_override("font_size", 12)
+		b.toggled.connect(cb)
+		view_btns[key] = b
+		h.add_child(b)
+	view.call("roofs", "Roofs off", "Hide the roofs to see the seats (view only)", func(on: bool): m.renderer.show_roofs = not on)
+	view.call("walls", "Walls down", "Take the walls and roofs away to see inside (view only)", func(on: bool): m.renderer.set_cutaway(on))
+	view.call("town", "Hide town", "Hide the town, trees and traffic: focus on the ground (and faster)", func(on: bool): m.renderer.set_surroundings_visible(not on))
+	view.call("walk", "Walk times", "How far fans walk to each stand (green close, red far)", func(_on: bool): m.toggle_walk_info())
+	_place_tools.call_deferred()
+
+
+var _build_only: Array[Control] = []   # tools only for building (undo, redo)
+
+
+func _place_tools() -> void:
+	if tools == null:
+		return
+	for c in _build_only:
+		c.visible = mode == "build"
+	tools.reset_size()
+	var vp := get_viewport_rect().size
+	tools.position = Vector2(12, vp.y - tools.size.y - 12)
+
+
+# --- the building plan (see main.gd) ------------------------------------------------
+
+var plan_bar: PanelContainer
+var plan_list: VBoxContainer
+var plan_total: Label
+var plan_ok: Button
+
+
+func _build_plan_bar() -> void:
+	plan_bar = PanelContainer.new()
+	plan_bar.visible = false
+	add_child(plan_bar)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	plan_bar.add_child(v)
+	v.add_child(_label("YOUR PLAN", 11, C_MUTED))
+	plan_list = VBoxContainer.new()
+	plan_list.add_theme_constant_override("separation", 2)
+	v.add_child(plan_list)
+	plan_total = _label("", 14)
+	v.add_child(plan_total)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var cancel := Button.new()
+	cancel.text = "Cancel plan"
+	cancel.tooltip_text = "Put everything back as it was before this plan"
+	cancel.custom_minimum_size = Vector2(120, 36)
+	cancel.pressed.connect(func(): confirm("Cancel the plan?", "Everything you changed since the last confirm goes back as it was.", "Cancel plan", func(): m.plan_cancel()))
+	h.add_child(cancel)
+	plan_ok = Button.new()
+	plan_ok.text = "Confirm and build"
+	plan_ok.custom_minimum_size = Vector2(170, 36)
+	plan_ok.add_theme_stylebox_override("normal", _box(Color(C_ACCENT, 0.85), 8, C_ACCENT, 1, 4))
+	plan_ok.add_theme_stylebox_override("hover", _box(C_ACCENT, 8, Color.WHITE, 1, 4))
+	plan_ok.add_theme_color_override("font_color", Color(0.08, 0.08, 0.1))
+	plan_ok.add_theme_color_override("font_hover_color", Color(0.08, 0.08, 0.1))
+	plan_ok.pressed.connect(func(): m.plan_confirm())
+	h.add_child(plan_ok)
+	v.add_child(h)
+
+
+func refresh_plan() -> void:
+	if plan_bar == null:
+		return
+	var lines: Array = m.plan_lines()
+	plan_bar.visible = mode == "build" and not lines.is_empty()
+	if not plan_bar.visible:
+		return
+	for c in plan_list.get_children():
+		plan_list.remove_child(c)
+		c.queue_free()
+	for ln in lines.slice(0, 8):
+		var row := HBoxContainer.new()
+		var a := _label(String(ln[0]), 12)
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		a.custom_minimum_size = Vector2(230, 0)
+		row.add_child(a)
+		var cost: float = ln[1]
+		row.add_child(_label(("−" if cost < 0 else "") + Season.money(absf(cost)) if absf(cost) >= 1.0 else "free", 12, C_GOOD if cost < 0 else C_MUTED))
+		plan_list.add_child(row)
+	if lines.size() > 8:
+		plan_list.add_child(_label("… and %d more" % (lines.size() - 8), 11, C_MUTED))
+	var total: float = m.plan_cost()
+	var have: float = m.plan_cash()
+	if total > have:
+		plan_total.text = "Total %s · %s over budget: remove something" % [Season.money(total), Season.money(total - have)]
+		plan_total.add_theme_color_override("font_color", C_BAD)
+		plan_ok.disabled = true
+	else:
+		plan_total.text = ("Total %s · you have %s" % [Season.money(total), Season.money(have)]) if total >= 0.0 else "Refund %s" % Season.money(-total)
+		plan_total.add_theme_color_override("font_color", C_TEXT)
+		plan_ok.disabled = false
+	plan_bar.reset_size()
+	var vp := get_viewport_rect().size
+	plan_bar.position = Vector2(vp.x - plan_bar.size.x - 12, vp.y - plan_bar.size.y - 12)
 
 
 # --- toast and hover tip ----------------------------------------------------------
@@ -2191,9 +2575,12 @@ func toast(text: String) -> void:
 
 
 func hover_tip(text: String) -> void:
-	hover_label.text = text
-	hover_label.visible = text != "" and not _over_ui(get_viewport().get_mouse_position())
-	hover_label.position = get_global_mouse_position() + Vector2(18, 14)
+	# one fixed line at the bottom of the screen, never over a menu
+	hover_label.text = text.replace("\n", "  ·  ")
+	hover_label.visible = text != ""
+	hover_label.reset_size()
+	var vp := get_viewport_rect().size
+	hover_label.position = Vector2((vp.x - hover_label.size.x) / 2.0, vp.y - hover_label.size.y - 14)
 
 
 # --- windows -------------------------------------------------------------------------
@@ -2225,7 +2612,7 @@ func _toggle_window(id: String) -> void:
 	outer.add_theme_constant_override("separation", 10)
 	w.add_child(outer)
 	var head := HBoxContainer.new()
-	var title := _label({ "club": "CLUB", "settings": "SETTINGS", "report": "MATCH REPORT", "history": "HISTORY", "league": "LEAGUE & SQUAD" }[id], 16)
+	var title := _label({ "club": "CLUB", "settings": "SETTINGS", "report": "MATCH REPORT", "history": "HISTORY", "league": "LEAGUE", "finances": "FINANCES", "board": "BOARD MEETING" }[id], 16)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(_icon_button("cross", "Close", 28, func(): _toggle_window(id)))
@@ -2239,10 +2626,12 @@ func _toggle_window(id: String) -> void:
 	sc.add_child(v)
 	match id:
 		"club": _club_window(v)
+		"finances": _finances_window(v)
 		"settings": _settings_window(v)
 		"report": _report_window(v)
 		"history": v.add_child(HistoryWindow.new(m.game))
 		"league": v.add_child(LeagueWindow.new(m, league_tab))
+		"board": v.add_child(LeagueWindow.new(m, "meeting"))
 	(func():
 		var vp := get_viewport_rect().size
 		var want := v.get_combined_minimum_size()
@@ -2252,9 +2641,144 @@ func _toggle_window(id: String) -> void:
 
 
 func _club_window(v: VBoxContainer) -> void:
-	var g: Season = m.game
 	v.add_child(ClubSetup.new(self, false))
-	v.add_child(HSeparator.new())
+
+
+## Finances: a full ledger of money in and out (last match, the season so far
+## and per match on average), and every money lever in one place.
+## The last match against the average of the earlier ones played at the same
+## kind of ground (home or away): ▲ up, ▼ down, – about the same.
+func _trend(reps: Array, last: MatchdayReport, val: Callable, is_cost: bool) -> String:
+	if last == null:
+		return ""
+	var tot := 0.0
+	var n := 0
+	for r in reps:
+		var rr: MatchdayReport = r
+		if rr == last or rr.home != last.home:
+			continue
+		tot += float(val.call(rr))
+		n += 1
+	if n == 0:
+		return "–"
+	var avg := tot / n
+	var now := float(val.call(last))
+	if absf(now - avg) <= maxf(50.0, absf(avg) * 0.05):
+		return "–"
+	return ("▲ " if now > avg else "▼ ") + _short_money(absf(now - avg))
+
+
+var _fc_label: Label
+var _fc_base: Dictionary = {}
+
+
+## The next home match as things stand, and how far the levers moved it since
+## the window opened ("+£12k a match, −2 mood").
+func _update_forecast() -> void:
+	if _fc_label == null or not is_instance_valid(_fc_label):
+		return
+	var f: MatchdayReport = m.game.forecast()
+	if f == null:
+		_fc_label.text = "No home matches left this season."
+		return
+	var mood: float = float(f.mood_change.get("total", 0.0))
+	var now := { "net": f.net, "crowd": f.attendance, "mood": mood }
+	if _fc_base.is_empty():
+		_fc_base = now
+	var txt := "Next home match, as things stand: %s fans, %s %s, mood %+.1f" % [_n(f.attendance), "profit" if f.net >= 0.0 else "loss", Season.money(absf(f.net)), mood]
+	var dn: float = f.net - float(_fc_base["net"])
+	var dm: float = mood - float(_fc_base["mood"])
+	var dc: int = f.attendance - int(_fc_base["crowd"])
+	if absf(dn) >= 1.0 or absf(dm) >= 0.05 or dc != 0:
+		txt += "\nYour changes: %s%s a match, %+d fans, %+.1f mood" % ["+" if dn >= 0.0 else "−", Season.money(absf(dn)), dc, dm]
+	_fc_label.text = txt
+
+
+func _finances_window(outer: VBoxContainer) -> void:
+	var g: Season = m.game
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 24)
+	outer.add_child(cols)
+	var led := VBoxContainer.new()
+	led.add_theme_constant_override("separation", 4)
+	led.custom_minimum_size = Vector2(470, 0)
+	cols.add_child(led)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	v.custom_minimum_size = Vector2(420, 0)
+	cols.add_child(v)
+	# the ledger
+	var reps: Array = []
+	for r in g.reports:
+		reps.append(r)
+	var last: MatchdayReport = m.last_report
+	var home_n := 0
+	for r in reps:
+		if (r as MatchdayReport).home:
+			home_n += 1
+	led.add_child(_label("MONEY IN AND OUT  ·  season %d, %d matches (%d at home)" % [g.season_number, reps.size(), home_n], 12, C_MUTED))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 3)
+	led.add_child(grid)
+	var cell := func(t: String, col := C_TEXT, bold := false) -> void:
+		var l := _label(t, 13 if bold else 12, col)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if grid.get_child_count() % 5 != 0 else HORIZONTAL_ALIGNMENT_LEFT
+		l.custom_minimum_size = Vector2(170 if grid.get_child_count() % 5 == 0 else 80, 0)
+		grid.add_child(l)
+	for t in ["", "Last match", "Season", "Per match", "Trend"]:
+		cell.call(t, C_MUTED)
+	var line := func(key: String, name: String, is_cost: bool) -> float:
+		var tot := 0.0
+		for r in reps:
+			var d: Dictionary = (r as MatchdayReport).costs if is_cost else (r as MatchdayReport).revenue
+			tot += float(d.get(key, 0.0))
+		var lastv := 0.0
+		if last != null:
+			lastv = float((last.costs if is_cost else last.revenue).get(key, 0.0))
+		if absf(tot) < 0.5 and absf(lastv) < 0.5:
+			return 0.0
+		var col := C_BAD if is_cost else C_GOOD
+		cell.call(name)
+		cell.call(_short_money(lastv), col)
+		cell.call(_short_money(tot), col)
+		cell.call(_short_money(tot / maxf(1.0, float(reps.size()))), col)
+		cell.call(_trend(reps, last, func(r: MatchdayReport) -> float: return float((r.costs if is_cost else r.revenue).get(key, 0.0)), is_cost))
+		return tot
+	cell.call("MONEY IN", C_ACCENT, true)
+	for i in 4:
+		cell.call("")
+	var tin := 0.0
+	for it in HistoryWindow.INCOME:
+		tin += float(line.call(it[0], it[1], false))
+	cell.call("MONEY OUT", C_ACCENT, true)
+	for i in 4:
+		cell.call("")
+	var tout := 0.0
+	for it in HistoryWindow.COSTS:
+		tout += float(line.call(it[0], it[1], true))
+	var net := tin - tout
+	cell.call("NET", C_TEXT, true)
+	var lastnet := last.net if last != null else 0.0
+	cell.call(_short_money(lastnet), C_GOOD if lastnet >= 0 else C_BAD, true)
+	cell.call(_short_money(net), C_GOOD if net >= 0 else C_BAD, true)
+	cell.call(_short_money(net / maxf(1.0, float(reps.size()))), C_GOOD if net >= 0 else C_BAD, true)
+	cell.call(_trend(reps, last, func(r: MatchdayReport) -> float: return r.net, false))
+	if reps.is_empty():
+		led.add_child(_label("No matches yet: every line fills in as the season is played.", 12, C_MUTED))
+	led.add_child(HSeparator.new())
+	led.add_child(_label("Building this season: %s  ·  land: %s  ·  cash now %s" % [Season.money(g.build_spend), Season.money(g.land_spend), Season.money(m.real_cash())], 12, C_MUTED))
+	if g.club.loan > 0.0:
+		led.add_child(_label("Bank loan: %s still owed (%s a match)" % [Season.money(g.club.loan), Season.money(g.club.loan_payment)], 12, C_MUTED))
+	# the levers, and what they're doing to the next home match
+	v.add_child(_label("THE LEVERS", 12, C_ACCENT))
+	_fc_label = _label("", 12, C_TEXT)
+	_fc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_fc_label.custom_minimum_size = Vector2(400, 0)
+	v.add_child(_fc_label)
+	_fc_base = {}
+	_update_forecast()
 	v.add_child(_label("TICKET PRICES", 11, C_MUTED))
 	var pg := GridContainer.new()
 	pg.columns = 4
@@ -2273,6 +2797,7 @@ func _club_window(v: VBoxContainer) -> void:
 			var dir: int = d
 			var b := _icon_button("minus" if d < 0 else "plus", "Cheaper" if d < 0 else "Dearer", 28, func():
 				m._change_price(tid, dir)
+				_update_forecast()
 				l.text = "%s  %s" % [m.config.stand_type(tid).display_name, Season.money(m.game.club.price(tid))])
 			pg.add_child(b)
 	v.add_child(pg)
@@ -2284,6 +2809,7 @@ func _club_window(v: VBoxContainer) -> void:
 	stl.text = st_text.call(g.club.season_tickets)
 	v.add_child(_slider("Share", 0.0, mx, 0.05, g.club.season_tickets, func(val: float):
 		m._report_err(m.game.set_season_tickets(val))
+		_update_forecast()
 		stl.text = st_text.call(m.game.club.season_tickets)))
 	v.add_child(stl)
 	v.add_child(_label("KIOSK PRICES", 11, C_MUTED))
@@ -2293,6 +2819,7 @@ func _club_window(v: VBoxContainer) -> void:
 		v.add_child(_slider(String(kind_name[1]), m.config.num("concessions/min_price"), m.config.num("concessions/max_price"), 0.05,
 			g.club.price_level(kind), func(val: float):
 				m._report_err(m.game.set_price_level(kind, val))
+				_update_forecast()
 				kl.text = "%s at %d%% of the usual price" % [String(kind_name[1]), roundi(m.game.club.price_level(kind) * 100.0)]))
 	v.add_child(kl)
 	v.add_child(_label("MATCHDAY STAFF", 11, C_MUTED))
@@ -2302,6 +2829,7 @@ func _club_window(v: VBoxContainer) -> void:
 		v.add_child(_slider(String(kind_name[1]), m.config.num("staff/min_level"), m.config.num("staff/max_level"), 0.1,
 			g.club.staff_level(kind), func(val: float):
 				m._report_err(m.game.set_staff_level(kind, val))
+				_update_forecast()
 				sl.text = "%s at %d%% of the usual numbers" % [String(kind_name[1]), roundi(m.game.club.staff_level(kind) * 100.0)]))
 	v.add_child(sl)
 	v.add_child(_label("CONCERTS", 11, C_MUTED))
@@ -2321,11 +2849,12 @@ func _club_window(v: VBoxContainer) -> void:
 			var err: String = m.game.host_concert()
 			m._report_err(err)
 			if err == "":
+				m.plan_income(ci)
 				m._say("Concert night! %s in, but the pitch will need some love." % Season.money(ci))
 			m._refresh()
 			(func():
-				_toggle_window("club")
-				_toggle_window("club")).call_deferred())
+				_toggle_window("finances")
+				_toggle_window("finances")).call_deferred())
 		ch.add_child(cb)
 	v.add_child(ch)
 	v.add_child(_label("NAMING RIGHTS", 11, C_MUTED))
@@ -2476,14 +3005,14 @@ const GUIDE_FILE := "user://settings.cfg"
 const GUIDE := [
 	["Open Stands and place your pitch on the plot", "dock"],
 	["Pick a stand type, then drag out from the touchline", "dock"],
-	["Use the card to add a row, change the roof or colours", "stand"],
-	["Press Play to host your first match", "play"],
+	["Add rows or a roof in the panel, then Confirm the plan (bottom right) to build it", "stand"],
+	["Switch to MATCHDAY (top left) and press Play for your first match", ""],
 	["Fans need to get here: put a car park by the street (Transport)", "transport"],
 	["Pave a path from the car park to your stand (Roads & paths)", "site"],
-	["Concourse view (the layers on the left): food, bars and toilets go inside the stands", ""],
+	["Concourse view (tabs at the top of the panel): food, bars and toilets go inside the stands", ""],
 	["Looks: roofs, pitch, nets, floodlights and sky. Make the ground yours", "looks"],
 	["Out of room? Buy the next strip of land (Land)", "land"],
-	["The club window (top bar) sets prices, staff and shows the board's targets", ""],
+	["Finances (coin, top bar): prices and staff, and what each change does to the gate", ""],
 	["Drag a kiosk, tree or bus stop to lay a row. Ctrl+Z undoes, H hides the interface for photos", ""],
 ]
 
@@ -2622,9 +3151,6 @@ func _guide_target() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	# the world's hover text never sits over a menu
-	if hover_label.visible and _over_ui(get_viewport().get_mouse_position()):
-		hover_label.visible = false
 	if guide_step < 0 or not guide_panel.visible:
 		return
 	_guide_t += delta
@@ -2741,8 +3267,8 @@ func refresh() -> void:
 	crest.refresh()
 	club_label.text = c.club_name
 	stat["ground"].text = c.ground_name(m.config)
-	stat["cash"].text = Season.money(c.cash)
-	stat["cash"].add_theme_color_override("font_color", C_BAD if c.cash < 0 else C_TEXT)
+	stat["cash"].text = Season.money(m.budget_left())
+	stat["cash"].add_theme_color_override("font_color", C_BAD if m.budget_left() < 0 else C_TEXT)
 	stat["fans"].text = _n(c.fanbase)
 	stat["cap"].text = _n(g.layout.capacity_total(m.config))
 	mood_bar.value = c.mood
@@ -2830,11 +3356,19 @@ func refresh() -> void:
 			price.add_theme_color_override("font_color", C_ACCENT)
 			t.tooltip_text = m._facility_blurb(ft)
 	refresh_levels(m._max_tiers(), m.level, m.layer == "concourse")
+	# build mode: money, fans, seats, mood. Matchday: the league and the board too
+	var md := mode == "match"
+	for k in ["league_box", "board", "season"]:
+		(stat[k] as Control).visible = md
+	stat["cash"].text = Season.money(m.budget_left())
+	play_panel.visible = md
 	_guide_update()
 	refresh_card()
 	refresh_result()
+	refresh_plan()
 	_place_corner.call_deferred()
 	_place_dock.call_deferred()
+	_place_tools.call_deferred()
 
 
 ## True if a screen position is over any HUD panel (so clicks there don't build).
@@ -2843,7 +3377,7 @@ func _over_ui(pos: Vector2) -> bool:
 	var hc := get_viewport().gui_get_hovered_control()
 	if hc and hc.is_visible_in_tree() and hc.get_global_rect().has_point(pos):
 		return true
-	for p in [top_bar, dock, tray, card, play_panel, result_card, md_panel, rail.get_parent()] + windows.values():
+	for p in [top_bar, side, tools, plan_bar, play_panel, result_card, md_panel] + windows.values():
 		if p and is_instance_valid(p) and p.visible and p.get_global_rect().has_point(pos):
 			return true
 	return false

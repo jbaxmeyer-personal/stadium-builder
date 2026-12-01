@@ -55,10 +55,70 @@ func test_tea_bar_serves_from_outside() -> void:
 
 func test_new_ground_defaults() -> void:
 	var l := Layout.create(config, "x")
-	assert_eq(l.floodlights, "slim")
+	assert_eq(l.floodlights, "none", "a new ground has no floodlights")
 	assert_eq(l.barrier, "none")
 	var s := _season()
 	assert_eq(s.set_pitchside("barrier", "fence"), "")
 	assert_ne(s.set_pitchside("barrier", "lava"), "")
 	var back := Layout.from_dict(JSON.parse_string(JSON.stringify(s.layout.to_dict())), config)
 	assert_eq(back.barrier, "fence")
+
+
+func test_floodlights_are_bought_not_given() -> void:
+	var l := Layout.create(config, "x")
+	assert_false(l.has_lights(config), "no lights on a new ground")
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 5)
+	s.layout.floodlights = "none"
+	s.club.cash = 1e8
+	var cash := s.club.cash
+	assert_eq(s.set_floodlights("pylons"), "")
+	assert_almost_eq(s.club.cash, cash - config.num("floodlights/set_cost"), 0.01, "a set costs money")
+	cash = s.club.cash
+	assert_eq(s.set_floodlights("candles"), "")
+	assert_eq(s.club.cash, cash, "restyling a set is free")
+	assert_eq(s.set_floodlights("none"), "")
+	assert_gt(s.club.cash, cash, "taking it down refunds part")
+
+
+func test_placed_masts_light_the_ground() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 5)
+	s.layout.floodlights = "none"
+	s.club.cash = 1e8
+	assert_false(s.layout.has_lights(config))
+	var placed := 0
+	var why := ""
+
+	for y in range(s.layout.plot.position.y, s.layout.plot.end.y):
+		for x in range(s.layout.plot.position.x, s.layout.plot.end.x):
+			if placed < config.integer("floodlights/min_masts"):
+				var err := s.build_facility(Facility.make("floodlight", Vector2i(x, y)))
+				if err == "":
+					placed += 1
+				else:
+					why = err
+	assert_eq(placed, config.integer("floodlights/min_masts"), why)
+	assert_true(s.layout.has_lights(config))
+
+
+func test_no_lights_moves_evening_games_and_costs_fans() -> void:
+	var lit := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 9)
+	var dark := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 9)
+	dark.layout.floodlights = "none"
+	for s in [lit, dark]:
+		(s as Season).club.fanbase = 200000.0   # more fans than places would hide the drop
+	var fx: Fixture = null
+	for f in lit.fixtures:
+		if f.home and f.evening:
+			fx = f
+			break
+	assert_not_null(fx, "the season has an evening home game")
+	var a := MatchdaySim.run(config, lit.layout, lit.club, fx, 77)
+	var b := MatchdaySim.run(config, dark.layout, dark.club, fx, 77)
+	assert_true(a.evening)
+	assert_false(b.evening, "played in the afternoon")
+	var da := 0
+	var db := 0
+	for k in a.demand:
+		da += int(a.demand[k])
+		db += int(b.demand[k])
+	assert_lt(db, da, "fewer fans can come on a weekday afternoon")

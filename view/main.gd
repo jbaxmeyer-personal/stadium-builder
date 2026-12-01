@@ -77,6 +77,9 @@ func _move_pitch(at: Vector2i) -> void:
 
 func _set_game(g: Season) -> void:
 	game = g
+	_plan_base = {}
+	if ui.mode == "build":
+		plan_begin()
 	selected = -1
 	last_report = game.reports[-1] if not game.reports.is_empty() else null
 	selected_fac = -1
@@ -89,7 +92,7 @@ var _backup_round := -1
 
 
 func _autosave() -> void:
-	game.save_file(AUTOSAVE)
+	save_game(AUTOSAVE)
 	# after each match, keep the last three games' worth of saves as backups
 	var r := game.reports.size() + game.season_number * 1000
 	if r != _backup_round:
@@ -492,6 +495,12 @@ func _stand_action(action: String) -> void:
 		"right":
 			var new_len: int = min(side_len - s.offset, s.length + EXTEND_STEP)
 			err = "already at the corner" if new_len == s.length else game.resize_stand(selected, s.offset, new_len, s.depth)
+		"trim_left":
+			var cut: int = mini(EXTEND_STEP, s.length - 1)
+			err = "a stand needs at least one tile" if cut <= 0 else game.resize_stand(selected, s.offset + cut, s.length - cut, s.depth)
+		"trim_right":
+			var cut: int = mini(EXTEND_STEP, s.length - 1)
+			err = "a stand needs at least one tile" if cut <= 0 else game.resize_stand(selected, s.offset, s.length - cut, s.depth)
 		"tier":
 			err = game.set_tiers(selected, s.tiers + 1)
 		"untier":
@@ -505,6 +514,10 @@ func _stand_action(action: String) -> void:
 
 
 func _on_play() -> void:
+	if plan_open():
+		_say("Confirm or cancel your building plan first.")
+		return
+	plan_end()
 	_matchday_end()
 	if game.is_over():
 		var promoted := game.promotion_earned()
@@ -519,6 +532,7 @@ func _on_play() -> void:
 			_say("Season %d kicks off. Keep building!" % game.season_number)
 		_autosave()
 		_refresh()
+		ui._toggle_window("board")   # the board meets: this season's squad budget
 		return
 	if not game.layout.pitch_placed and game.next_fixture().home:
 		_say("Place your pitch first: Stands > Pitch.")
@@ -552,6 +566,7 @@ func _click(tile: Vector2i) -> void:
 		return
 	if config.facility_types.has(tool):
 		var nf := Facility.make(tool, tile)
+		nf.rot = place_rot if can_turn_tool() else 0
 		if config.facility_type(tool).layer == "concourse":
 			nf.level = level
 		var err := game.build_facility(nf)
@@ -738,7 +753,7 @@ var thumb_img: Image
 
 
 func save_to(path: String) -> bool:
-	var ok := game.save_file(path) == OK
+	var ok := save_game(path) == OK
 	if ok and path.begins_with("user://saves/"):
 		# a small picture of the ground for the load screen
 		var img: Image = thumb_img.duplicate() if thumb_img else get_viewport().get_texture().get_image()
@@ -785,7 +800,7 @@ func apply_settings() -> void:
 
 
 func _save_slot() -> void:
-	_say("Saved." if game.save_file(SAVE_SLOT) == OK else "Couldn't write the save file.")
+	_say("Saved." if save_game(SAVE_SLOT) == OK else "Couldn't write the save file.")
 
 
 func _load_slot() -> void:
@@ -949,7 +964,29 @@ var _drag_ok := false       # the press was on a spot where a stand can start
 var _ghost: Stand = null
 
 
+## Quarter turns for the next building put down (R or Shift+wheel while holding it).
+var place_rot := 0
+
+
+## Is the tool in hand a building that can be turned before it goes down?
+func can_turn_tool() -> bool:
+	return config.facility_types.has(tool) and config.facility_type(tool).layer in ["outside", "concourse"]
+
+
+func turn_tool(dir: int) -> void:
+	place_rot = (place_rot + dir + 4) % 4
+	_update_hover()
+	_say("Turned: %d°" % (place_rot * 90))
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if can_turn_tool():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R and not event.ctrl_pressed:
+			turn_tool(1)
+			return
+		if event is InputEventMouseButton and event.pressed and event.shift_pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			turn_tool(1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			return
 	if event is InputEventMouseMotion:
 		if _lmb:
 			if _drag == "" and event.position.distance_to(_press_pos) > 6.0:
@@ -1066,7 +1103,7 @@ func _drag_stand(cur: Vector2i) -> void:
 	_ghost = Stand.make(side, tool, lo, hi - lo + 1, depth)
 	var t := config.stand_type(tool)
 	var cost := Layout.stand_cost(_ghost, config)
-	renderer.show_ghost_stand(_ghost, p, cost <= game.club.cash)
+	renderer.show_ghost_stand(_ghost, p, cost <= budget_left())
 	ui.hover_tip("%d long x %d rows · %s places · %s" % [_ghost.length, _ghost.depth, _n(_ghost.capacity(t)), Season.money(cost)])
 
 
@@ -1113,7 +1150,7 @@ func _drag_site(cur: Vector2i, area: bool) -> void:
 				cost += float(config.site_items[tool]["cost"])
 		else:
 			bad.append(t)
-	renderer.show_site_ghost(ok, bad, tool == "demolish" or cost <= game.club.cash)
+	renderer.show_site_ghost(ok, bad, tool == "demolish" or cost <= budget_left())
 	if tool == "demolish":
 		ui.hover_tip("Clear %d tiles" % ok.size())
 	else:
@@ -1142,12 +1179,13 @@ func _drag_row(cur: Vector2i) -> void:
 		var pos := _press_tile + dir * step * i
 		_row.append(pos)
 		var probe := Facility.make(tool, pos)
+		probe.rot = place_rot if can_turn_tool() else 0
 		if ft.layer == "concourse":
 			probe.level = level
 		var err := game.layout.facility_error(probe, config, ctx)
 		for t in probe.tiles(ft):
 			(ok if err == "" else bad).append(t)
-	renderer.show_site_ghost(ok, bad, ft.build_cost * _row.size() <= game.club.cash)
+	renderer.show_site_ghost(ok, bad, ft.build_cost * _row.size() <= budget_left())
 	ui.hover_tip("%d × %s · %s" % [_row.size(), ft.display_name, Season.money(ft.build_cost * _row.size())])
 
 
@@ -1156,6 +1194,7 @@ func _build_row() -> void:
 	var last_err := ""
 	for pos in _row:
 		var nf := Facility.make(tool, pos)
+		nf.rot = place_rot if can_turn_tool() else 0
 		if config.facility_type(tool).layer == "concourse":
 			nf.level = level
 		var err := game.build_facility(nf)
@@ -1262,7 +1301,7 @@ func _update_hover() -> void:
 		return
 	if config.site_items.has(tool):
 		var free := not game.layout.solid_tiles(config).has(hover)
-		renderer.show_site_ghost([hover] if free else [], [] if free else [hover], float(config.site_items[tool]["cost"]) <= game.club.cash)
+		renderer.show_site_ghost([hover] if free else [], [] if free else [hover], float(config.site_items[tool]["cost"]) <= budget_left())
 		ui.hover_tip("%s · %s" % [config.site_items[tool]["name"], Season.money(float(config.site_items[tool]["cost"]))] if free else "Taken: pick open ground")
 		return
 	if config.stand_types.has(tool) and not game.layout.pitch_placed:
@@ -1276,7 +1315,7 @@ func _update_hover() -> void:
 			var join := _neighbour(ghost)
 			if join >= 0:
 				ghost.depth = game.layout.stands[join].depth
-			renderer.show_ghost_stand(ghost, game.layout.pitch, ghost.capacity(t) * t.build_cost_per_place <= game.club.cash)
+			renderer.show_ghost_stand(ghost, game.layout.pitch, ghost.capacity(t) * t.build_cost_per_place <= budget_left())
 			ui.hover_tip("%s+%s places · %s" % ["Extend · " if join >= 0 else "", _n(ghost.capacity(t)), Season.money(ghost.capacity(t) * t.build_cost_per_place)])
 		else:
 			renderer.show_ghost_tile(hover, false)
@@ -1284,12 +1323,13 @@ func _update_hover() -> void:
 	elif config.facility_types.has(tool):
 		var ft := config.facility_type(tool)
 		var probe := Facility.make(tool, hover)
+		probe.rot = place_rot if can_turn_tool() else 0
 		if ft.layer == "concourse":
 			probe.level = level
 		var ctx := game.layout.placement_context(config)
 		for f in game.layout.facilities:
 			game.layout.facility_error(f, config, ctx)
-		var ok := game.layout.facility_error(probe, config, ctx) == "" and ft.build_cost <= game.club.cash
+		var ok := game.layout.facility_error(probe, config, ctx) == "" and ft.build_cost <= budget_left()
 		if ft.layer == "bowl":
 			var si := _stand_at(hover, game.layout.stand_tile_map(), {})
 			if si >= 0:
@@ -1367,6 +1407,17 @@ func toggle_walk_info() -> void:
 
 
 var _redo: Array = []
+
+
+## Forget the undo trail (the money it holds is counted differently from here on).
+func _undo_reset() -> void:
+	_undo.clear()
+	_redo.clear()
+	var cur := _undo_state()
+	_undo_sig = hash(cur)
+	cur["round"] = game.reports.size()
+	cur["season"] = game.season_number
+	_undo_last = cur
 
 
 func undo() -> void:
@@ -1458,6 +1509,8 @@ func _facility_blurb(f: FacilityType) -> String:
 		bits.append("Earns ~%s/match." % Season.money(f.income_per_match))
 	if f.box_price > 0:
 		bits.append("Corporate boxes along the stand, ~%s each when sold." % Season.money(f.box_price))
+	if f.kind == "lighting":
+		bits.append("Lights the ground: put up %d or more and evening games are played under lights (without, they move to a weekday afternoon and fewer can come)." % config.integer("floodlights/min_masts"))
 	if f.requires_tiers > 1:
 		bits.append("Needs a stand with %d tiers." % f.requires_tiers)
 	if f.mood_bonus > 0:
@@ -1471,3 +1524,203 @@ func _facility_blurb(f: FacilityType) -> String:
 
 static func _n(v: float) -> String:
 	return Season.number(v)
+
+
+# --- Plan, then confirm ----------------------------------------------------------
+# In Build mode every costed change is a plan: the sim runs on borrowed money
+# (PLAN_FLOAT on top of the real cash) so nothing is refused or really paid
+# until Confirm. Cancel puts the ground back as it was. Cosmetic changes cost
+# nothing, so they never open a plan and are kept as they are made.
+
+const PLAN_FLOAT := 1.0e12
+var _plan_base: Dictionary = {}
+var _plan_cash := 0.0
+var _plan_loan := 0.0
+
+
+## Save the game as it really is: a plan in progress is left out (the ground
+## as it was before the plan, with the real cash).
+func save_game(path: String) -> int:
+	if not planning():
+		return game.save_file(path)
+	var lay := game.layout
+	var cash := game.club.cash
+	game.layout = Layout.from_dict(_plan_base["layout"], config)
+	game.club.cash = _plan_cash + (game.club.loan - _plan_loan)
+	var err := game.save_file(path)
+	game.layout = lay
+	game.club.cash = cash
+	return err
+
+
+func planning() -> bool:
+	return not _plan_base.is_empty()
+
+
+## Start a plan from the ground as it is now (Build mode).
+func plan_begin() -> void:
+	if planning():
+		return
+	_plan_cash = game.club.cash
+	_plan_loan = game.club.loan
+	game.club.cash += PLAN_FLOAT
+	_plan_base = _undo_state()
+	_undo_reset()
+
+
+## Leave Build mode: the plan must be confirmed or cancelled first.
+func plan_end() -> void:
+	if not planning():
+		return
+	game.club.cash -= PLAN_FLOAT
+	_plan_base = {}
+	_undo_reset()
+
+
+## Money that comes in mid-plan (a concert) is real, not a refund on the plan.
+func plan_income(amount: float) -> void:
+	if planning():
+		_plan_cash += amount
+
+
+## What's left to spend: the cash, less what the plan already costs.
+func budget_left() -> float:
+	return plan_cash() - plan_cost() if planning() else game.club.cash
+
+
+## The cash the club really has (also mid-plan).
+func real_cash() -> float:
+	return game.club.cash - PLAN_FLOAT if planning() else game.club.cash
+
+
+## What the plan costs so far (negative = a refund). Loans taken mid-plan are not costs.
+func plan_cost() -> float:
+	if not planning():
+		return 0.0
+	return (_plan_cash + PLAN_FLOAT + (game.club.loan - _plan_loan)) - game.club.cash
+
+
+## The money the plan can spend (cash before the plan, plus any new loan).
+func plan_cash() -> float:
+	return _plan_cash + (game.club.loan - _plan_loan) if planning() else game.club.cash
+
+
+func plan_open() -> bool:
+	return planning() and (absf(plan_cost()) >= 1.0 or not plan_lines().is_empty())
+
+
+## Pay for the plan and keep it.
+func plan_confirm() -> void:
+	if not planning():
+		return
+	var cost := plan_cost()
+	if cost > plan_cash() + 0.5 and not game.club.sandbox:
+		_say("%s over budget: remove something first." % Season.money(cost - plan_cash()))
+		return
+	plan_end()
+	game.sandbox_top_up()
+	plan_begin()   # confirming draws a line under undo, like a match
+	_say("Built! %s spent." % Season.money(cost) if cost >= 0.0 else "Done: %s back." % Season.money(-cost))
+	_refresh()
+
+
+## Throw the plan away: everything goes back to how it was.
+func plan_cancel() -> void:
+	if not planning():
+		return
+	game.club.loan = _plan_loan
+	_restore(_plan_base)   # the snapshot holds the inflated cash
+	_undo_reset()
+	_say("Plan cancelled.")
+	_refresh()
+
+
+static func _side_name(side: String) -> String:
+	var names := { "N": "North stand", "S": "South stand", "E": "East stand", "W": "West stand",
+		"NE": "NE corner", "NW": "NW corner", "SE": "SE corner", "SW": "SW corner" }
+	return String(names.get(side, side))
+
+
+## The plan as lines of [text, cost], built by comparing the ground now with the
+## ground when the plan started. Only things that cost money are listed.
+var _plan_lines_key := 0
+var _plan_lines_cache: Array = []
+
+
+func plan_lines() -> Array:
+	var out: Array = []
+	if not planning():
+		return out
+	var key := hash([_undo_sig, game.club.cash, game.club.loan, _plan_cash])
+	if key == _plan_lines_key and _undo_sig != 0:
+		return _plan_lines_cache
+	out = _plan_lines()
+	_plan_lines_key = key
+	_plan_lines_cache = out
+	return out
+
+
+func _plan_lines() -> Array:
+	var out: Array = []
+	var was := Layout.from_dict(_plan_base["layout"], config)
+	var now := game.layout
+	var listed := 0.0
+	# stands: matched by where they stand
+	var old_by: Dictionary = {}
+	for s in was.stands:
+		old_by["%s:%d" % [s.side, s.offset]] = s
+	var seen: Dictionary = {}
+	for s in now.stands:
+		var key := "%s:%d" % [s.side, s.offset]
+		var t := config.stand_type(s.type_id)
+		var c := Layout.stand_cost(s, config)
+		if not old_by.has(key):
+			out.append(["New %s: %d places" % [_side_name(s.side).to_lower(), s.capacity(t)], c])
+			listed += c
+			continue
+		seen[key] = true
+		var o: Stand = old_by[key]
+		var oc := Layout.stand_cost(o, config)
+		if absf(c - oc) >= 1.0:
+			var dcap := s.capacity(t) - o.capacity(config.stand_type(o.type_id))
+			var what := "%+d places" % dcap if dcap != 0 else "changes"
+			out.append(["%s: %s" % [_side_name(s.side), what], c - oc])
+			listed += c - oc
+	for key in old_by:
+		if not seen.has(key):
+			var o: Stand = old_by[key]
+			out.append(["Knock down %s" % _side_name(o.side).to_lower(), 0.0])
+	# facilities: counted per type
+	var count := func(l: Layout) -> Dictionary:
+		var d: Dictionary = {}
+		for f in l.facilities:
+			d[f.type_id] = int(d.get(f.type_id, 0)) + 1
+		return d
+	var a: Dictionary = count.call(was)
+	var b: Dictionary = count.call(now)
+	var ids: Dictionary = a.duplicate()
+	ids.merge(b)
+	for id in ids:
+		var n := int(b.get(id, 0)) - int(a.get(id, 0))
+		if n == 0:
+			continue
+		var ft := config.facility_type(id)
+		if n > 0:
+			out.append(["%s ×%d" % [ft.display_name, n], ft.build_cost * n])
+			listed += ft.build_cost * n
+		else:
+			out.append(["Remove %s ×%d" % [ft.display_name, -n], 0.0])
+	# land and paths
+	for side in ["N", "S", "E", "W"]:
+		var n := int(now.land.get(side, 0)) - int(was.land.get(side, 0))
+		if n > 0:
+			out.append(["Land: %d strip%s %s" % [n, "s" if n > 1 else "", { "N": "north", "S": "south", "E": "east", "W": "west" }[side]], 0.0])
+	var paths := now.site.size() - was.site.size()
+	if paths != 0:
+		out.append(["Paths and landscaping %+d" % paths, 0.0])
+	# what's left (land prices, refunds on demolition, fees) in one line
+	if not out.is_empty() or absf(plan_cost()) >= 1.0:
+		var rest := plan_cost() - listed
+		if absf(rest) >= 1.0:
+			out.append(["Land, refunds and fees" if rest < 0.0 or now.land != was.land else "Other building work", rest])
+	return out

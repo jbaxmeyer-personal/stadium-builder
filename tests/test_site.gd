@@ -86,3 +86,19 @@ func test_old_saves_keep_their_transport() -> void:
 	var l := Layout.from_dict({ "name": "old", "facilities": [{ "type": "car_park", "x": 10, "y": 10 }] }, config)
 	assert_true(l.legacy_access)
 	assert_true(bool(l.transport_status(config)[l.facilities[0]]["connected"]))
+
+
+func test_concourse_items_turn() -> void:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 4)
+	s.club.cash = 1e8
+	var placed := -1
+	for t in s.layout.concourse_tile_map(config):
+		var f := Facility.make("bar", t)
+		f.rot = 1
+		if s.build_facility(f) == "":
+			placed = s.layout.facilities.size() - 1
+			break
+	assert_gt(placed, -1, "a turned bar fits on the concourse")
+	assert_eq(s.layout.facilities[placed].rot, 1)
+	assert_eq(s.rotate_facility(placed), "")
+	assert_eq(s.layout.facilities[placed].rot, 2)

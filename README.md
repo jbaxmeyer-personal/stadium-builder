@@ -12,10 +12,21 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **New game:** set up your club first: name, short name, founding year, three club
   colours (presets or the full colour wheel), a badge (shape, pattern, symbol, letters,
   stars) or your own uploaded PNG/JPG logo, the ground's name, surroundings and sky.
-  Change any of it later with the shirt button on the left rail.
-- **Build bar** (bottom): pick a category (Stands, In the bowl, Transport, Roads & paths,
-  Landscaping, Around, Land, Looks), then drag a tile onto the ground, or click it and click
-  the ground. Select and Bulldoze sit at the end. Locked items show the fans needed.
+  Change any of it later with the shirt button in the top bar.
+- **Two modes** (top left): **Build** shows only what building needs; **Matchday** hides the
+  building tools and shows Play, the next fixture, the table and the result card.
+- **The build panel** (left) drills down: categories (Stands, In the bowl, Transport, Roads &
+  paths, Landscaping, Around, Land, Looks, Select, Bulldoze) → items → the selected thing's
+  settings, with a back arrow and a breadcrumb. The Stadium / Concourse / Underground tabs
+  sit at its top. Drag an item onto the ground, or click it and click the ground.
+- **Plan, then confirm:** in Build mode changes that cost money are a plan. The list bottom
+  right shows each change and the total; **Confirm** pays and builds, **Cancel** puts
+  everything back. If the plan costs more than you have, it says by how much. Colours,
+  signs and looks are free and instant.
+- **Tools** (bottom left): undo, redo, zoom, rotate, home, and view options: roofs off,
+  walls down (cutaway), hide the town, walking times. Views only.
+- **Settings** show a one-line explanation in the status line (bottom) while the mouse is on
+  them; long option lists are dropdowns.
 - **Everything starts bare:** a new stand is open to the sky with no name or extras; the
   pitch has no boards, dugouts, corner flags or nets. Add each layer yourself (a roof costs
   money but keeps fans coming in rain and snow).
@@ -23,9 +34,7 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   drags clear them. Car parks, bus stops and stations only bring fans if they sit on the
   street at the plot edge or an access road joins them to it ("⚠ NO ROAD" shows if not).
   Fans walk faster on paving than grass; a long walk puts some off ("LONG WALK").
-- **Views** (left rail): Stadium, Concourse (stands go see-through; level buttons appear
-  for multi-tier stands) and Underground; zoom, rotate and reset the camera.
-- **Click a stand** for its card: add rows or tiers, extend, roof, walls, seat colour,
+- **Click a stand** for its settings: add or remove rows or tiers, extend or shorten, roof, walls, seat colour,
   corner shape, its name sign (on/off, text, roof or wall, size, colour, lit at night),
   roof crest (on/off, position, size, lit), seat pattern (rows, blocks, checks, mosaic,
   a word, a crest), extras (flags, LED strip, clock, banners), mounted gear with its own
@@ -35,8 +44,10 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   flag colours) and the surround (grass, artificial, running track, gravel).
 - **Top bar**: club, cash, fans, capacity, mood, division and promotion progress; the chart
   opens the history books (seasons, a year-by-year profit and loss, this season's matches,
-  charts); the cog opens settings (roofs, sound, save, load, new game). The shirt on the
-  left rail opens the club window (identity, badge, ticket prices, sponsor).
+  charts); the coin opens **Finances** (a ledger of money in and out per line, last match,
+  season, per match and trend, plus every money lever: ticket and kiosk prices, staff,
+  season tickets, concerts and sponsors, with a live forecast of what your changes do to
+  the next home match); the shirt opens the club (identity, badge); the cog opens settings.
 - **Competitions:** a National Cup runs alongside the league: midweek night matches,
   drawn round by round (any division, home or away, a neutral final), penalties if
   level, prize money that grows each round. Finish in the First Division's top eight
@@ -55,11 +66,13 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   and the club goes into administration: 10 points off and wages capped until you're back
   in the black. Spend nothing on the squad and you'll lose most games; spend everything
   and you'll climb, but the ground (and the bank balance) won't keep up.
-- **Play match** (bottom right) plays the next matchday: your game (home or away) and the
+- **Play match** (Matchday mode) plays the next matchday: your game (home or away) and the
   rest of the league. Seasons are a 20-team league, home and away (38 matchdays); the top 3
   go up and the bottom 3 go down (none up from the First, none down from the Fourth). The result card shows your score, scorers, shots, possession, league position
   and the money in and out; the trophy button opens the table, all results, your fixtures
-  and the **squad budget** (players' wages per match: spend more for a stronger team).
+  and the **squad budget** (players' wages per match: spend more for a stronger team). The
+  budget is set once a season, at the **board meeting** between seasons, with the board's
+  targets; it stays fixed during the season.
 - **Mouse:** wheel zooms toward the cursor; left-drag on the ground moves the map;
   right-drag rotates and tilts; middle-drag also moves. A click (no drag) uses the tool.
 - **Start:** a new game is a plot in the middle of town with the pitch in the middle. Move
@@ -73,7 +86,7 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **Looks > Sky & surroundings** also sets the crowd's culture (British, ultras, South
   American, German, Japanese/Korean) and floodlights (slim masts, pylons, candles...).
 - **Keys:** WASD/arrows move, Q/E rotate, R/F zoom, Ctrl+Z undo, Ctrl+Y redo (the ↶ ↷
-  buttons on the left rail too; anything since the last match can be undone), H photo
+  buttons bottom left too; anything since the last match or confirm can be undone), H photo
   mode (hides the interface), F12 screenshot, Ctrl+1..4 remember a view and 1..4 fly back.
 - **Placed buildings:** click one, then Move (pick it up and drop it elsewhere, free) or
   Turn (a quarter turn). Stands: "Copy look from" another stand on the Look tab.

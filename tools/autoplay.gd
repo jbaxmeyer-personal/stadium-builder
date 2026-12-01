@@ -69,6 +69,9 @@ func _init() -> void:
 
 func invest() -> void:
 	fix_queues()
+	# floodlights once the ground has a stand and there's money to spare
+	if game.layout.floodlights == "none" and not game.layout.stands.is_empty() and game.club.cash > config.num("floodlights/set_cost") * 3.0:
+		game.set_floodlights("slim")
 	for _i in 20:  # a few actions per match at most
 		if not (grow_transport() or grow_facilities() or grow_stands()):
 			return

@@ -86,7 +86,7 @@ const DRAWN := ["terrace", "seated", "premium", "family", "safe_standing", "vide
 	"exec_boxes", "car_park", "garage", "bus_stop", "train_station", "subway", "statue", "memorial", "club_gates", "ground_sign", "atrium", "ticket_office", "museum", "hotel", "kiosk", "bar",
 	"restroom", "first_aid", "merch", "fan_zone", "select", "stands_cat", "bowl_cat", "transport_cat", "around_cat", "food_cat",
 	"services_cat", "shops_cat", "land_cat", "looks_cat", "layer_stadium", "layer_concourse", "layer_underground", "crest", "coin", "fans",
-	"mood_good", "mood_ok", "mood_bad", "ball", "capacity", "night", "rain", "snow", "big", "pylons", "roof", "masts", "slim", "slim6", "stripes",
+	"mood_good", "mood_ok", "mood_bad", "ball", "capacity", "night", "rain", "snow", "big", "pylons", "floodlight", "roof", "masts", "slim", "slim6", "stripes",
 	"wide_stripes", "checks", "plain", "town", "suburban", "city", "city_edge", "riverside", "lakeside", "mountains", "fields", "forest",
 	"land_N", "land_S", "land_E", "land_W", "rotate", "rotate_l", "shirt", "sunny", "cloudy", "overcast", "golden", "dusk", "history", "diagonal", "diamonds", "circles",
 	"road_cat", "green_cat", "access_cat", "stairs", "spiral_ramp", "escalator", "lift", "road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket", "tree_oak", "tree_birch", "tree_pine",
@@ -389,7 +389,7 @@ func _draw() -> void:
 			for xx in xs:
 				draw_line(P.call(xx, 92), P.call(xx, 22), c, 3.5 * k)
 				draw_rect(R.call(xx - 9, 12, 18, 11), a)
-		"pylons", "roof", "masts":
+		"pylons", "floodlight", "roof", "masts":
 			draw_rect(R.call(46, 30, 8, 62), c)
 			if id == "roof":
 				draw_rect(R.call(6, 26, 88, 8), dim)

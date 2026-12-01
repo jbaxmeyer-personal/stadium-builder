@@ -203,6 +203,12 @@
     "power_per_1000_places": 4,
     "water_per_1000_places": 2
   },
+  "floodlights": {
+    "set_cost": 240000,
+    "refund": 0.5,
+    "min_masts": 2,
+    "unlit_evening_demand": 0.85
+  },
   "land": {
     "strip_tiles": 6,
     "max_strips_per_side": 3,

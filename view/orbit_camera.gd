@@ -51,6 +51,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var wheel: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN
 		if wheel and ui and ui._over_ui(event.position):
 			return   # the wheel over a panel scrolls the panel, never the view
+		if wheel and event.shift_pressed and _holding():
+			return   # Shift+wheel turns the building in hand (main.gd)
 		match event.button_index:
 			MOUSE_BUTTON_RIGHT:
 				_rotating = event.pressed
@@ -73,6 +75,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			grab_pan(event.position - event.relative, event.position)
 
 
+## A building is in hand: R and Shift+wheel turn it instead of zooming.
+func _holding() -> bool:
+	var m = get_parent()
+	return m != null and m.has_method("can_turn_tool") and m.can_turn_tool()
+
+
 ## True if the last right-button press was a click rather than a rotate-drag.
 func right_was_click() -> bool:
 	return _rot_moved < 6.0
@@ -89,7 +97,7 @@ func _process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_Q): spin_dir += 1
 		if Input.is_key_pressed(KEY_E): spin_dir -= 1
 		yaw += spin_dir * 1.6 * delta
-		if Input.is_key_pressed(KEY_R): distance = clampf(distance * (1.0 - 1.5 * delta), MIN_DIST, MAX_DIST)
+		if Input.is_key_pressed(KEY_R) and not _holding(): distance = clampf(distance * (1.0 - 1.5 * delta), MIN_DIST, MAX_DIST)
 		if Input.is_key_pressed(KEY_F): distance = clampf(distance * (1.0 + 1.5 * delta), MIN_DIST, MAX_DIST)
 	if move != Vector2.ZERO:
 		_pan(move.normalized() * distance * 0.9 * delta)

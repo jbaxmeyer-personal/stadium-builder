@@ -5,7 +5,7 @@ extends RefCounted
 ## stands on the pitch sides and facilities on the concourse behind them.
 
 const LAND_SIDES := ["N", "S", "E", "W"]
-const FLOODLIGHT_STYLES := ["slim", "slim6", "pylons", "candles", "roof", "masts"]
+const FLOODLIGHT_STYLES := ["none", "slim", "slim6", "pylons", "candles", "roof", "masts"]
 const CROWD_CULTURES := ["british", "ultras", "latin", "german", "asian"]
 const PITCH_PATTERNS := ["stripes", "wide_stripes", "checks", "diagonal", "diamonds", "circles", "plain"]
 const SKIES := ["sunny", "cloudy", "overcast", "golden", "dusk"]
@@ -30,7 +30,7 @@ var height: int:
 	get: return plot.size.y
 var pitch: Rect2i
 var pitch_placed := true   # a new game starts with an empty plot (false) until the pitch goes down
-var floodlights: String = "slim"         # cosmetic: a new ground has four slim masts
+var floodlights: String = "none"         # a bought set of lights ("none" = only the masts placed by hand)
 var pitch_pattern: String = "plain"      # cosmetic
 var surroundings: String = "town"        # cosmetic: what's around the ground
 var sky: String = "sunny"                # cosmetic: daylight preset
@@ -102,7 +102,20 @@ static func create(config: SimConfig, p_name := "Untitled") -> Layout:
 	var pw := config.integer("plot/pitch_width")
 	var ph := config.integer("plot/pitch_height")
 	l.pitch = Rect2i(floori((w - pw) / 2.0), floori((h - ph) / 2.0), pw, ph)
+	l.floodlights = "none"   # no lights until the player buys them
 	return l
+
+
+## Can the ground host a match under lights? A bought set, or enough masts
+## placed by hand.
+func has_lights(config: SimConfig) -> bool:
+	if floodlights != "none":
+		return true
+	var masts := 0
+	for f in facilities:
+		if config.facility_type(f.type_id).kind == "lighting":
+			masts += 1
+	return masts >= config.integer("floodlights/min_masts")
 
 
 ## Recompute the plot from the base and the land bought. Land to the north
@@ -597,8 +610,8 @@ func utilities(config: SimConfig) -> Dictionary:
 	var places := capacity_total(config) / 1000.0
 	var power := places * config.num("utilities/power_per_1000_places")
 	var water := places * config.num("utilities/water_per_1000_places")
-	if not stands.is_empty():
-		power += config.num("utilities/floodlight_power")
+	if not stands.is_empty() and floodlights != "none":
+		power += config.num("utilities/floodlight_power")   # a bought set (placed masts count as facilities)
 	for f in facilities:
 		var t := config.facility_type(f.type_id)
 		power += t.power

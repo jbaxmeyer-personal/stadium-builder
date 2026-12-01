@@ -1084,8 +1084,8 @@ func _build_floodlights(layout: Layout) -> void:
 	for c in _lights.get_children():
 		c.free()
 	_spots.clear()
-	if not layout.pitch_placed or layout.stands.is_empty():
-		return   # lights go up with the first stand
+	if not layout.pitch_placed:
+		return
 	var p := layout.pitch
 	var centre := Vector3(p.get_center().x, 0, p.get_center().y)
 	var fcol := String(layout.flood.get("color", ""))
@@ -1094,8 +1094,11 @@ func _build_floodlights(layout: Layout) -> void:
 	var hmul := clampf(float(layout.flood.get("height", 1.0)), 0.6, 1.6)
 	var nside := int(layout.flood.get("per_side", 0))
 	_lamp_style = String(layout.flood.get("lamp", "round"))
-	var style := layout.floodlights
+	_placed_masts(layout, centre, steel, painted, hmul)
+	var style := layout.floodlights if not layout.stands.is_empty() else "none"
 	match style:
+		"none":
+			pass   # only the masts the player placed
 		"roof":
 			for s in layout.stands:
 				if s.is_corner() or s.roof == "open":
@@ -1180,6 +1183,53 @@ func _build_floodlights(layout: Layout) -> void:
 					_lattice_pylon(Vector2(c.x, c.y), height, steel)
 					_lamp_head(Vector3(c.x, height + 1.0, c.y), centre, Vector3(3.2, 2.0, 0.25), true)
 	set_night(_night)
+
+
+## Floodlight masts the player put down, each in its own style, as tall as the
+## ground around it needs, the lamps aimed at the centre spot.
+func _placed_masts(layout: Layout, centre: Vector3, steel: Material, painted: bool, hmul: float) -> void:
+	var tallest := 0.0
+	for s in layout.stands:
+		tallest = maxf(tallest, stand_top(s))
+	for f in layout.facilities:
+		if f.type_id != "floodlight":
+			continue
+		var c := Vector2(f.pos.x + 0.5, f.pos.y + 0.5)
+		var dist := Vector2(centre.x, centre.z).distance_to(c)
+		var height := maxf(maxf(12.0, tallest + 6.0), dist * 0.45) * hmul
+		var st := f.style if f.style != "" else "pylon"
+		match st:
+			"slim":
+				var pole := MeshInstance3D.new()
+				var cyl := CylinderMesh.new()
+				cyl.top_radius = 0.09
+				cyl.bottom_radius = 0.16
+				cyl.height = height * 0.8
+				cyl.radial_segments = 10
+				pole.mesh = cyl
+				pole.material_override = steel if painted else mat(Color(0.55, 0.57, 0.58), 0.45, 0.7)
+				pole.position = Vector3(c.x, height * 0.4, c.y)
+				_lights.add_child(pole)
+				box(_lights, Vector3(c.x - 0.3, 0, c.y - 0.3), Vector3(c.x + 0.3, 0.25, c.y + 0.3), tex_mat("rough_concrete", Color(0.7, 0.7, 0.68), 1.0))
+				_lamp_head(Vector3(c.x, height * 0.8 + 0.35, c.y), centre, Vector3(1.3, 0.85, 0.16), true)
+			"candle":
+				var shaft := MeshInstance3D.new()
+				var cyl2 := CylinderMesh.new()
+				cyl2.top_radius = 0.16
+				cyl2.bottom_radius = 0.42
+				cyl2.height = height + 2.0
+				cyl2.radial_segments = 16
+				shaft.mesh = cyl2
+				shaft.material_override = tex_mat("rough_concrete", Color(0.78, 0.78, 0.76), 2.0)
+				shaft.position = Vector3(c.x, (height + 2.0) / 2.0, c.y)
+				_lights.add_child(shaft)
+				_lamp_head(Vector3(c.x, height + 3.6, c.y), centre, Vector3(2.4, 3.2, 0.3), true)
+			"mast":
+				box(_lights, Vector3(c.x - 0.18, 0, c.y - 0.18), Vector3(c.x + 0.18, height, c.y + 0.18), steel)
+				_lamp_head(Vector3(c.x, height + 0.6, c.y), centre, Vector3(2.2, 1.3, 0.2), true)
+			_:
+				_lattice_pylon(c, height, steel)
+				_lamp_head(Vector3(c.x, height + 1.0, c.y), centre, Vector3(3.2, 2.0, 0.25), true)
 
 
 ## A tapering four-legged lattice tower with cross bracing.
@@ -3380,22 +3430,43 @@ func set_layer(name: String, lv := 0) -> void:
 	_pitch_ghost.visible = un
 	_lights.visible = not un
 	_trees.visible = not un
-	_solids.visible = st
-	_ghosts.visible = not st
+	_solids.visible = st and not cutaway
+	_ghosts.visible = not st or cutaway
+	for r in _roofs:
+		if is_instance_valid(r):
+			r.visible = show_roofs and not cutaway
 	_concourse.visible = not un
 	_bowl.visible = st
 	_outside.visible = not un
-	_crowd.visible = st
+	_crowd.visible = st and not cutaway
 	if _crowd_standing:
-		_crowd_standing.visible = st
+		_crowd_standing.visible = st and not cutaway
 	if _seat_node:
-		_seat_node.visible = st
+		_seat_node.visible = st and not cutaway
 	if _display:
 		_display.visible = st
 	_under.visible = un
 	_markers.visible = not un
 	if _land:
 		_land.visible = not un
+	if not surroundings_on:
+		_trees.visible = false
+
+
+var cutaway := false
+var surroundings_on := true
+
+
+## View only: the stands' shells, seats and roofs come away to show what's inside.
+func set_cutaway(on: bool) -> void:
+	cutaway = on
+	set_layer(layer, level)
+
+
+## View only: hide the town, trees and traffic around the ground.
+func set_surroundings_visible(on: bool) -> void:
+	surroundings_on = on
+	set_layer(layer, level)
 
 
 ## The biggest roofed side stand carries the club name.
@@ -6896,7 +6967,17 @@ func _tint_node(n: Node, tint: Color) -> void:
 func _build_facility(f: Facility, ft: FacilityType, y := 0.05) -> void:
 	var g := Node3D.new()
 	g.position = Vector3(f.pos.x, y, f.pos.y)
-	_level_node(f.level).add_child(g)
+	if f.rot % 4 == 0:
+		_level_node(f.level).add_child(g)
+	else:
+		# turned: spin about the middle of the (turned) footprint
+		var fs := f.size(ft)
+		var pivot := Node3D.new()
+		pivot.position = Vector3(f.pos.x + fs.x / 2.0, y, f.pos.y + fs.y / 2.0)
+		pivot.rotation.y = -f.rot * PI / 2.0
+		_level_node(f.level).add_child(pivot)
+		g.position = Vector3(-ft.size.x / 2.0, 0.0, -ft.size.y / 2.0)
+		pivot.add_child(g)
 	var w := float(ft.size.x)
 	var d := float(ft.size.y)
 	var st := _style(f, ft)
@@ -7906,6 +7987,8 @@ func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = f.pos.x * 1000 + f.pos.y
 	match ft.id:
+		"floodlight":
+			pass   # drawn with the other floodlights (_placed_masts)
 		"entrance":
 			var st := _style(f, ft)
 			var club := _club.primary_color

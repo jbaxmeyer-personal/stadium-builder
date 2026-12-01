@@ -26,6 +26,18 @@ func _init(p_main: Node, p_tab := "table") -> void:
 
 
 func _ready() -> void:
+	if tab == "meeting":
+		# between seasons: the board sets the year's squad budget and targets
+		var g: Season = m.game
+		add_child(_lbl("Season %d in the %s. Set what the club spends on players this season: it stays fixed until the next meeting." % [g.season_number, m.config.division(g.club.division)["name"]], 13, C_TEXT))
+		add_child(_squad_box())
+		add_child(_board_box())
+		var go := Button.new()
+		go.text = "  Agreed: start the season  "
+		go.custom_minimum_size = Vector2(0, 36)
+		go.pressed.connect(func(): m.ui._toggle_window("board"))
+		add_child(go)
+		return
 	add_child(_squad_box())
 	add_child(_board_box())
 	var row := HBoxContainer.new()
@@ -70,15 +82,20 @@ func _squad_box() -> Control:
 	h.add_theme_constant_override("separation", 8)
 	h.add_child(_lbl("SQUAD BUDGET", 11, C_MUTED))
 	var wage: float = g.club.wage(m.config)
-	var minus := Button.new()
-	minus.text = "  −  "
-	minus.pressed.connect(func(): _budget(wage / 1.25))
-	h.add_child(minus)
+	var open: bool = g.budget_open()
+	if open:
+		var minus := Button.new()
+		minus.text = "  −  "
+		minus.pressed.connect(func(): _budget(wage / 1.25))
+		h.add_child(minus)
 	h.add_child(_lbl("%s per match" % Season.money(wage), 16, C_ACCENT))
-	var plus := Button.new()
-	plus.text = "  +  "
-	plus.pressed.connect(func(): _budget(wage * 1.25))
-	h.add_child(plus)
+	if open:
+		var plus := Button.new()
+		plus.text = "  +  "
+		plus.pressed.connect(func(): _budget(wage * 1.25))
+		h.add_child(plus)
+	else:
+		h.add_child(_lbl("(fixed until the board meets after the season)", 11, C_MUTED))
 	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))))
 	h.add_child(_lbl("   Team strength: %s of %d" % [_ord(rank), g.league.teams.size()], 14, C_GOOD if rank <= 3 else (C_TEXT if rank <= 8 else C_BAD)))
 	box.add_child(h)
@@ -88,7 +105,7 @@ func _squad_box() -> Control:
 	if g.club.administration:
 		box.add_child(_lbl("⚠ IN ADMINISTRATION: %d points deducted, wages capped at %s a match until the club is back in the black." % [
 			m.config.integer("economy/administration_points"), Season.money(g.wage_cap())], 12, C_BAD))
-	elif g.club.cash < 0.0:
+	elif m.real_cash() < 0.0:
 		var limit: float = m.config.num("economy/administration_debt_wages") * norm
 		box.add_child(_lbl("⚠ In debt: interest is charged every match. Below -%s at the end of a season the club goes into administration." % Season.money(limit).substr(1), 12, C_BAD))
 	return box
@@ -111,7 +128,12 @@ func _budget(v: float) -> void:
 	m._refresh()
 	var w = get_parent().get_parent()
 	if w and w.has_method("queue_free"):
-		(func(): m.ui.open_league(tab)).call_deferred()
+		if tab == "meeting":
+			(func():
+				m.ui._toggle_window("board")
+				m.ui._toggle_window("board")).call_deferred()
+		else:
+			(func(): m.ui.open_league(tab)).call_deferred()
 
 
 # --- tables --------------------------------------------------------------------------

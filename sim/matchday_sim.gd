@@ -28,7 +28,9 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 	r.stage = fixture.stage
 	r.knockout = fixture.knockout
 	r.division = club.division
-	r.evening = fixture.evening
+	# no floodlights: an evening fixture is played on a midweek afternoon instead
+	var lit := layout.has_lights(config)
+	r.evening = fixture.evening and lit
 	r.weather = fixture.weather
 	# 1. Demand (rng draw #1: demand noise) and 2. attendance: only at home
 	var noise_amp := config.num("demand/noise")
@@ -36,6 +38,9 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 	r.atmosphere_bonus = compute_atmosphere_bonus(config, layout)
 	if fixture.home:
 		r.demand_multipliers = demand_multipliers(config, club, fixture, dnoise)
+		if fixture.evening and not lit:
+			r.demand_multipliers["night"] = false
+			r.demand_multipliers["lights"] = config.num("floodlights/unlit_evening_demand")
 		r.demand = compute_demand(config, club, r.demand_multipliers)
 		r.stands = compute_attendance(config, layout, r.demand)
 		apply_weather(config, layout, r.stands, fixture.weather)
@@ -180,7 +185,7 @@ static func demand_multipliers(config: SimConfig, club: ClubState, fixture: Fixt
 
 ## Fans wanting a ticket per stand type, before capacity limits.
 static func compute_demand(config: SimConfig, club: ClubState, mult: Dictionary) -> Dictionary:
-	var base: float = club.fanbase * mult["form"] * mult["opponent"] * mult["mood"] * mult["noise"] * mult.get("division", 1.0) * float(mult.get("competition", 1.0))
+	var base: float = club.fanbase * mult["form"] * mult["opponent"] * mult["mood"] * mult["noise"] * mult.get("division", 1.0) * float(mult.get("competition", 1.0)) * float(mult.get("lights", 1.0))
 	# season ticket holders come whatever the form: a steadier, bigger crowd
 	base *= 1.0 + club.season_tickets * config.num("season_tickets/demand_boost")
 	var night: bool = mult.get("night", false)

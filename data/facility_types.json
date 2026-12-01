@@ -756,6 +756,24 @@
       "van"
     ]
   },
+  "floodlight": {
+    "name": "Floodlight mast",
+    "kind": "lighting",
+    "layer": "outside",
+    "size": [
+      1,
+      1
+    ],
+    "build_cost": 45000,
+    "upkeep_per_match": 120,
+    "power": 4,
+    "styles": [
+      "pylon",
+      "slim",
+      "candle",
+      "mast"
+    ]
+  },
   "turnstile_hut": {
     "name": "Turnstile hut",
     "kind": "attraction",
