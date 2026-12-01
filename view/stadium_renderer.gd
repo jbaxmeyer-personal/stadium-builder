@@ -2030,10 +2030,11 @@ func _build_trees(layout: Layout) -> void:
 	if mode == "riverside":
 		var bxc := ring.position.x + road / 2.0
 		var bzc := _river_z(bxc)
-		_bridge = { "x": bxc, "z": bzc, "half": 11.0, "ramp": 4.0, "w": road }
+		_bridge = { "x": bxc, "z": bzc, "half": 11.0, "ramp": 10.0, "w": road }
 		var deck_y := _bridge_deck_y()
 		_bridge["y"] = deck_y
-		for seg in [[bzc + 15.0, ring.position.y], [bzc - 45.0, bzc - 15.0]]:
+		var b_reach: float = float(_bridge["half"]) + float(_bridge["ramp"])   # where the ramps meet the ground
+		for seg in [[bzc + b_reach, ring.position.y], [bzc - 45.0, bzc - b_reach]]:
 			var z0: float = seg[0]
 			var z1: float = seg[1]
 			if z1 - z0 < 1.0:
@@ -2240,7 +2241,7 @@ func _build_features(mode: String, clear: Rect2, rng: RandomNumberGenerator, add
 			boats.x0 = clear.position.x - 240.0
 			boats.x1 = clear.end.x + 240.0
 			boats.water_y = -0.6
-			boats.populate(36, 5)
+			boats.populate(6, 5)
 			_trees.add_child(boats)
 			var bx: float = _bridge.get("x", clear.get_center().x)
 			var bz: float = _bridge.get("z", _river_z(bx))
@@ -2300,7 +2301,8 @@ func _bridge_deck_y() -> float:
 	var bx: float = _bridge["x"]
 	var bz: float = _bridge["z"]
 	var hf: float = _bridge["half"]
-	return maxf(terrain_h(bx, bz - hf - 4.0), terrain_h(bx, bz + hf + 4.0)) + 0.35
+	# high enough for the boats to pass under (the ramps climb up to it)
+	return maxf(terrain_h(bx, bz - hf - 4.0), terrain_h(bx, bz + hf + 4.0)) + 2.4
 
 
 ## Road height for traffic: the bridge deck and its ramps, else the ground.
@@ -2341,37 +2343,53 @@ func _build_bridge() -> void:
 	for e in [-1.0, 1.0]:
 		box(_trees, Vector3(bx + e * (w / 2.0 + 0.3) - 0.3, y, bz - hf), Vector3(bx + e * (w / 2.0 + 0.3) + 0.3, y + 0.08, bz + hf), pave, false)
 		# parapets with a coping
-		box(_trees, Vector3(bx + e * half_w - 0.12, y, bz - hf - rp), Vector3(bx + e * half_w + 0.12, y + 0.5, bz + hf + rp), stone)
-		box(_trees, Vector3(bx + e * half_w - 0.15, y + 0.5, bz - hf - rp), Vector3(bx + e * half_w + 0.15, y + 0.56, bz + hf + rp), cap_m)
+		box(_trees, Vector3(bx + e * half_w - 0.12, y, bz - hf), Vector3(bx + e * half_w + 0.12, y + 0.5, bz + hf), stone)
+		box(_trees, Vector3(bx + e * half_w - 0.15, y + 0.5, bz - hf), Vector3(bx + e * half_w + 0.15, y + 0.56, bz + hf), cap_m)
 	var t := bz - hf + 0.3
 	while t < bz + hf - 0.6:
 		box(_trees, Vector3(bx - 0.03, y + 0.021, t), Vector3(bx + 0.03, y + 0.025, t + 0.6), line, false)
 		t += 1.3
-	# ramps down to each bank: sloped slabs carrying the road
+	# ramps down to each bank: solid embankments with stone sides, carrying the road
 	for e in [-1.0, 1.0]:
 		var z_top: float = bz + e * hf
 		var z_end: float = bz + e * (hf + rp)
-		var g := terrain_h(bx, z_end) + 0.06
-		var run := Vector2(rp, y - g)
-		var ramp := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(half_w * 2.0, 0.45, run.length())
-		ramp.mesh = bm
-		ramp.material_override = stone
-		ramp.position = Vector3(bx, (y + g) / 2.0 - 0.22, (z_top + z_end) / 2.0)
-		ramp.rotation.x = e * atan2(y - g, rp)
-		_trees.add_child(ramp)
-		var road := MeshInstance3D.new()
-		var rm := BoxMesh.new()
-		rm.size = Vector3(w, 0.02, run.length())
-		road.mesh = rm
-		road.material_override = asphalt
-		road.position = Vector3(bx, (y + g) / 2.0 + 0.01, (z_top + z_end) / 2.0)
-		road.rotation.x = e * atan2(y - g, rp)
-		_trees.add_child(road)
+		var g := terrain_h(bx, z_end) + 0.02
+		_wedge(_trees, bx - half_w, bx + half_w, z_top, z_end, y, g - 0.6, stone)
+		_wedge(_trees, bx - w / 2.0, bx + w / 2.0, z_top, z_end, y + 0.02, g + 0.02, asphalt, 0.0)
+		for k in [-1.0, 1.0]:
+			# the parapet follows the ramp down
+			_wedge(_trees, bx + k * half_w - 0.12, bx + k * half_w + 0.12, z_top, z_end, y + 0.5, g + 0.5, stone, 0.5)
 	# piers in the water, with cutwaters
 	for pz in [-hf / 2.0, 0.0, hf / 2.0]:
 		box(_trees, Vector3(bx - half_w - 0.1, -2.0, bz + pz - 0.6), Vector3(bx + half_w + 0.1, y - 0.45, bz + pz + 0.6), stone)
+
+
+## A sloping solid from (z0, top y0) down to (z1, top y1), x0..x1 wide. With
+## `depth` <= 0 it reaches the ground (an embankment); else it's that thick.
+func _wedge(parent: Node3D, x0: float, x1: float, z0: float, z1: float, y0: float, y1: float, m: Material, depth := -1.0) -> void:
+	var b0 := -1.0 if depth < 0.0 else y0 - depth
+	var b1 := -1.0 if depth < 0.0 else y1 - depth
+	if depth == 0.0:
+		b0 = y0 - 0.01
+		b1 = y1 - 0.01
+	var c := [Vector3(x0, b0, z0), Vector3(x1, b0, z0), Vector3(x1, y0, z0), Vector3(x0, y0, z0),
+		Vector3(x0, b1, z1), Vector3(x1, b1, z1), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
+	var faces := [[0, 1, 2, 3], [5, 4, 7, 6], [3, 2, 6, 7], [4, 5, 1, 0], [4, 0, 3, 7], [1, 5, 6, 2]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for f in faces:
+		var q: Array = f
+		for k in [0, 1, 2, 0, 2, 3]:
+			var v: Vector3 = c[q[k]]
+			st.set_uv(Vector2(v.x + v.y, v.z) * 0.5)
+			st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mm := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED   # either winding reads right
+	mi.material_override = mm
+	parent.add_child(mi)
 
 
 ## A reflection probe over a river or lake, so the water mirrors the ground

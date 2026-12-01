@@ -12,11 +12,16 @@ var _boats: Array = []         # [node, x, speed (signed), lane offset]
 func populate(count: int, seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	# two lanes, one each way; boats in a lane share a speed and are spread
+	# evenly along the river, so they never run into each other
+	var per := ceili(count / 2.0)
 	for i in count:
 		var dir := 1.0 if i % 2 == 0 else -1.0
+		var k := i / 2
 		var node := _boat(rng)
 		add_child(node)
-		_boats.append([node, rng.randf_range(x0, x1), dir * rng.randf_range(1.0, 2.2), -dir * rng.randf_range(1.8, 3.0)])
+		var x := x0 + (x1 - x0) * (k + 0.5 + (0.25 if dir < 0 else 0.0)) / per
+		_boats.append([node, x, dir * 1.6, -dir * 2.4])
 	_update(0.0)
 
 
@@ -27,14 +32,24 @@ func _boat(rng: RandomNumberGenerator) -> Node3D:
 	var length := [4.0, 2.2, 6.5][kind] as float
 	var width := [0.6, 0.8, 1.3][kind] as float
 	_part(g, Vector3(0, 0.12, 0), Vector3(width, 0.3, length), hull_c, 0.5)
-	# a pointed bow
+	# a pointed bow: the hull narrowing to a stem, flat on top
+	var bl := minf(width * 0.9, length * 0.18)
+	var z0 := length / 2.0
+	var lo := 0.12 - 0.15
+	var hi := 0.12 + 0.15
+	var v := [Vector3(-width / 2.0, lo, z0), Vector3(width / 2.0, lo, z0), Vector3(0, lo, z0 + bl),
+		Vector3(-width / 2.0, hi, z0), Vector3(width / 2.0, hi, z0), Vector3(0, hi, z0 + bl)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tri in [[3, 4, 5], [0, 2, 1], [1, 2, 5], [1, 5, 4], [0, 3, 5], [0, 5, 2]]:
+		for idx in tri:
+			st.add_vertex(v[idx])
+	st.generate_normals()
 	var bow := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = Vector3(width, length * 0.12, 0.3)
-	bow.mesh = pm
-	bow.rotation = Vector3(-PI / 2.0, 0, 0)
-	bow.position = Vector3(0, 0.12, length / 2.0 + length * 0.06)
-	bow.material_override = _mat(hull_c, 0.5)
+	bow.mesh = st.commit()
+	var bm := _mat(hull_c, 0.5)
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bow.material_override = bm
 	g.add_child(bow)
 	match kind:
 		0:
