@@ -378,3 +378,43 @@ func test_the_board_ignores_the_planning_float() -> void:
 	s.club.cash += 1e12
 	s.cash_float = 1e12
 	assert_eq(s.board_budget(), real, "Build mode's planning money is not the club's")
+
+
+func test_fans_level_off_at_the_divisions_ceiling() -> void:
+	var r := MatchdayReport.new()
+	r.result = "W"
+	r.mood_after = 80.0
+	r.atmosphere = 60.0
+	r.division = 0
+	var ceiling := float(config.division(0)["fans_ceiling"])
+	r.fanbase_before = ceiling * 0.2
+	var low := float(MatchdaySim.compute_fanbase_growth(config, r)["total"])
+	r.fanbase_before = ceiling * 0.9
+	var near := float(MatchdaySim.compute_fanbase_growth(config, r)["total"])
+	r.fanbase_before = ceiling * 1.3
+	var over := float(MatchdaySim.compute_fanbase_growth(config, r)["total"])
+	assert_gt(low, near, "growth slows near the ceiling")
+	assert_lt(over, 0.0, "above it, fans drift away even after a win")
+	r.division = 1
+	assert_gt(float(MatchdaySim.compute_fanbase_growth(config, r)["total"]), 0.0, "a higher division has room for them")
+
+
+func test_promotion_brings_fans_and_relegation_loses_some() -> void:
+	var up := _season()
+	up.play_all()
+	up.league.deductions[0] = -1000   # top of the table, whatever happened
+	assert_true(up.promotion_earned())
+	var fans := up.club.fanbase
+	var mood := up.club.mood
+	up.start_next_season()
+	assert_almost_eq(up.club.fanbase, fans * (1.0 + config.num("fans/promotion_bump")), 1.0)
+	assert_gt(up.club.mood, mood)
+	var down := _season()
+	down.club.division = 1
+	down._make_fixtures()
+	down.play_all()
+	down.league.deductions[0] = 1000
+	assert_true(down.relegated())
+	var f2 := down.club.fanbase
+	down.start_next_season()
+	assert_almost_eq(down.club.fanbase, f2 * (1.0 - config.num("fans/relegation_drop")), 1.0)

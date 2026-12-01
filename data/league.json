@@ -9,7 +9,8 @@
       "relegated": 0,
       "overheads_per_match": 3000,
       "sponsor_value": 40000,
-      "sponsor_crowd": 1500
+      "sponsor_crowd": 1500,
+      "fans_ceiling": 15000
     },
     {
       "name": "Third Division",
@@ -20,7 +21,8 @@
       "relegated": 3,
       "overheads_per_match": 25000,
       "sponsor_value": 200000,
-      "sponsor_crowd": 5000
+      "sponsor_crowd": 5000,
+      "fans_ceiling": 30000
     },
     {
       "name": "Second Division",
@@ -31,7 +33,8 @@
       "relegated": 3,
       "overheads_per_match": 100000,
       "sponsor_value": 800000,
-      "sponsor_crowd": 15000
+      "sponsor_crowd": 15000,
+      "fans_ceiling": 60000
     },
     {
       "name": "First Division",
@@ -42,7 +45,8 @@
       "relegated": 3,
       "overheads_per_match": 350000,
       "sponsor_value": 3500000,
-      "sponsor_crowd": 35000
+      "sponsor_crowd": 35000,
+      "fans_ceiling": 150000
     }
   ],
   "cup": {

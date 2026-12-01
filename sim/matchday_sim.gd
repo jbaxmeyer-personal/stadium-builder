@@ -744,7 +744,14 @@ static func compute_fanbase_growth(config: SimConfig, r: MatchdayReport) -> Dict
 		config.num("fans/growth_draw") if r.result == "D" else config.num("fans/growth_loss"))
 	var from_mood := (r.mood_after - 50.0) / 50.0 * config.num("fans/growth_mood_scale")
 	var from_atmos := r.atmosphere / 100.0 * config.num("fans/growth_atmosphere_scale")
-	var headroom: float = max(0.0, 1.0 - r.fanbase_before / config.num("fans/fanbase_cap"))
+	# each division has a ceiling: growth slows as you near it, and above it
+	# (after a relegation, say) supporters drift away
+	var ceiling := float(config.division(r.division).get("fans_ceiling", 80000.0))
+	var room := 1.0 - r.fanbase_before / ceiling
+	# barely felt at half the ceiling, strong near it
+	var headroom: float = maxf(0.0, 1.0 - pow(r.fanbase_before / ceiling, 2.0))
 	var total := (from_base + from_result + from_mood + from_atmos) * headroom
+	if room < 0.0:
+		total = -config.num("fans/over_ceiling_drift") * minf(1.0, -room * 4.0)
 	return { "base": from_base, "result": from_result, "mood": from_mood,
 		"atmosphere": from_atmos, "headroom": headroom, "total": total }

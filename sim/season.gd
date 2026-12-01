@@ -399,8 +399,13 @@ func start_next_season() -> void:
 	history.append(sr)
 	if sr.promoted:
 		club.division += 1
+		club.fanbase *= 1.0 + config.num("fans/promotion_bump")
+		club.mood = clampf(club.mood + config.num("fans/promotion_mood"), 0.0, 100.0)
 	elif sr.relegated:
 		club.division -= 1
+		club.fanbase *= 1.0 - config.num("fans/relegation_drop")
+		club.mood = clampf(club.mood + config.num("fans/relegation_mood"), 0.0, 100.0)
+	club.peak_fanbase = maxf(club.peak_fanbase, club.fanbase)
 	season_number += 1
 	reports.clear()
 	for st in layout.stands:

@@ -198,7 +198,12 @@
     "growth_loss": -0.004,
     "growth_mood_scale": 0.006,
     "growth_atmosphere_scale": 0.012,
-    "fanbase_cap": 80000
+    "_ceiling_doc": "Growth slows as the fanbase nears its division's fans_ceiling (league.json); above it, fans drift away by over_ceiling_drift a match.",
+    "over_ceiling_drift": 0.003,
+    "promotion_bump": 0.08,
+    "relegation_drop": 0.06,
+    "promotion_mood": 6,
+    "relegation_mood": -6
   },
   "transport": {
     "base_capacity": 7000

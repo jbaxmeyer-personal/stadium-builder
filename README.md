@@ -70,6 +70,10 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   (+30% if promoted, or -20% if relegated). A deal can't be broken, so a long one locks
   in today's money even if you go up. The ground takes the sponsor's name; fans grumble
   in its first season only. Deals pay per league match, home and away.
+- **Supporters** grow with wins, mood and atmosphere, but each division has a ceiling
+  (about 12,000 in the Fourth up to 150,000 in the First): growth slows as you near it
+  and fans drift away above it, so staying down forever stops paying. Promotion brings
+  8% more fans and a happier crowd; relegation loses 6% and dents the mood.
 - **Money:** income comes from tickets, food, drink, shops, hospitality, sponsors and TV;
   costs are wages, club overheads (bigger each division up), stewards per fan, upkeep,
   power and water, and interest if you're in debt. Too deep in debt at the end of a season
