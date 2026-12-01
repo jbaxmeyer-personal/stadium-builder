@@ -1918,6 +1918,31 @@ func _build_trees(layout: Layout) -> void:
 			t6 += 1.3
 		streets.append([Vector2(r6.position.x, r6.get_center().y), Vector2(r6.end.x, r6.get_center().y)] if ax6 else [Vector2(r6.get_center().x, r6.position.y), Vector2(r6.get_center().x, r6.end.y)])
 		roads += 1
+	# riverside: the street leaving the ring road's north-west corner carries on
+	# north over the river on a bridge (the deck itself is built with the river)
+	_bridge = {}
+	if mode == "riverside":
+		var bxc := ring.position.x + road / 2.0
+		var bzc := _river_z(bxc)
+		_bridge = { "x": bxc, "z": bzc, "half": 11.0, "ramp": 4.0, "w": road }
+		var deck_y := _bridge_deck_y()
+		_bridge["y"] = deck_y
+		for seg in [[bzc + 15.0, ring.position.y], [bzc - 45.0, bzc - 15.0]]:
+			var z0: float = seg[0]
+			var z1: float = seg[1]
+			if z1 - z0 < 1.0:
+				continue
+			var rr8 := Rect2(bxc - road / 2.0, z0, road, z1 - z0)
+			_drape_add(road_st, rr8, 0.058)
+			_drape_add(pave_st, Rect2(rr8.position.x - pw, z0, pw, z1 - z0), 0.125)
+			_drape_add(pave_st, Rect2(rr8.end.x, z0, pw, z1 - z0), 0.125)
+			var t8 := 0.4
+			while t8 + 0.6 < z1 - z0 - 0.4:
+				_drape_add(mark_st, Rect2(bxc - 0.03, z0 + t8, 0.06, 0.6), 0.075, 1.0)
+				t8 += 1.3
+			roads += 1
+		# traffic runs the whole way, over the bridge
+		streets.append([Vector2(bxc, bzc - 45.0), Vector2(bxc, ring.position.y)])
 	town.build(_trees)
 	_smoke = town.build_smoke(_trees)
 	_update_smoke()
@@ -1951,14 +1976,14 @@ func _build_trees(layout: Layout) -> void:
 	var traffic := Traffic.new()
 	traffic.name = "Traffic"
 	for st2 in streets:
-		traffic.add_street(st2[0], st2[1], terrain_h)
+		traffic.add_street(st2[0], st2[1], _road_h)
 	traffic.populate(mini(700, streets.size() * 5), 99)
 	_trees.add_child(traffic)
 	# people walking the pavements, the odd cyclist
 	var walkers = load("res://view/walkers.gd").new()
 	walkers.name = "Walkers"
 	for st3 in streets:
-		walkers.add_pavement(st3[0], st3[1], terrain_h)
+		walkers.add_pavement(st3[0], st3[1], _road_h)
 	walkers.populate_people(mini(1500, streets.size() * 14), 77)
 	_trees.add_child(walkers)
 	for pair2 in [[_lot_st, tex_mat("asphalt_01", Color(0.62, 0.68, 0.78), 3.0)], [_drive_st, tex_mat("square_concrete_pavers", Color(1.0, 1.1, 1.25), 1.0)]]:
@@ -2111,26 +2136,9 @@ func _build_features(mode: String, clear: Rect2, rng: RandomNumberGenerator, add
 			boats.water_y = -0.6
 			boats.populate(36, 5)
 			_trees.add_child(boats)
-			var bx := clear.get_center().x
-			var bz := clear.position.y - 22.0 + sin(bx * 0.025) * 9.0
-			# a three-arch stone road bridge: deck, parapets, piers and arch rings
-			var stone := tex_mat("rough_concrete", Color(0.62, 0.58, 0.52), 1.5, true)
-			box(_trees, Vector3(bx - 2.0, 0.55, bz - 12.0), Vector3(bx + 2.0, 0.85, bz + 12.0), stone)
-			box(_trees, Vector3(bx - 1.6, 0.85, bz - 12.0), Vector3(bx + 1.6, 0.88, bz + 12.0), tex_mat("asphalt_01", Color(0.5, 0.56, 0.66), 2.0))
-			for e in [-1.0, 1.0]:
-				box(_trees, Vector3(bx + e * 1.85 - 0.15, 0.85, bz - 12.0), Vector3(bx + e * 1.85 + 0.15, 1.3, bz + 12.0), stone)
-				box(_trees, Vector3(bx + e * 1.85 - 0.18, 1.3, bz - 12.0), Vector3(bx + e * 1.85 + 0.18, 1.38, bz + 12.0), tex_mat("rough_concrete", Color(0.75, 0.72, 0.66), 1.5, true))
-			for pz in [-4.0, 4.0]:
-				box(_trees, Vector3(bx - 2.1, -1.6, bz + pz - 0.8), Vector3(bx + 2.1, 0.6, bz + pz + 0.8), stone)
-				for e2 in [-1.0, 1.0]:
-					var cut := MeshInstance3D.new()
-					var pm2 := PrismMesh.new()
-					pm2.size = Vector3(4.3, 0.9, 1.0)
-					cut.mesh = pm2
-					cut.material_override = stone
-					cut.position = Vector3(bx, -0.6, bz + pz + e2 * 1.2)
-					cut.rotation.x = PI / 2.0 * e2
-					_trees.add_child(cut)
+			var bx: float = _bridge.get("x", clear.get_center().x)
+			var bz: float = _bridge.get("z", _river_z(bx))
+			_build_bridge()
 			for k in 120:
 				var px := rng.randf_range(clear.position.x - 200.0, clear.end.x + 200.0)
 				var pz := clear.position.y - 22.0 + sin(px * 0.025) * 9.0 + (11.0 if rng.randf() < 0.5 else -11.0) + rng.randf_range(-1.5, 1.5)
@@ -2176,6 +2184,88 @@ func _build_features(mode: String, clear: Rect2, rng: RandomNumberGenerator, add
 				px += 1.5
 		"mountains":
 			_mountains(clear, rng, add, pines)
+
+
+var _bridge := {}   # riverside: the road bridge (x, z of the river, half span, ramp length, width, deck height)
+
+
+## The deck sits a little above the higher bank, clear of the water.
+func _bridge_deck_y() -> float:
+	var bx: float = _bridge["x"]
+	var bz: float = _bridge["z"]
+	var hf: float = _bridge["half"]
+	return maxf(terrain_h(bx, bz - hf - 4.0), terrain_h(bx, bz + hf + 4.0)) + 0.35
+
+
+## Road height for traffic: the bridge deck and its ramps, else the ground.
+func _road_h(x: float, z: float) -> float:
+	if _bridge.is_empty() or absf(x - float(_bridge["x"])) > 2.0:
+		return terrain_h(x, z)
+	var d := absf(z - float(_bridge["z"]))
+	var hf: float = _bridge["half"]
+	var rp: float = _bridge["ramp"]
+	if d <= hf:
+		return float(_bridge["y"]) - 0.02
+	if d <= hf + rp:
+		return lerpf(float(_bridge["y"]) - 0.02, terrain_h(x, z), (d - hf) / rp)
+	return terrain_h(x, z)
+
+
+## A stone road bridge carrying the street over the river: a deck with a
+## marked carriageway and pavements, parapets, ramps down to each bank, and
+## piers standing in the water.
+func _build_bridge() -> void:
+	if _bridge.is_empty():
+		return
+	var bx: float = _bridge["x"]
+	var bz: float = _bridge["z"]
+	var hf: float = _bridge["half"]
+	var rp: float = _bridge["ramp"]
+	var w: float = _bridge["w"]
+	var y: float = _bridge["y"]
+	var stone := tex_mat("rough_concrete", Color(0.62, 0.58, 0.52), 1.5, true)
+	var cap_m := tex_mat("rough_concrete", Color(0.75, 0.72, 0.66), 1.5, true)
+	var asphalt := tex_mat("asphalt_01", Color(0.5, 0.56, 0.66), 2.0)
+	var pave := tex_mat("square_concrete_pavers", Color(1.0, 1.15, 1.35), 1.2)
+	var line := mat(Color(0.92, 0.92, 0.88), 0.7)
+	var half_w := w / 2.0 + 0.6
+	# the deck: structure, road, pavements, centre line
+	box(_trees, Vector3(bx - half_w, y - 0.45, bz - hf), Vector3(bx + half_w, y, bz + hf), stone)
+	box(_trees, Vector3(bx - w / 2.0, y, bz - hf), Vector3(bx + w / 2.0, y + 0.02, bz + hf), asphalt, false)
+	for e in [-1.0, 1.0]:
+		box(_trees, Vector3(bx + e * (w / 2.0 + 0.3) - 0.3, y, bz - hf), Vector3(bx + e * (w / 2.0 + 0.3) + 0.3, y + 0.08, bz + hf), pave, false)
+		# parapets with a coping
+		box(_trees, Vector3(bx + e * half_w - 0.12, y, bz - hf - rp), Vector3(bx + e * half_w + 0.12, y + 0.5, bz + hf + rp), stone)
+		box(_trees, Vector3(bx + e * half_w - 0.15, y + 0.5, bz - hf - rp), Vector3(bx + e * half_w + 0.15, y + 0.56, bz + hf + rp), cap_m)
+	var t := bz - hf + 0.3
+	while t < bz + hf - 0.6:
+		box(_trees, Vector3(bx - 0.03, y + 0.021, t), Vector3(bx + 0.03, y + 0.025, t + 0.6), line, false)
+		t += 1.3
+	# ramps down to each bank: sloped slabs carrying the road
+	for e in [-1.0, 1.0]:
+		var z_top: float = bz + e * hf
+		var z_end: float = bz + e * (hf + rp)
+		var g := terrain_h(bx, z_end) + 0.06
+		var run := Vector2(rp, y - g)
+		var ramp := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(half_w * 2.0, 0.45, run.length())
+		ramp.mesh = bm
+		ramp.material_override = stone
+		ramp.position = Vector3(bx, (y + g) / 2.0 - 0.22, (z_top + z_end) / 2.0)
+		ramp.rotation.x = e * atan2(y - g, rp)
+		_trees.add_child(ramp)
+		var road := MeshInstance3D.new()
+		var rm := BoxMesh.new()
+		rm.size = Vector3(w, 0.02, run.length())
+		road.mesh = rm
+		road.material_override = asphalt
+		road.position = Vector3(bx, (y + g) / 2.0 + 0.01, (z_top + z_end) / 2.0)
+		road.rotation.x = e * atan2(y - g, rp)
+		_trees.add_child(road)
+	# piers in the water, with cutwaters
+	for pz in [-hf / 2.0, 0.0, hf / 2.0]:
+		box(_trees, Vector3(bx - half_w - 0.1, -2.0, bz + pz - 0.6), Vector3(bx + half_w + 0.1, y - 0.45, bz + pz + 0.6), stone)
 
 
 ## A reflection probe over a river or lake, so the water mirrors the ground
@@ -2866,6 +2956,15 @@ func show_site_ghost(ok: Array, bad: Array, afford: bool) -> void:
 
 var _config: SimConfig
 var _ring_top := 0.0   # with a roof ring, every roof sits at this stand height
+var _side_top := {}    # side -> the tallest roofed side stand's top (corner roofs meet it)
+
+
+## The height a corner's roof sits at: its own top, the ring's, or its roofed neighbours'.
+func _corner_roof_top(s: Stand, top: float) -> float:
+	var t := maxf(top, _ring_top)
+	for ch in [s.side.substr(0, 1), s.side.substr(1, 1)]:
+		t = maxf(t, float(_side_top.get(ch, 0.0)))
+	return t
 var _ring_reach := 0.0  # with a roof ring, every roof's reach (0 = each its own)
 
 
@@ -2894,6 +2993,11 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 		for st in layout.stands:
 			if st.roof != "open":
 				_ring_top = maxf(_ring_top, stand_top(st))
+	# a corner's roof meets its neighbours: it sits at the taller roofed side stand's height
+	_side_top = {}
+	for st in layout.stands:
+		if not st.is_corner() and st.roof != "open":
+			_side_top[st.side] = maxf(float(_side_top.get(st.side, 0.0)), stand_top(st))
 	_corner_rects.clear()
 	_corner_tiers.clear()
 	_tier_leds.clear()
@@ -4850,7 +4954,7 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 			lbox(fr, Vector3(cx, 1.18, out - 0.04), Vector3(1.0, 0.16, 0.05), mat(club_c, 0.5))
 			lbox(fr, Vector3(cx, 0.5, out - 0.06), Vector3(0.04, 1.0, 0.04), frame_m)
 		else:
-			_gatehouse(fr, cx, out, e, plinth_m, frame_m, club_c)
+			_gatehouse(fr, cx, out, n_ent - 1 - e, plinth_m, frame_m, club_c)   # A on the left, seen from outside
 	# downpipes between the entrances
 	for e in n_ent + 1:
 		var cx := -L / 2.0 + e * L / n_ent
@@ -5985,7 +6089,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		root.add_child(roof)
 		_roofs.append(roof)
 		roof.visible = show_roofs
-		var ry := maxf(top, _ring_top) + ROOF_CLEARANCE
+		var ry := _corner_roof_top(s, top) + ROOF_CLEARANCE
 		# the roof reaches in from the back as far as the side stands' roofs do
 		var r_in := R - (R - o + 0.7) * _roof_reach()
 		if _oval_c.is_empty():
@@ -6099,7 +6203,7 @@ func _build_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label:
 		root.add_child(roof)
 		_roofs.append(roof)
 		roof.visible = show_roofs
-		var ry := maxf(top, _ring_top) + ROOF_CLEARANCE
+		var ry := _corner_roof_top(s, top) + ROOF_CLEARANCE
 		var rr := _grow_toward_pitch(_grow_toward_pitch(foot, Vector2(tp.x, 0), 0.7), Vector2(0, tp.y), 0.7)
 		box(roof, Vector3(rr.position.x, ry, rr.position.y), Vector3(rr.end.x, ry + 0.14, rr.end.y), _sheet(Color(0.6, 0.62, 0.65)))
 		for axis in [Vector2(tp.x, 0), Vector2(0, tp.y)]:
