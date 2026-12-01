@@ -5088,7 +5088,7 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	# turnstile entrances: a gatehouse stands out from the wall with an open
 	# archway into the stand: gates swung back, turnstile booths and queue rails
 	var places := s.capacity(_config.stand_type(s.type_id)) if _config else 0
-	var n_ent := clampi(s.gate_count(7, 1400, places), 1, maxi(1, int(L / 2.6)))
+	var n_ent := clampi(s.gate_count(7, 1400, places), 1, maxi(1, int(L / 3.6)))   # gatehouses never touch
 	var ent := s.extra("entrances")
 	var ent_style := String(ent["style"])
 	if String(ent["color"]) != "" and Color.html_is_valid(String(ent["color"])):
@@ -5096,7 +5096,7 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	_gate_word = String(ent["text"]).to_upper() if String(ent["text"]) != "" else "TURNSTILES"
 	for e in n_ent:
 		var cx := -L / 2.0 + (e + 0.5) * L / n_ent
-		if ent_style == "doors" or (ent_style == "auto" and h < 3.4):
+		if ent_style == "doors":
 			# a small stand: plain turnstile doors set into the wall
 			lbox(fr, Vector3(cx, 0.55, out - 0.02), Vector3(0.9, 1.1, 0.05), mat(Color(0.12, 0.13, 0.14), 0.6))
 			lbox(fr, Vector3(cx, 1.18, out - 0.04), Vector3(1.0, 0.16, 0.05), mat(club_c, 0.5))

@@ -251,11 +251,22 @@ func _people_outside(layout: Layout, config: SimConfig, rng: RandomNumberGenerat
 			var t := Vector2i(floori(pos.x), floori(pos.y))
 			if not blocked.has(t) and not layout.pitch.grow(1).has_point(t):
 				break
+		var t0 := Vector2i(floori(pos.x), floori(pos.y))
+		if blocked.has(t0) or layout.pitch.grow(1).has_point(t0):
+			continue   # nowhere outside to stand: leave this one out
 		var walker := i % 4 != 0
 		var dest := pos
 		if walker:
-			var dir := (Vector2(layout.pitch.get_center()) - pos).normalized().rotated(rng.randf_range(-0.6, 0.6))
-			dest = pos + dir * rng.randf_range(3.0, 7.0)
+			# a stroll round the outside of the ground: along it, never onto the pitch or into a stand
+			var to_c := (Vector2(layout.pitch.get_center()) - pos).normalized()
+			var dir := to_c.orthogonal() * (1.0 if rng.randf() < 0.5 else -1.0)
+			dest = pos + dir.rotated(rng.randf_range(-0.4, 0.4)) * rng.randf_range(3.0, 7.0)
+			for k in 8:
+				var mid := pos.lerp(dest, (k + 1) / 8.0)
+				var mt := Vector2i(floori(mid.x), floori(mid.y))
+				if blocked.has(mt) or layout.pitch.grow(1).has_point(mt) or not pl.has_point(mid):
+					dest = pos.lerp(dest, k / 8.0)
+					break
 		_walk_data.append([pos, dest, rng.randf_range(0.35, 0.55), rng.randf() * 10.0])
 		cols.append(club_cols[0] if rng.randf() < 0.6 else (club_cols[1] if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
 		custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.4 else 0.0))
