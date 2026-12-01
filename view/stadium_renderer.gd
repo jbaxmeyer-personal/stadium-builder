@@ -4664,6 +4664,9 @@ func show_grid(on: bool, plot: Rect2i) -> void:
 
 ## Little warning signs floating over pieces with a problem, SimCity style:
 ## transport with no road to the street, kiosks whose queues were too long.
+var show_problems := false   # queue markers in the world, shown from the match report
+
+
 func _problem_markers(layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
 	var notes := []   # [Vector3, text]
 	var status := layout.transport_status(config)
@@ -4672,16 +4675,38 @@ func _problem_markers(layout: Layout, config: SimConfig, report: MatchdayReport)
 		if status.has(f) and not bool((status[f] as Dictionary).get("connected", true)):
 			var sz := f.size(ft)
 			notes.append([Vector3(f.pos.x + sz.x / 2.0, 2.6, f.pos.y + sz.y / 2.0), "NO ROAD"])
-	if report != null and report.home:
+	if report != null and report.home and show_problems:
+		# one marker per stand's concourse: what ran out and how many gave up
 		var by_label := {}
 		for q in report.facilities:
 			by_label[String(q.get("label", ""))] = q
+		var conc := layout.concourse_tile_map(config)
+		var groups := {}   # key -> { pos sum, n, kinds: kind -> lost }
 		for f in layout.facilities:
-			if by_label.has(f.label()):
-				var q: Dictionary = by_label[f.label()]
-				if int(q.get("lost", 0)) > 50:
-					var sz2 := f.size(config.facility_type(f.type_id))
-					notes.append([Vector3(f.pos.x + sz2.x / 2.0, level_height(layout, f.level) + 2.2, f.pos.y + sz2.y / 2.0), "QUEUES TOO LONG"])
+			if not by_label.has(f.label()):
+				continue
+			var q: Dictionary = by_label[f.label()]
+			var lost := int(q.get("lost", 0))
+			if lost <= 50:
+				continue
+			var sz2 := f.size(config.facility_type(f.type_id))
+			var key := "stand%d|%d" % [int(conc.get(f.pos, -1)), f.level] if conc.has(f.pos) else "at%d,%d" % [f.pos.x / 8, f.pos.y / 8]
+			if not groups.has(key):
+				groups[key] = { "pos": Vector3.ZERO, "n": 0, "kinds": {} }
+			var gp: Dictionary = groups[key]
+			gp["pos"] = (gp["pos"] as Vector3) + Vector3(f.pos.x + sz2.x / 2.0, level_height(layout, f.level) + 2.6, f.pos.y + sz2.y / 2.0)
+			gp["n"] = int(gp["n"]) + 1
+			var kind := String(q.get("kind", ""))
+			(gp["kinds"] as Dictionary)[kind] = int((gp["kinds"] as Dictionary).get(kind, 0)) + lost
+		var names := { "food": "food", "drink": "bars", "restroom": "toilets", "merch": "shop" }
+		for key in groups:
+			var gp: Dictionary = groups[key]
+			var parts := PackedStringArray()
+			var total := 0
+			for k in gp["kinds"]:
+				parts.append(String(names.get(k, k)))
+				total += int(gp["kinds"][k])
+			notes.append([(gp["pos"] as Vector3) / float(gp["n"]), "QUEUES: %s · %s gave up" % [", ".join(parts), Season.number(total)]])
 	var seen := {}
 	for n in notes:
 		var key := "%d,%d|%s" % [roundi((n[0] as Vector3).x), roundi((n[0] as Vector3).z), n[1]]

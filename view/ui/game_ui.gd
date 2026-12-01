@@ -2116,6 +2116,22 @@ func refresh_result() -> void:
 		more.add_theme_font_size_override("font_size", 12)
 		more.pressed.connect(func(): _toggle_window("report"))
 		btns.add_child(more)
+		# where the queues were: markers over the trouble spots, on request
+		var lost_any := false
+		for q in r.facilities:
+			if int(q.get("lost", 0)) > 50:
+				lost_any = true
+		if fx_home and lost_any:
+			var wq := Button.new()
+			wq.toggle_mode = true
+			wq.button_pressed = m.renderer.show_problems
+			wq.text = "Where were the queues?"
+			wq.add_theme_font_size_override("font_size", 12)
+			wq.toggled.connect(func(on: bool):
+				m.renderer.show_problems = on
+				m._world_sig = 0
+				m._refresh())
+			btns.add_child(wq)
 		result_body.add_child(btns)
 	else:
 		result_card.visible = false
