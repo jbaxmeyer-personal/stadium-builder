@@ -734,8 +734,9 @@ func _click(tile: Vector2i) -> void:
 				return
 			_move_pitch(at)
 		"select":
-			selected_fac = _facility_at(tile)
-			selected = -1 if selected_fac >= 0 or layer != "stadium" else _stand_at(tile, stand_tiles, concourse)
+			var pick := _pick_at(tile)
+			selected_fac = int(pick.get("fac", -1))
+			selected = int(pick.get("stand", -1))
 			if selected >= 0:
 				# glide the view over to the stand you picked
 				var foot := StadiumRenderer.tiles_xz(game.layout.stands[selected].tiles(game.layout.pitch))
@@ -1093,6 +1094,36 @@ func _stand_at(tile: Vector2i, stand_tiles: Dictionary, concourse: Dictionary) -
 	if concourse.has(tile):
 		return concourse[tile]
 	return -1
+
+
+## What Select picks under this tile, as you see it in this view: a facility
+## ({"fac": i}) before the stand round it ({"stand": i}), or {}. From the
+## Stadium view, concourse items out in the open (not under a stand) count.
+func _pick_at(tile: Vector2i) -> Dictionary:
+	var lay := game.layout
+	var stand_tiles := lay.stand_tile_map()
+	for i in range(lay.facilities.size() - 1, -1, -1):
+		var f := lay.facilities[i]
+		var ft := config.facility_type(f.type_id)
+		if not tile in f.tiles(ft):
+			continue
+		match ft.layer:
+			"underground":
+				if layer == "underground":
+					return { "fac": i }
+			"outside":
+				if layer != "underground":
+					return { "fac": i }
+			"concourse":
+				if layer == "concourse" and f.level == level:
+					return { "fac": i }
+				if layer == "stadium" and f.level == 0 and not stand_tiles.has(tile):
+					return { "fac": i }
+	if layer != "underground":
+		var si := _stand_at(tile, stand_tiles, lay.concourse_tile_map(config))
+		if si >= 0:
+			return { "stand": si }
+	return {}
 
 
 ## The facility under this tile in the current layer (bowl items count when
@@ -1515,6 +1546,22 @@ func _update_hover() -> void:
 					linked = true
 			note = "on the street ✓" if linked else "needs an access road to the street"
 		ui.hover_tip("%s · %s" % [Season.money(ft.build_cost), note])
+	elif tool == "select" or tool == "":
+		# light up whatever a click would pick, in any view
+		var pick := _pick_at(hover)
+		if pick.has("fac"):
+			var f: Facility = game.layout.facilities[int(pick["fac"])]
+			var ft := config.facility_type(f.type_id)
+			var sz := f.size(ft)
+			var y0 := StadiumRenderer.level_height(game.layout, f.level) if ft.layer == "concourse" else (-3.0 if ft.layer == "underground" else 0.0)
+			renderer.show_pick(AABB(Vector3(f.pos.x, y0, f.pos.y), Vector3(sz.x, 2.6, sz.y)))
+			ui.hover_tip("%s · click to select" % ft.display_name)
+		elif pick.has("stand"):
+			renderer.show_pick(StadiumRenderer.stand_aabb(game.layout.stands[int(pick["stand"])], game.layout.pitch))
+			ui.hover_tip(_info_at(hover))
+		else:
+			renderer.show_hover_tile(hover)
+			ui.hover_tip(_info_at(hover))
 	else:
 		renderer.show_hover_tile(hover)
 		ui.hover_tip(_info_at(hover))

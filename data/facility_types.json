@@ -769,7 +769,8 @@
     "styles": [
       "gatehouse",
       "modern",
-      "doors"
+      "doors",
+      "hut"
     ]
   },
   "floodlight": {

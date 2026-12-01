@@ -96,6 +96,12 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   season's income per match plus some of any savings (a typical side's figure before
   the first season). At the **board meeting** you can nudge it up to 25% either way; it
   stays fixed during the season.
+- **Select** (the arrow) lights up whatever a click would pick, in any view: a stand, an
+  outside building, or a kiosk or toilet on open concourse paving even from the Stadium
+  view. **Roofs off** also hides lamps and speakers hung from the roofs; the Concourse
+  view hides them too.
+- **Build menu:** ◀ (or Tab) tucks it away to a small tab on the left, ▶ brings it back;
+  it also slides away while you drag something out and comes back when you let go.
 - **Mouse:** wheel zooms toward the cursor; left-drag on the ground moves the map;
   right-drag rotates and tilts; middle-drag also moves. A click (no drag) uses the tool.
 - **Start:** a new game is a plot in the middle of town with the pitch in the middle. Move
@@ -108,10 +114,12 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   standing, seats, family or premium), changed on the stand's card. **+ Row** adds one real
   row of seats (three rows to a tile of ground); rows climb in small risers, one row of
   seats on each.
-- **Floodlights:** a new ground has none. Put up masts yourself (In the bowl > Floodlight
-  mast: pylon, slim pole, candle or mast; two or more light the ground) or buy a full set
-  (Looks > Floodlights). Without lights, evening fixtures move to a weekday afternoon and
-  fewer fans can come.
+- **Floodlights:** a new ground has none. Put up masts yourself (Stands > Floodlight
+  mast: pylon, slim pole, candle or mast; two or more light the ground; select one to set
+  every mast's height, lamps and colour) or tick Floodlights on the roof in a stand's card.
+  Without lights, evening fixtures move to a weekday afternoon and fewer fans can come.
+- **Gates:** Stands > Turnstile gate, against a stand's outside wall (gatehouse, modern,
+  doors or an old brick hut).
 - **Turning buildings:** R or Shift+wheel turns the building in hand before you put it
   down; Turn on a placed one (concourse items too).
 - **Right-click or Esc** puts the tool down (again: clears the selection; once more with

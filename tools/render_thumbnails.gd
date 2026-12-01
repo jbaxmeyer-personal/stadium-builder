@@ -52,6 +52,10 @@ func _run() -> void:
 	vp.add_child(renderer)
 	await process_frame
 	var club := ClubState.create(config)
+	if "--missing" in OS.get_cmdline_user_args():
+		await _missing(club)
+		quit(0)
+		return
 	# every roof style on the same stand (for the roof dropdown); --roofs for only these
 	for rs in Stand.ROOF_STYLES:
 		var lr := Layout.create(config, "thumb")
@@ -62,6 +66,7 @@ func _run() -> void:
 	if "--roofs" in OS.get_cmdline_user_args():
 		quit(0)
 		return
+
 	# the pitch
 	var lp := Layout.create(config, "thumb")
 	renderer.build_static(lp)
@@ -102,14 +107,98 @@ func _run() -> void:
 	quit(0)
 
 
-func _shoot(l: Layout, club: ClubState, id: String, target: Vector3, dist: float, under := false, show_pitch := false) -> void:
+## Only what has no thumbnail yet: facilities, gates (against a stand),
+## floodlight masts (with their lamps), and the painted site items.
+func _missing(club: ClubState) -> void:
+	var have := func(id: String) -> bool: return FileAccess.file_exists("res://assets/thumbs/%s.png" % id)
+	if not have.call("gate"):
+		var l := Layout.create(config, "thumb")
+		l.stands.append(Stand.make("S", "seated", 10, 8, 4))
+		var maxy := -999
+		for t in l.stands[0].tiles(l.pitch):
+			maxy = maxi(maxy, t.y)
+		var gpos := Vector2i(l.pitch.position.x + 13, maxy + 1)
+		var g := Facility.make("gate", gpos)
+		l.facilities.append(g)
+		l.placed_gates = true
+		await _shoot(l, club, "gate", Vector3(gpos.x + 1.0, 1.2, gpos.y + 0.5), 7.0, false, false, 35.0)
+	for id in config.facility_types:
+		if have.call(id) or id == "gate":
+			continue
+		var ft := config.facility_type(id)
+		var l := Layout.create(config, "thumb")
+		var target := Vector3.ZERO
+		var dist := 8.0
+		if ft.layer == "bowl":
+			l.stands.append(Stand.make("S", "seated", 10, 8, 4))
+			var tiles: Array[Vector2i] = l.stands[0].tiles(l.pitch)
+			l.facilities.append(Facility.make(id, tiles[tiles.size() / 2]))
+			var bb := StadiumRenderer.stand_aabb(l.stands[0], l.pitch)
+			target = Vector3(bb.get_center().x, bb.end.y * 0.6, bb.position.z + 1.0)
+			dist = 13.0
+			await _shoot(l, club, id, target, dist)
+			continue
+		var pos := Vector2i(l.plot.position.x + 2, l.plot.position.y + 2)
+		l.facilities.append(Facility.make(id, pos))
+		target = Vector3(pos.x + ft.size.x / 2.0, 0.6, pos.y + ft.size.y / 2.0)
+		dist = 3.5 + maxf(ft.size.x, ft.size.y) * 1.6
+		if ft.kind == "lighting":
+			l.pitch_placed = true
+			target.y = 14.0
+			dist = 60.0
+		elif id in ["stairs", "spiral_ramp", "escalator", "lift", "score_tower"]:
+			target.y = 2.2
+			dist = 13.0
+		await _shoot(l, club, id, target, dist, ft.layer == "underground", false, 35.0, ft.kind == "lighting")
+	for id in config.site_items:
+		if have.call(id):
+			continue
+		var l := Layout.create(config, "thumb")
+		var c := Vector2i(l.plot.position.x + 4, l.plot.position.y + 4)
+		var sid: String = id
+		var group := String(config.site_items[sid]["group"])
+		var line: bool = sid.begins_with("fence") or sid.begins_with("hedge") or sid == "wall_brick"
+		var n := 1 if group == "green" else 3
+		for x in n:
+			for y in n:
+				l.site[c + Vector2i(x - n / 2, y - n / 2)] = id
+		if line:
+			for x in [-1, 1]:
+				l.site[c + Vector2i(x, 0)] = id
+		var ground := group != "green"
+		var ty := 0.4 if ground else 0.9
+		var dist := 4.5 if ground else 4.0
+		if sid.begins_with("tree"):
+			ty = 2.6
+			dist = 9.0
+		elif sid.begins_with("lamp") or sid.begins_with("flagpole") or sid == "signpost":
+			ty = 1.6
+			dist = 6.0
+		elif line:
+			ty = 0.6
+			dist = 6.0
+		await _shoot(l, club, id, Vector3(c.x + 0.5, ty, c.y + 0.5), dist, false, false, 35.0, false, ground, true)
+
+
+func _shoot(l: Layout, club: ClubState, id: String, target: Vector3, dist: float, under := false, show_pitch := false, yaw_deg := -1.0, lights := false, show_ground := false, site := false) -> void:
 	renderer.surroundings = "none"
 	renderer.build_layout(l, config, null, -1, club)
 	renderer.set_layer("underground" if under else "stadium")
 	for n in ["_ground", "_trees", "_lights", "_land", "_pitch_node", "_display", "_offers", "_markers", "_ghosts"]:
 		var node = renderer.get(n)
 		if node and node is Node3D:
-			(node as Node3D).visible = false
+			(node as Node3D).visible = (n == "_lights" and lights) or (n == "_land" and site) or (n == "_ground" and show_ground)
+	# no light beams (they draw black on a clear background)
+	var stack: Array[Node] = [renderer.get("_lights")]
+	while not stack.is_empty():
+		var nd: Node = stack.pop_back()
+		if nd.has_meta("beam"):
+			(nd as Node3D).visible = false
+		stack.append_array(nd.get_children())
+	# no warning signs (NO ROAD, NO GATES) in a menu picture
+	for c in (renderer.get("_outside") as Node3D).get_children():
+		if c is Label3D:
+			(c as Label3D).visible = false
 	if under:
 		renderer.get("_under").visible = true
 	if show_pitch:
@@ -117,7 +206,9 @@ func _shoot(l: Layout, club: ClubState, id: String, target: Vector3, dist: float
 	# stands face north (toward the pitch), so look at them from the pitch side
 	var front_north := ["kiosk", "bar", "restroom", "first_aid", "museum", "merch", "fan_zone"]
 	var yaw := deg_to_rad(215.0) if (l.stands.size() > 0 or id in front_north) else deg_to_rad(35.0)
-	var pitch := deg_to_rad(-28.0)
+	if yaw_deg >= 0.0:
+		yaw = deg_to_rad(yaw_deg)
+	var pitch := deg_to_rad(-55.0 if show_ground else -28.0)
 	cam.position = target + Vector3(0, 0, dist).rotated(Vector3.RIGHT, pitch).rotated(Vector3.UP, yaw)
 	cam.look_at(target, Vector3.UP)
 	for i in 8:

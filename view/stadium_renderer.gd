@@ -55,6 +55,7 @@ var show_roofs := true:
 		show_roofs = v
 		for r in _roofs:
 			r.visible = v
+		_sync_roof_gear()
 
 
 func _ready() -> void:
@@ -1236,8 +1237,10 @@ func _roof_lamps(s: Stand, pitch: Rect2i, centre: Vector3) -> void:
 		for k in n2:
 			var q := a.lerp(b, (k + 0.5) / n2)
 			# a bracket from the roof edge out and down to the lamp
-			box(_lights, Vector3(q.x - 0.05, q.y - 0.5, q.z - 0.05) + out * 0.5, Vector3(q.x + 0.05, q.y + 0.05, q.z + 0.05) + out * 0.5, steel)
-			_lamp_head(q + out + Vector3(0, -0.55, 0), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0)
+			var br := box(_lights, Vector3(q.x - 0.05, q.y - 0.5, q.z - 0.05) + out * 0.5, Vector3(q.x + 0.05, q.y + 0.05, q.z + 0.05) + out * 0.5, steel)
+			if br:
+				br.add_to_group("roof_gear")
+			_roof_gear_head(_lamp_head(q + out + Vector3(0, -0.55, 0), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0))
 		return
 	var tp := to_pitch(s.side)
 	var foot := tiles_xz(s.lower_tiles(pitch))
@@ -1248,7 +1251,24 @@ func _roof_lamps(s: Stand, pitch: Rect2i, centre: Vector3) -> void:
 	var n := maxi(1, int(length / 3.0))
 	for k in n:
 		var q := front + along * ((k + 0.5) / n - 0.5) * (length - 1.0)
-		_lamp_head(Vector3(q.x, y, q.y), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0)
+		_roof_gear_head(_lamp_head(Vector3(q.x, y, q.y), centre, Vector3(1.6, 0.5, 0.2), k % 2 == 0))
+
+
+## Roof gear (lamps hung from a roof) hides with the roofs and in the
+## concourse view; the lamps' light stays on.
+func _roof_gear_head(head: Node3D) -> void:
+	for c in head.get_children():
+		if c is GeometryInstance3D and not c.has_meta("beam"):
+			c.add_to_group("roof_gear")
+	_sync_roof_gear()
+
+
+func _sync_roof_gear() -> void:
+	if not is_inside_tree():
+		return
+	var on := show_roofs and layer == "stadium" and not cutaway
+	for n in get_tree().get_nodes_in_group("roof_gear"):
+		(n as Node3D).visible = on
 
 
 ## Floodlight masts the player put down, each in its own style, as tall as the
@@ -1334,7 +1354,7 @@ func _lattice_pylon(c: Vector2, height: float, steel: Material) -> void:
 var _lamp_style := "round"
 
 
-func _lamp_head(pos: Vector3, aim: Vector3, size: Vector3, with_light: bool) -> void:
+func _lamp_head(pos: Vector3, aim: Vector3, size: Vector3, with_light: bool) -> Node3D:
 	var head := Node3D.new()
 	head.position = pos
 	_lights.add_child(head)
@@ -1423,6 +1443,7 @@ func _lamp_head(pos: Vector3, aim: Vector3, size: Vector3, with_light: bool) -> 
 		# a faint beam down to the pitch, seen at night (stronger in rain and fog)
 		var dist := pos.distance_to(aim)
 		var beam := MeshInstance3D.new()
+		beam.set_meta("beam", true)
 		var cm := CylinderMesh.new()
 		# the cylinder's top end points at the pitch (see the rotation below):
 		# narrow at the lamp, wide where it lands
@@ -1443,6 +1464,9 @@ func _lamp_head(pos: Vector3, aim: Vector3, size: Vector3, with_light: bool) -> 
 
 ## Metal-halide floodlights take a moment to come up: each bank flickers on
 ## and warms to full over a couple of seconds, one after another.
+	return head
+
+
 func warm_up_floodlights() -> void:
 	var i := 0
 	for spot in _spots:
@@ -3258,6 +3282,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	if layout.pitch_placed:
 		apply_pitch_look(layout)
 	_build_underground_floor(layout)
+	_sync_roof_gear()
 	_build_floodlights(layout)
 	_beam_material()
 	_set_spot_energy()
@@ -3572,6 +3597,7 @@ func set_layer(name: String, lv := 0) -> void:
 		_land.visible = not un
 	if not surroundings_on:
 		_trees.visible = false
+	_sync_roof_gear()
 
 
 var cutaway := false
@@ -5365,6 +5391,15 @@ func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
 			lbox(fr, Vector3(0, 1.0, -0.15), Vector3(1.6, 2.0, 0.3), tex_mat("red_brick_03", Color.WHITE, 1.0))
 			lbox(fr, Vector3(0, 0.6, -0.31), Vector3(0.9, 1.2, 0.03), mat(Color(0.12, 0.13, 0.14), 0.6))
 			lbox(fr, Vector3(0, 1.45, -0.32), Vector3(1.2, 0.3, 0.03), mat(club_c, 0.5))
+		"hut":
+			# an old brick turnstile hut: two pay windows and a flat roof
+			lbox(fr, Vector3(0, 0.55, -0.55), Vector3(2.0, 1.1, 1.0), tex_mat("red_brick_03", Color.WHITE, 1.0))
+			lbox(fr, Vector3(0, 1.14, -0.55), Vector3(2.15, 0.08, 1.15), mat(Color(0.2, 0.2, 0.22), 0.8))
+			for k in 2:
+				var x0 := -0.5 + k * 1.0
+				lbox(fr, Vector3(x0, 0.45, -1.06), Vector3(0.55, 0.9, 0.03), mat(Color(0.15, 0.15, 0.16), 0.5))
+				lbox(fr, Vector3(x0, 0.7, -1.08), Vector3(0.45, 0.2, 0.02), mat(Color(0.5, 0.6, 0.65), 0.1, 0.3))
+			lbox(fr, Vector3(0, 0.98, -1.07), Vector3(1.8, 0.14, 0.02), mat(club_c, 0.5))
 		"modern":
 			# a glass pavilion with a club-coloured canopy
 			lbox(fr, Vector3(0, 1.2, -0.7), Vector3(2.4, 2.4, 1.4), mat(Color(0.55, 0.7, 0.8), 0.05, 0.3, 0.0, 0.45))
@@ -8112,6 +8147,12 @@ func _build_bowl_item(f: Facility, ft: FacilityType, s: Stand, pitch: Rect2i) ->
 	var st := _style(f, ft)
 	var dark := mat(Color(0.08, 0.08, 0.1), 0.4, 0.3)
 	var steel := mat(Color(0.3, 0.32, 0.35), 0.4, 0.7)
+	if ft.id == "sound_system" and s.roof != "open":
+		# hung from the roof: hides with it
+		var hold := Node3D.new()
+		fr.add_child(hold)
+		hold.add_to_group("roof_gear")
+		fr = hold
 	match ft.id:
 		"press_box":
 			# a glazed box at the back of the stand, off-centre, desks and monitors behind the glass
@@ -9752,6 +9793,33 @@ func show_ghost_tile(tile: Vector2i, ok: bool, size := Vector2i.ONE, underground
 func show_hover_tile(tile: Vector2i) -> void:
 	clear_overlay()
 	box(_overlay, Vector3(tile.x, 0.06, tile.y), Vector3(tile.x + 1, 0.09, tile.y + 1), mat(Color(1, 1, 1), 1.0, 0.0, 0.0, 0.3), false)
+
+
+## Select's hover highlight: a glowing see-through box round what a click
+## would pick, drawn over everything so it shows inside stands too.
+func show_pick(bb: AABB) -> void:
+	clear_overlay()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.85, 0.3, 0.16)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.no_depth_test = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var g := bb.grow(0.08)
+	box(_overlay, g.position, g.end, m, false)
+	# a bright outline on the ground round its footprint
+	var e := StandardMaterial3D.new()
+	e.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	e.albedo_color = Color(1.0, 0.85, 0.3)
+	e.no_depth_test = true
+	var y := g.position.y + 0.08
+	var a := Vector3(g.position.x, y, g.position.z)
+	var b := Vector3(g.end.x, y, g.end.z)
+	var t := 0.09
+	box(_overlay, Vector3(a.x, y, a.z), Vector3(b.x, y + 0.04, a.z + t), e, false)
+	box(_overlay, Vector3(a.x, y, b.z - t), Vector3(b.x, y + 0.04, b.z), e, false)
+	box(_overlay, Vector3(a.x, y, a.z), Vector3(a.x + t, y + 0.04, b.z), e, false)
+	box(_overlay, Vector3(b.x - t, y, a.z), Vector3(b.x, y + 0.04, b.z), e, false)
 
 
 func clear_overlay() -> void:

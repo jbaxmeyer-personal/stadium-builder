@@ -31,9 +31,9 @@ var _tex_rect: TextureRect
 
 
 ## Ids shown as a rendered 3D preview of something else (menus and layers).
-const THUMB_ALIAS := { "gate": "turnstile_hut", "stand": "seated", "stands_cat": "seated", "bowl_cat": "video_board", "transport_cat": "bus_stop", "around_cat": "museum",
+const THUMB_ALIAS := { "stand": "seated", "stands_cat": "seated", "bowl_cat": "video_board", "transport_cat": "bus_stop", "around_cat": "museum",
 	"food_cat": "kiosk", "services_cat": "restroom", "shops_cat": "merch", "layer_stadium": "seated", "layer_concourse": "kiosk",
-	"layer_underground": "subway" }
+	"layer_underground": "subway", "road_cat": "road", "green_cat": "tree_oak", "access_cat": "escalator" }
 ## Ids shown with a Kenney (CC0) icon instead of a drawn glyph.
 const KENNEY_ALIAS := { "coin": "coin", "fans": "multiplayer", "capacity": "barsVertical", "history": "leaderboardsComplex",
 	"shirt": "bg_shield", "crest": "bg_shield", "select": "cursor", "demolish": "trashcan", "rotate": "bg_arrow_clockwise",

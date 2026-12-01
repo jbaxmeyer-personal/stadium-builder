@@ -25,12 +25,12 @@ const C_BAD := Color(1.0, 0.5, 0.42)
 ## Build categories per layer: [id, label, icon, [item ids]]
 const DOCK := {
 	"stadium": [
-		["stands", "Stands", "stands_cat", ["pitch", "stand", "gate"]],
-		["bowl", "In the bowl", "bowl_cat", ["floodlight", "video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
+		["stands", "Stands", "stands_cat", ["pitch", "stand", "gate", "floodlight"]],
+		["bowl", "In the bowl", "bowl_cat", ["video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
 		["green", "Landscaping", "green_cat", ["tree_oak", "tree_birch", "tree_pine", "tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bench_stone", "bin", "lamp", "lamp_heritage", "lamp_banner", "flagpole", "flagpole_stripes", "fence", "fence_palisade", "wall_brick", "lawn_stripes", "bike_rack", "bollards", "planter", "signpost"]],
-		["around", "Around", "around_cat", ["clubhouse", "tea_bar", "turnstile_hut", "statue", "memorial", "club_gates", "ground_sign", "atrium", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "ticket_office", "museum", "hotel"]],
+		["around", "Around", "around_cat", ["clubhouse", "tea_bar", "statue", "memorial", "club_gates", "ground_sign", "atrium", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "ticket_office", "museum", "hotel"]],
 		["land", "Land", "land_cat", ["land_N", "land_S", "land_E", "land_W"]],
 		["looks", "Looks", "looks_cat", []],
 	],
@@ -569,6 +569,9 @@ func _open_category(cid: String) -> void:
 	for c in DOCK[m.layer]:
 		if c[0] == cid:
 			cat = c
+	if cat.is_empty():
+		tray.visible = false
+		return
 	tray_title.text = String(cat[1]).to_upper()
 	var n: int = maxi(1, (cat[3] as Array).size())
 	tray_flow.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
@@ -701,8 +704,6 @@ func _looks_tray() -> void:
 			m.game.set_sky(v)
 			m._set_night(false), m.game.layout.sky, { "sunny": "Sunny", "cloudy": "Cloudy", "overcast": "Overcast", "golden": "Golden hour", "dusk": "Dusk (lights on)" }],
 		["SURROUNDINGS", Layout.SURROUNDINGS, func(v: String): m.game.set_surroundings(v), m.game.layout.surroundings, SURROUND_NAMES],
-		["FLOODLIGHTS", Layout.FLOODLIGHT_STYLES, func(v: String): m.game.set_floodlights(v), m.game.layout.floodlights,
-			{ "none": "None (or place masts)", "slim": "4 slim masts", "slim6": "6 slim masts", "pylons": "Pylons", "candles": "Candles", "roof": "On the roof", "masts": "Side masts" }],
 		["BOWL SHAPE", ["square", "oval"], func(v: String):
 				var ov: Dictionary = m.game.layout.oval
 				m._report_err(m.game.set_oval(v == "oval", int(ov["ends"]), int(ov["sides"]), float(ov["n"]))), "oval" if bool(m.game.layout.oval["on"]) else "square",
@@ -747,7 +748,6 @@ func _looks_tray() -> void:
 	# two tabs so the tray never outgrows the screen
 	var pitch_groups := ["PITCH", "GRASS", "PITCH HEATING", "PITCH CARE", "CENTRE CIRCLE", "GOALS", "NETS", "CORNER FLAGS", "AD BOARDS", "DUGOUTS", "DUGOUT SIDE", "SCOREBOARD", "BARRIER", "SURROUND"]
 	var bar := HBoxContainer.new()
-	bar.custom_minimum_size = Vector2(680, 0)
 	for tdef in [["world", "Sky & surroundings"], ["pitch", "Pitch & pitchside"]]:
 		var tid: String = tdef[0]
 		var tb := Button.new()
@@ -765,9 +765,7 @@ func _looks_tray() -> void:
 		var col := VBoxContainer.new()
 		col.add_child(_label(gr[0], 11, C_MUTED))
 		var flow := HFlowContainer.new()
-		flow.custom_minimum_size = Vector2(minf(gr[1].size(), 9) * 66, 0)
-		if gr[0] == "SURROUNDINGS":
-			col.custom_minimum_size = Vector2(680, 0)
+		flow.custom_minimum_size = Vector2(minf(gr[1].size(), 5) * 66, 0)
 		for v in gr[1]:
 			var val: String = v
 			var b := Button.new()
@@ -903,36 +901,6 @@ func _looks_tray() -> void:
 				var key: String = k[0]
 				var cur: Color = Color.html(cf[key]) if String(cf[key]) != "" else k[2]
 				flow.add_child(_picker(k[1], cur, func(c: Color): m.game.set_corner_flags({ key: c.to_html(false) })))
-		if gr[0] == "FLOODLIGHTS" and lay.floodlights != "roof":
-			var fo := lay.flood
-			var fl := VBoxContainer.new()
-			if lay.floodlights in ["slim", "slim6", "masts"]:
-				var dflt := 2 if lay.floodlights == "slim" else 3
-				fl.add_child(_slider("A side", 1, 6, 1, int(fo["per_side"]) if int(fo["per_side"]) > 0 else dflt, func(v: float):
-					m.game.set_floodlight_opts({ "per_side": int(v) })
-					m._refresh()))
-			fl.add_child(_slider("Height", 0.6, 1.6, 0.05, float(fo["height"]), func(v: float):
-				m.game.set_floodlight_opts({ "height": v })
-				m._refresh()))
-			var lamps := HBoxContainer.new()
-			lamps.add_child(_label("Lamps", 11, C_MUTED))
-			for lv in Layout.LAMP_HEADS:
-				var lk: String = lv
-				var lb := Button.new()
-				lb.text = { "round": "Round", "flood": "Floods", "led": "LED" }[lk]
-				lb.toggle_mode = true
-				lb.button_pressed = String(fo.get("lamp", "round")) == lk
-				lb.pressed.connect(func():
-					m.game.set_floodlight_opts({ "lamp": lk })
-					m._refresh()
-					_open_category.call_deferred("looks"))
-				lamps.add_child(lb)
-			fl.add_child(lamps)
-			flow.add_child(fl)
-			var fc: Color = Color.html(fo["color"]) if String(fo["color"]) != "" else Color(0.55, 0.57, 0.58)
-			flow.add_child(_picker("Mast colour", fc, func(c: Color):
-				m.game.set_floodlight_opts({ "color": c.to_html(false) })
-				m._refresh()))
 		col.add_child(flow)
 		tray_flow.add_child(col)
 
@@ -2145,6 +2113,34 @@ func _extras_section(i: int, s: Stand) -> void:
 	card_body.add_child(ex)
 
 
+## Height, lamp heads and paint for every floodlight mast on the ground.
+func _flood_opts(reopen: Callable) -> Control:
+	var fo: Dictionary = m.game.layout.flood
+	var fl := VBoxContainer.new()
+	fl.add_child(_slider("Height", 0.6, 1.6, 0.05, float(fo["height"]), func(v: float):
+		m.game.set_floodlight_opts({ "height": v })
+		m._refresh()))
+	var lamps := HBoxContainer.new()
+	lamps.add_child(_label("Lamps", 11, C_MUTED))
+	for lv in Layout.LAMP_HEADS:
+		var lk: String = lv
+		var lb := Button.new()
+		lb.text = { "round": "Round", "flood": "Floods", "led": "LED" }[lk]
+		lb.toggle_mode = true
+		lb.button_pressed = String(fo.get("lamp", "round")) == lk
+		lb.pressed.connect(func():
+			m.game.set_floodlight_opts({ "lamp": lk })
+			m._refresh()
+			reopen.call())
+		lamps.add_child(lb)
+	fl.add_child(lamps)
+	var fc: Color = Color.html(fo["color"]) if String(fo["color"]) != "" else Color(0.55, 0.57, 0.58)
+	fl.add_child(_picker("Mast colour", fc, func(c: Color):
+		m.game.set_floodlight_opts({ "color": c.to_html(false) })
+		m._refresh()))
+	return fl
+
+
 func _facility_card(i: int) -> void:
 	var f: Facility = m.game.layout.facilities[i]
 	var ft: FacilityType = m.config.facility_type(f.type_id)
@@ -2187,6 +2183,9 @@ func _facility_card(i: int) -> void:
 					m._report_err(m.game.set_facility_option(i, kk, vv))
 					m._refresh(), vv.capitalize().left(9)))
 			card_body.add_child(orow)
+	if ft.kind == "lighting":
+		card_body.add_child(_label("ALL MASTS", 11, C_MUTED))
+		card_body.add_child(_flood_opts(func(): refresh_card.call_deferred()))
 	var bot := HBoxContainer.new()
 	bot.alignment = BoxContainer.ALIGNMENT_END
 	if ft.layer != "bowl":
@@ -2481,6 +2480,20 @@ func _build_side() -> void:
 	side_crumb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_crumb.clip_text = true
 	head.add_child(side_crumb)
+	var fold := Button.new()
+	fold.text = "◀"
+	fold.tooltip_text = "Tuck the build menu away (Tab)"
+	fold.custom_minimum_size = Vector2(34, 32)
+	fold.pressed.connect(func(): set_side_collapsed(true))
+	head.add_child(fold)
+	# the tab that brings it back
+	side_tab = Button.new()
+	side_tab.text = "▶  Build"
+	side_tab.tooltip_text = "Open the build menu (Tab)"
+	side_tab.custom_minimum_size = Vector2(0, 40)
+	side_tab.visible = false
+	side_tab.pressed.connect(func(): set_side_collapsed(false))
+	add_child(side_tab)
 	v.add_child(head)
 	# where you're building: the three layers, and the concourse levels
 	side_layers = HBoxContainer.new()
@@ -2527,10 +2540,13 @@ func _sync_side() -> void:
 	if side == null:
 		return
 	var vp := get_viewport_rect().size
-	side.visible = mode == "build" and (new_game_screen == null or not is_instance_valid(new_game_screen))
+	var can := mode == "build" and (new_game_screen == null or not is_instance_valid(new_game_screen))
+	side.visible = can and not side_collapsed and not side_auto_hidden
+	side_tab.visible = can and side_collapsed
+	side_tab.position = Vector2(12, 70)
 	side.position = Vector2(12, 70)
-	side.size = Vector2(SIDE_W, vp.y - 70.0 - 70.0)
-	side.custom_minimum_size = side.size
+	side.custom_minimum_size = Vector2(SIDE_W, vp.y - 70.0 - 70.0)
+	side.size = side.custom_minimum_size
 	var page := "root"
 	if card.visible:
 		page = "card"
@@ -2548,6 +2564,39 @@ func _sync_side() -> void:
 		crumb += "  ›  " + _selection_name()
 	side_crumb.text = crumb
 	card_scroll.custom_minimum_size = Vector2(SIDE_W - 30.0, 0)
+
+
+var side_tab: Button
+var side_collapsed := false
+var side_auto_hidden := false   # slid away while placing something; back on release
+
+
+func set_side_collapsed(on: bool) -> void:
+	side_collapsed = on
+	_sync_side()
+
+
+## While you drag something out in the world, the build menu slides away; it
+## comes back when you let go. Tab tucks it away or brings it back.
+func _input(e: InputEvent) -> void:
+	if side == null or mode != "build":
+		return
+	if e is InputEventKey and e.pressed and not e.echo and (e as InputEventKey).keycode == KEY_TAB:
+		var fo := get_viewport().gui_get_focus_owner()
+		if not (fo is LineEdit or fo is TextEdit):
+			set_side_collapsed(not side_collapsed)
+			get_viewport().set_input_as_handled()
+		return
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := e as InputEventMouseButton
+		if mb.pressed:
+			var placing: bool = m.tool != "select" and m.tool != ""
+			if placing and side.visible and get_viewport().gui_get_hovered_control() == null:
+				side_auto_hidden = true
+				_sync_side()
+		elif side_auto_hidden:
+			side_auto_hidden = false
+			_sync_side()
 
 
 func _selection_name() -> String:
@@ -3493,7 +3542,7 @@ const GUIDE := [
 	["Fans need to get here: put a car park by the street (Transport)", "transport"],
 	["Pave a path from the car park to your stand (Roads & paths)", "site"],
 	["Concourse view (tabs at the top of the panel): food, bars and toilets go inside the stands", ""],
-	["Looks: roofs, pitch, nets, floodlights and sky. Make the ground yours", "looks"],
+	["Looks: roofs, pitch, nets and sky. Make the ground yours", "looks"],
 	["Out of room? Buy the next strip of land (Land)", "land"],
 	["Finances (coin, top bar): prices and staff, and what each change does to the gate", ""],
 	["Drag a kiosk, tree or bus stop to lay a row. Ctrl+Z undoes, H hides the interface for photos", ""],
