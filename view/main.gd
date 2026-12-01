@@ -185,8 +185,8 @@ func _build_world() -> void:
 	env.ssao_detail = 0.8
 	env.ssao_light_affect = 0.15
 	env.ssil_enabled = true
-	env.ssil_radius = 4.0
-	env.ssil_intensity = 0.8
+	env.ssil_radius = 2.0       # a wide radius smears and swims across big walls as the view moves
+	env.ssil_intensity = 0.6
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.02
@@ -209,8 +209,10 @@ func _build_world() -> void:
 	sun.directional_shadow_split_2 = 0.16
 	sun.directional_shadow_split_3 = 0.4
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	# enough bias that the coarser cascades don't speckle walls (shadow acne
+	# crawls across them while the camera moves)
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 2.0
 	sun.shadow_blur = 1.6
 	sun.light_angular_distance = 0.8   # soft penumbra
 	add_child(sun)

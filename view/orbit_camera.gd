@@ -32,6 +32,7 @@ var _rot_moved := 0.0
 
 func _ready() -> void:
 	fov = 50.0
+	near = 0.2     # a longer near plane keeps depth precise far off (no flickering faces)
 	far = 1000.0
 	snap()
 
