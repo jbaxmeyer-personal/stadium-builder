@@ -9675,13 +9675,15 @@ func _seat_pattern(layout: Layout, s: Stand, slots: Array) -> Array[Color]:
 		max_u = maxf(max_u, u)
 	# pattern columns: fixed-width cells along the stand (seat lines are staggered,
 	# so cells are measured in metres rather than counted seats)
-	var cell_w := 0.3
+	# one cell per seat along a row (the seats' own spacing), so letters land
+	# on whole seats instead of breaking up into scattered dots
+	var cell_w := 0.9 / float(SEATS_ACROSS)
 	var ncols := int((max_u - min_u) / cell_w) + 1
 	var nrows := max_row + 1
 	var bitmap := {}
 	if pat == "text" or pat == "crest":
 		# words and crests go on the lower tier only, so a tier's fascia never cuts them
-		bitmap = _seat_bitmap(pat, cfg["text"], ncols, s.depth * per_row)
+		bitmap = _seat_bitmap(pat, cfg["text"], ncols, s.depth * per_row, cell_w)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(s.side) + s.offset
 	for i in slots.size():
@@ -9704,7 +9706,7 @@ func _seat_pattern(layout: Layout, s: Stand, slots: Array) -> Array[Color]:
 
 ## Seat cells (column, row from the back) that take the second colour:
 ## the word centred on the stand, or a shield shape for the crest.
-func _seat_bitmap(pat: String, text: String, ncols: int, nrows: int) -> Dictionary:
+func _seat_bitmap(pat: String, text: String, ncols: int, nrows: int, cell_w := 0.3) -> Dictionary:
 	var cells := {}
 	if pat == "crest":
 		var h := mini(nrows - 2, 16)
@@ -9731,6 +9733,11 @@ func _seat_bitmap(pat: String, text: String, ncols: int, nrows: int) -> Dictiona
 	var width := 0
 	for ch in text:
 		width += (GLYPHS.get(ch, GLYPHS[" "]) as Array)[0].length() + 1
+	# glyph pixels as wide as they are tall: each covers `stretch` seat lines
+	# (a third of a tile each) high and `hx` seats wide
+	var stretch0 := clampi(nrows / 9, 1, 3)
+	var hx := maxi(1, roundi(stretch0 / 3.0 / cell_w))
+	width *= hx
 	if width > ncols:
 		var initials := ""
 		for word in text.split(" ", false):
@@ -9738,7 +9745,7 @@ func _seat_bitmap(pat: String, text: String, ncols: int, nrows: int) -> Dictiona
 		text = initials
 		width = 0
 		for ch in text:
-			width += (GLYPHS.get(ch, GLYPHS[" "]) as Array)[0].length() + 1
+			width += ((GLYPHS.get(ch, GLYPHS[" "]) as Array)[0].length() + 1) * hx
 	# 7 rows tall (each glyph row stretched over several seat lines on deep
 	# stands), or squashed to 5 on shallow ones
 	var gys: Array = [0, 1, 2, 3, 4, 5, 6] if nrows >= 7 else [0, 2, 3, 4, 6]
@@ -9759,6 +9766,7 @@ func _seat_bitmap(pat: String, text: String, ncols: int, nrows: int) -> Dictiona
 			var line: String = g[gy]
 			for gx in line.length():
 				if line[gx] == "1":
-					cells[Vector2i(x + gx, y0 + row)] = true
-		x += (g[0] as String).length() + 1
+					for k in hx:
+						cells[Vector2i(x + gx * hx + k, y0 + row)] = true
+		x += ((g[0] as String).length() + 1) * hx
 	return cells
