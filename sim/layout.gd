@@ -387,9 +387,9 @@ func facility_error(f: Facility, config: SimConfig, ctx: Dictionary) -> String:
 					return "%s: that stand has no level %d concourse (add a tier)" % [f.label(), f.level]
 			"outside":
 				if t.kind == "gate":
-					# a gate goes against a stand's outside wall (on open ground or its concourse)
+					# a gate goes on paving (a concourse or a path) or against a stand's outside wall
 					if pitch.has_point(tile) or stand_tiles.has(tile):
-						return "%s: needs to go against a stand's outside wall" % f.label()
+						return "%s: goes on a concourse or path, or against a stand's outside wall" % f.label()
 					continue
 				if pitch.has_point(tile) or stand_tiles.has(tile) or ctx["concourse"].has(tile):
 					return "%s: needs open ground outside the stands" % f.label()
@@ -397,7 +397,13 @@ func facility_error(f: Facility, config: SimConfig, ctx: Dictionary) -> String:
 				if pitch.grow(1).has_point(tile):
 					return "%s: can't dig under the pitch" % f.label()
 	if t.kind == "gate" and gate_stand(f, config, stand_tiles) < 0:
-		return "%s: needs to go against a stand's outside wall" % f.label()
+		var paved := ctx.get("paved", {}) as Dictionary
+		if paved.is_empty():
+			paved = paved_tiles(config)
+			ctx["paved"] = paved
+		for tile in f.tiles(t):
+			if not paved.has(tile):
+				return "%s: goes on a concourse or path, or against a stand's outside wall" % f.label()
 	for tile in f.tiles(t):
 		taken[tile] = true
 	return ""
@@ -405,6 +411,10 @@ func facility_error(f: Facility, config: SimConfig, ctx: Dictionary) -> String:
 
 ## The stand a turnstile gate lets fans into: the one it stands against
 ## (side by side, not just at a corner). -1 for none.
+var _gate_cache: Array[Dictionary] = []
+var _gate_cache_sig := 0
+
+
 func gate_stand(f: Facility, config: SimConfig, stand_tiles := {}) -> int:
 	if stand_tiles.is_empty():
 		stand_tiles = stand_tile_map()
@@ -416,18 +426,95 @@ func gate_stand(f: Facility, config: SimConfig, stand_tiles := {}) -> int:
 	return -1
 
 
-## Gates per stand: the placed ones (new games), else each stand's automatic count.
+## Gates per stand. Placed gates (new games) serve the whole ground: the count
+## is how many gates can reach the stand on foot. Old saves: each stand's
+## automatic count.
 func gate_counts(config: SimConfig) -> Array[int]:
 	var out: Array[int] = []
-	for s in stands:
-		out.append(0 if placed_gates else s.gate_count(config.integer("ingress/gates_per_tiles"), config.integer("ingress/auto_places_per_gate"), s.capacity(config.stand_type(s.type_id))))
 	if placed_gates:
-		var st := stand_tile_map()
-		for f in facilities:
-			if config.facility_type(f.type_id).kind == "gate":
-				var i := gate_stand(f, config, st)
-				if i >= 0:
-					out[i] += 1
+		for a in gate_access(config):
+			out.append((a["gates"] as Dictionary).size())
+		return out
+	for s in stands:
+		out.append(s.gate_count(config.integer("ingress/gates_per_tiles"), config.integer("ingress/auto_places_per_gate"), s.capacity(config.stand_type(s.type_id))))
+	return out
+
+
+## Paving fans can walk on from a gate to their stand: every concourse and
+## painted path (plus the gates themselves).
+func paved_tiles(config: SimConfig) -> Dictionary:
+	var m := concourse_tile_map(config).duplicate()
+	for t in site:
+		if site_group(t, config) == "path":
+			m[t] = true
+	return m
+
+
+## For each stand: the gates that can reach it on foot and how far (in tiles)
+## -> [{ gates: {facility index: tiles}, nearest: index or -1, dist: tiles }].
+## Fans walk on paving only; a gate against a stand's wall reaches it directly.
+func gate_access(config: SimConfig) -> Array[Dictionary]:
+	var sig := hash([to_dict(), "gates"])
+	if sig == _gate_cache_sig:
+		return _gate_cache
+	var out: Array[Dictionary] = []
+	for s in stands:
+		out.append({ "gates": {}, "nearest": -1, "dist": INF })
+	var st := stand_tile_map()
+	var walk := paved_tiles(config)
+	var gate_tiles := {}
+	for fi in facilities.size():
+		var f := facilities[fi]
+		var ft := config.facility_type(f.type_id)
+		if ft.kind == "gate":
+			for t in f.tiles(ft):
+				gate_tiles[t] = fi
+				walk[t] = true
+	# where each stand can be entered: its concourse, or paving against its wall
+	var entry := {}   # tile -> Array of stand indices
+	var conc := concourse_tile_map(config)
+	for t in walk:
+		var tt: Vector2i = t
+		var near: Array = []
+		if conc.has(tt):
+			near.append(int(conc[tt]))
+		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var n: Vector2i = tt + d
+			if st.has(n) and not pitch.has_point(n) and not int(st[n]) in near:
+				near.append(int(st[n]))
+		if not near.is_empty():
+			entry[tt] = near
+	for fi in facilities.size():
+		var f := facilities[fi]
+		var ft := config.facility_type(f.type_id)
+		if ft.kind != "gate":
+			continue
+		var dist := {}
+		var queue: Array[Vector2i] = []
+		for t in f.tiles(ft):
+			dist[t] = 0
+			queue.append(t)
+		var head := 0
+		while head < queue.size():
+			var p := queue[head]
+			head += 1
+			for si in entry.get(p, []):
+				var a: Dictionary = out[int(si)]
+				var g: Dictionary = a["gates"]
+				if not g.has(fi) or int(dist[p]) < int(g[fi]):
+					g[fi] = int(dist[p])
+			for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var n: Vector2i = p + d
+				if walk.has(n) and not dist.has(n):
+					dist[n] = int(dist[p]) + 1
+					queue.append(n)
+	for a in out:
+		for fi in a["gates"]:
+			if float(a["gates"][fi]) < float(a["dist"]):
+				a["dist"] = float(a["gates"][fi])
+				a["nearest"] = int(fi)
+	_gate_cache = out
+	_gate_cache_sig = sig
 	return out
 
 

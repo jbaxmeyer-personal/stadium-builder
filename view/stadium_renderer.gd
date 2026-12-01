@@ -4959,11 +4959,14 @@ func _problem_markers(layout: Layout, config: SimConfig, report: MatchdayReport)
 			var sz := f.size(ft)
 			notes.append([Vector3(f.pos.x + sz.x / 2.0, 2.6, f.pos.y + sz.y / 2.0), "NO ROAD"])
 	if layout.placed_gates:
-		var gc := layout.gate_counts(config)
+		var acc := layout.gate_access(config)
+		var speed := config.num("halftime/walk_tiles_per_minute")
 		for i in layout.stands.size():
-			if gc[i] <= 0:
-				var bb := stand_aabb(layout.stands[i], layout.pitch)
-				notes.append([bb.get_center() + Vector3(0, bb.size.y / 2.0 + 2.0, 0), "NO GATES"])
+			var bb := stand_aabb(layout.stands[i], layout.pitch)
+			if int(acc[i]["nearest"]) < 0:
+				notes.append([bb.get_center() + Vector3(0, bb.size.y / 2.0 + 2.0, 0), "NO WAY IN"])
+			elif float(acc[i]["dist"]) / speed >= config.num("ingress/long_walk_min"):
+				notes.append([bb.get_center() + Vector3(0, bb.size.y / 2.0 + 2.0, 0), "LONG WALK FROM THE GATES"])
 	if report != null and report.home and show_problems:
 		# one marker per stand's concourse: what ran out and how many gave up
 		var by_label := {}
@@ -5365,7 +5368,11 @@ func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
 			if d == Vector2.ZERO and st.has(tile + dd) and not layout.pitch.has_point(tile + dd):
 				d = Vector2(dd)
 	if d == Vector2.ZERO:
-		d = Vector2.UP
+		# free-standing on the paving: the way in faces the pitch
+		var to_p: Vector2 = Vector2(layout.pitch.get_center()) - c
+		d = Vector2(signf(to_p.x), 0.0) if absf(to_p.x) > absf(to_p.y) else Vector2(0.0, signf(to_p.y))
+		if d == Vector2.ZERO:
+			d = Vector2.UP
 	# the frame sits on the wall line, +z pointing into the stand
 	var half := (fs.x if d.x != 0.0 else fs.y) / 2.0
 	var fr := Node3D.new()

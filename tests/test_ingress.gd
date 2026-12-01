@@ -119,7 +119,7 @@ func test_placed_gates_let_the_fans_in() -> void:
 	assert_gt(int(some.stands[0]["attendance"]), 0, "fans come in through it")
 	# not in the middle of nowhere
 	var far := Vector2i(s.layout.plot.position.x + 1, s.layout.plot.position.y + 1)
-	assert_ne(s.build_facility(Facility.make("gate", far)), "", "a gate must stand against a stand")
+	assert_ne(s.build_facility(Facility.make("gate", far)), "", "not on bare grass away from the stands")
 	var back := Layout.from_dict(s.layout.to_dict(), config)
 	assert_true(back.placed_gates, "kept in a save")
 
@@ -128,3 +128,72 @@ func test_old_grounds_keep_automatic_gates() -> void:
 	var l := Layout.load_json("res://data/layouts/seated_bowl.json", config)
 	assert_false(l.placed_gates)
 	assert_gt(l.gate_counts(config)[0], 0)
+
+
+func _gateless(seed := 21) -> Season:
+	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), seed)
+	s.club.cash = 1e9
+	s.layout.placed_gates = true
+	s.layout.facilities = s.layout.facilities.filter(func(f: Facility) -> bool: return config.facility_type(f.type_id).kind != "gate")
+	return s
+
+
+## A gate against stand i's outside wall; returns its tile or (-1,-1).
+func _gate_on(s: Season, i: int) -> Vector2i:
+	var tiles := s.layout.stand_tile_map()
+	for t in s.layout.stands[i].tiles(s.layout.pitch):
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var at: Vector2i = t + d
+			if tiles.has(at) or s.layout.pitch.has_point(at):
+				continue
+			if s.build_facility(Facility.make("gate", at)) == "":
+				return at
+	return Vector2i(-1, -1)
+
+
+func test_one_gate_serves_every_stand_its_paving_reaches() -> void:
+	var s := _gateless()
+	assert_ne(_gate_on(s, 0), Vector2i(-1, -1))
+	var acc := s.layout.gate_access(config)
+	var reached := 0
+	for i in s.layout.stands.size():
+		if int(acc[i]["nearest"]) >= 0:
+			reached += 1
+	assert_gt(reached, 1, "fans walk round the concourses to the other stands")
+	var r := MatchdaySim.run(config, s.layout, s.club, Fixture.make("X"), 3)
+	for i in s.layout.stands.size():
+		if int(acc[i]["nearest"]) >= 0:
+			assert_gt(int(r.stands[i]["attendance"]), 0, "stand %d fills through the shared gate" % i)
+
+
+func test_a_gate_on_the_concourse_paving_counts() -> void:
+	var s := _gateless()
+	var conc := s.layout.concourse_tile_map(config)
+	var st := s.layout.stand_tile_map()
+	var ok := false
+	for t in conc:
+		var tt: Vector2i = t
+		if st.has(tt) or s.layout.gate_stand(Facility.make("gate", tt), config, st) >= 0:
+			continue   # not against a wall: out on the paving
+		if s.build_facility(Facility.make("gate", tt)) == "":
+			ok = true
+			break
+	assert_true(ok, "a turnstile block can stand on the paving")
+	assert_gt(s.layout.gate_counts(config).max(), 0)
+
+
+func test_one_shared_gate_makes_more_fans_late_than_one_each() -> void:
+	var one := _gateless()
+	_gate_on(one, 0)
+	var each := _gateless()
+	for i in each.layout.stands.size():
+		_gate_on(each, i)
+	var full := func(l: Layout) -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for st in l.stands:
+			var c: int = st.capacity(config.stand_type(st.type_id))
+			out.append({ "attendance": c, "capacity": c })
+		return out
+	var a: Dictionary = MatchdaySim.simulate_ingress(config, one.layout, full.call(one.layout))
+	var b: Dictionary = MatchdaySim.simulate_ingress(config, each.layout, full.call(each.layout))
+	assert_gt(int(a["late"]), int(b["late"]))

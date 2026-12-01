@@ -130,8 +130,11 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   mast: pylon, slim pole, candle or mast; two or more light the ground; select one to set
   every mast's height, lamps and colour) or tick Floodlights on the roof in a stand's card.
   Without lights, evening fixtures move to a weekday afternoon and fewer fans can come.
-- **Gates:** Stands > Turnstile gate, against a stand's outside wall (gatehouse, modern,
-  doors or an old brick hut).
+- **Gates:** Stands > Turnstile gate (gatehouse, modern, doors or an old brick hut),
+  against a stand's outside wall or out on concourse paving or a path. Gates serve the
+  whole ground: fans queue at the nearest gate they can walk to along paving (concourses
+  and paths, not grass) and walk on to their seats. A stand no gate reaches stays empty
+  (NO WAY IN); shared gates queue longer and long walks make fans late (LONG WALK).
 - **Turning buildings:** R or Shift+wheel turns the building in hand before you put it
   down; Turn on a placed one (concourse items too).
 - **Right-click or Esc** puts the tool down (again: clears the selection; once more with

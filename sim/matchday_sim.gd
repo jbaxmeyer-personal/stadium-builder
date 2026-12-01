@@ -312,25 +312,45 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 	var total := 0
 	var wait_sum := 0.0
 	var gates := layout.gate_counts(config)
+	# placed gates serve the whole ground: each stand's fans queue at their
+	# nearest gate (sharing it with other stands), then walk on to their seats
+	var access: Array[Dictionary] = []
+	if layout.placed_gates:
+		access = layout.gate_access(config)
+	var gate_load := {}
+	if layout.placed_gates:
+		for i in layout.stands.size():
+			var g := int(access[i]["nearest"])
+			if g >= 0:
+				gate_load[g] = float(gate_load.get(g, 0.0)) + float(stands[i]["attendance"]) * late_share
+	var speed := config.num("halftime/walk_tiles_per_minute")
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var att: int = stands[i]["attendance"]
 		var gate_rate := gates[i] * per_gate
+		var walk_min := 0.0
+		if layout.placed_gates:
+			var g := int(access[i]["nearest"])
+			# this stand's share of its gate's throughput
+			var rush_i := float(att) * late_share
+			gate_rate = per_gate * rush_i / maxf(1.0, float(gate_load.get(g, 1.0))) if g >= 0 else 0.0
+			walk_min = float(access[i]["dist"]) / speed if g >= 0 else 0.0
 		var upper := att * (s.tiers - 1) / maxi(1, s.tiers)
 		var climb_rate := s.length * config.num("ingress/builtin_stairs_per_tile") + float(climb.get(i, 0.0))
 		# the rush: late_share of the crowd in the last `window` minutes
 		var rush := att * late_share
-		var late_gate := maxf(0.0, rush - gate_rate * window)
+		# fans who still have a long walk after the turnstiles get less of the window
+		var late_gate := maxf(0.0, rush - gate_rate * maxf(0.0, window - walk_min))
 		var rush_up := upper * late_share
 		var late_up := maxf(0.0, rush_up - climb_rate * window) if s.tiers > 1 else 0.0
 		var late := int(minf(float(att), late_gate + late_up))
 		# average queue: half the time it takes to clear the rush at the slowest point
 		var wait := 0.0
 		if att > 0:
-			wait = 0.5 * rush / maxf(gate_rate, 1.0)
+			wait = 0.5 * rush / maxf(gate_rate, 1.0) + walk_min
 			if s.tiers > 1:
 				wait = maxf(wait, 0.5 * rush_up / maxf(climb_rate, 1.0))
-		out.append({ "late": late, "wait": snappedf(wait, 0.01), "gate_rate": gate_rate, "climb_rate": climb_rate })
+		out.append({ "late": late, "wait": snappedf(wait, 0.01), "gate_rate": gate_rate, "climb_rate": climb_rate, "walk": snappedf(walk_min, 0.01) })
 		total_late += late
 		total += att
 		wait_sum += wait * att

@@ -1517,7 +1517,8 @@ func _stand_card(i: int) -> void:
 			m._refresh()))
 	var n_gates: int = g.layout.gate_counts(m.config)[i]
 	if g.layout.placed_gates:
-		var gl := _label(("Gates: %d" % n_gates) if n_gates > 0 else "NO GATES: nobody can get in. Place Turnstile gates (Stands) against this stand's outside wall.", 12, C_TEXT if n_gates > 0 else C_BAD)
+		var acc: Dictionary = g.layout.gate_access(m.config)[i]
+		var gl := _label(("%d gate%s can reach it; the nearest is %d tiles' walk" % [n_gates, "" if n_gates == 1 else "s", int(acc["dist"])]) if n_gates > 0 else "NO WAY IN: no gate reaches it. Place a Turnstile gate (Stands) against its outside wall, or on paving (a concourse or path) that leads here.", 12, C_TEXT if n_gates > 0 else C_BAD)
 		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		gl.custom_minimum_size = Vector2(260, 0)
 		card_body.add_child(gl)
@@ -1527,6 +1528,13 @@ func _stand_card(i: int) -> void:
 			m._refresh()))
 	var cap_now: int = s.capacity(m.config.stand_type(s.type_id))
 	var est: Dictionary = MatchdaySim.simulate_ingress(m.config, _one_stand_layout(s), [{ "attendance": cap_now, "capacity": cap_now }] as Array[Dictionary], g.club.staff_level("stewards"))
+	if g.layout.placed_gates:
+		# gates are shared: every stand full, this stand's share of the queues and its walk
+		var full: Array[Dictionary] = []
+		for st2 in g.layout.stands:
+			var c2: int = st2.capacity(m.config.stand_type(st2.type_id))
+			full.append({ "attendance": c2, "capacity": c2 })
+		est = (MatchdaySim.simulate_ingress(m.config, g.layout, full, g.club.staff_level("stewards"))["stands"] as Array)[i]
 	var it := "Full house: about %d min queueing" % roundi(float(est["wait"]))
 	if int(est["late"]) > 0:
 		it += ", %s late for kick-off (more gates%s)" % [_n(int(est["late"])), ", stairs or escalators" if s.tiers > 1 else ""]

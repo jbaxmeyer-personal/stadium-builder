@@ -124,13 +124,19 @@ static func ground_tips(g: Season, config: SimConfig, cash: float) -> Array[Dict
 		var gc := lay.gate_counts(config)
 		for i in lay.stands.size():
 			if gc[i] <= 0:
-				out.append({ "text": "The %s has no gates, so nobody can get in. Place a Turnstile gate against its outside wall." % _side(lay, i), "need": "gates", "stand": i, "weight": 800000 })
+				out.append({ "text": "No gate reaches the %s, so nobody can get in. Place a Turnstile gate against its wall, or pave a path to it from a gate." % _side(lay, i), "need": "gates", "stand": i, "weight": 800000 })
 	var have := {}
 	for f in lay.facilities:
 		have[config.facility_type(f.type_id).kind] = true
 	for kind in ["food", "restroom", "drink"]:
 		if not have.has(kind):
 			out.append({ "text": "No %s anywhere yet. Put %s on a concourse." % [String(KIND_NAMES[kind]).to_lower(), KIND_FIX[kind]], "need": kind, "stand": -1, "weight": 500000 })
+	if lay.placed_gates:
+		var acc := lay.gate_access(config)
+		var speed := config.num("halftime/walk_tiles_per_minute")
+		for i in lay.stands.size():
+			if int(acc[i]["nearest"]) >= 0 and float(acc[i]["dist"]) / speed >= config.num("ingress/long_walk_min"):
+				out.append({ "text": "Fans for the %s walk a long way from the nearest gate. A gate closer to it gets them in on time." % _side(lay, i), "need": "gates", "stand": i, "weight": 300000 })
 	var cap := lay.capacity_total(config)
 	var tc := lay.transport_capacity(config)
 	if tc < cap:

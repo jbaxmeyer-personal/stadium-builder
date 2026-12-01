@@ -40,7 +40,8 @@
     "auto_places_per_gate": 1400,
     "late_window_min": 30,
     "late_share": 0.6,
-    "late_mood_scale": 2.5
+    "late_mood_scale": 2.5,
+    "long_walk_min": 3.0
   },
   "view": {
     "good_rake": 24,
