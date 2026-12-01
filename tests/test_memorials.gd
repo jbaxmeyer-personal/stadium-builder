@@ -618,3 +618,14 @@ func test_growing_a_stand_moves_buildings_out_of_the_way() -> void:
 		s.resize_stand(0, 0, 10, s.layout.stands[0].depth + 1)
 	assert_eq(s.layout.facilities.size(), n, "moved, not deleted")
 	assert_true(s.layout.validate(config).is_empty())
+
+
+func test_sandbox_never_runs_out_and_unlocks_everything() -> void:
+	var s := Season.create(config, Layout.create(config, "in"), 1)
+	s.club.cash = 0.0
+	assert_false(s.is_unlocked("tier3"))
+	s.set_sandbox(true)
+	assert_true(s.is_unlocked("tier3"))
+	assert_gt(s.club.cash, 1e9)
+	var back := ClubState.from_dict(JSON.parse_string(JSON.stringify(s.club.to_dict())), config)
+	assert_true(back.sandbox)

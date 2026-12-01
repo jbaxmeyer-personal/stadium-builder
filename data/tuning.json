@@ -69,6 +69,7 @@
     "stand_price_range": 0.5,
     "policing_big_per_fan": 1.5,
     "kit_share": 0.6,
+    "sandbox_cash": 100000000000,
     "kit_fans_reference": 15000
   },
   "events": {

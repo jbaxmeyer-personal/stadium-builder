@@ -1316,6 +1316,7 @@ func _update_hover() -> void:
 # --- Refresh / text --------------------------------------------------------
 
 func _refresh() -> void:
+	game.sandbox_top_up()
 	_track_undo()
 	ui.refresh()
 	_sync_world()

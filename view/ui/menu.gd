@@ -273,6 +273,14 @@ func _settings_screen() -> void:
 	cs.button_pressed = not ui.m.crowd_audio.muted
 	cs.toggled.connect(func(on: bool): ui.m.crowd_audio.muted = not on)
 	grid.add_child(cs)
+	grid.add_child(ui._label("Sandbox (free building)", 14))
+	var sbx := CheckButton.new()
+	sbx.button_pressed = ui.m.game.club.sandbox
+	sbx.tooltip_text = "Money never runs out and everything is unlocked: for trying things out. Saved with this game."
+	sbx.toggled.connect(func(on: bool):
+		ui.m.game.set_sandbox(on)
+		ui.m._refresh())
+	grid.add_child(sbx)
 	grid.add_child(ui._label("Roofs", 14))
 	var rf := CheckButton.new()
 	rf.button_pressed = ui.m.renderer.show_roofs

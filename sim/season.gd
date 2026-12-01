@@ -290,7 +290,19 @@ func check_milestones() -> Array:
 
 ## Locked things open up as the fanbase grows (see data/milestones.json).
 func is_unlocked(id: String) -> bool:
-	return club.peak_fanbase >= config.unlock_fans(id)
+	return club.sandbox or club.peak_fanbase >= config.unlock_fans(id)
+
+
+## Sandbox: free building to try things out (money is topped up, everything
+## unlocked). A setting for testing; it can be switched off again.
+func set_sandbox(on: bool) -> void:
+	club.sandbox = on
+	sandbox_top_up()
+
+
+func sandbox_top_up() -> void:
+	if club.sandbox:
+		club.cash = maxf(club.cash, config.num("economy/sandbox_cash"))
 
 
 func _locked_error(id: String, what: String) -> String:
@@ -1451,6 +1463,7 @@ func buy_land(side: String) -> String:
 	var cost := land_cost(side)
 	if cost < 0.0:
 		return "no more land for sale on that side"
+	sandbox_top_up()
 	if cost > club.cash:
 		return "land costs %s, you have %s" % [money(cost), money(club.cash)]
 	club.cash -= cost
@@ -1578,6 +1591,7 @@ func restyle_facility(index: int, style: String) -> String:
 
 
 func _modify(apply: Callable, undo: Callable) -> String:
+	sandbox_top_up()
 	var before := layout.build_cost(config)
 	var old_site := layout.site.duplicate()
 	apply.call()

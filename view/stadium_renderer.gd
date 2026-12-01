@@ -782,7 +782,6 @@ func _update_movers(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_birds(delta)
 	_update_movers(delta)
 	if _led_boards.is_empty() and _tier_leds.is_empty():
 		return

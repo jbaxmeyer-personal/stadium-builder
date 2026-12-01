@@ -274,6 +274,13 @@ func _build_top_bar() -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			open_league("table"))
 	row.add_child(league)
+	# the board's targets for the season, always in view
+	var board := Button.new()
+	board.flat = true
+	board.add_theme_font_size_override("font_size", 12)
+	board.pressed.connect(func(): open_league("table"))
+	stat["board"] = board
+	row.add_child(board)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
@@ -2729,6 +2736,16 @@ func refresh() -> void:
 	var pos := g.position()
 	var nteams := g.league.teams.size()
 	stat["league"].text = "%s  ·  %s  ·  %d pts" % [div["name"], LeagueWindow._ord(pos), pts]
+	var objs: Array = g.board_objectives()
+	var met := 0
+	var lines := PackedStringArray()
+	for o in objs:
+		var ok: bool = g.objective_met(o)
+		if ok:
+			met += 1
+		lines.append("%s %s  (%s bonus)" % ["✓" if ok else "○", String(o["text"]), Season.money(float(o["reward"]))])
+	(stat["board"] as Button).text = "Board: %d/%d" % [met, objs.size()]
+	(stat["board"] as Button).tooltip_text = "This season the board wants:\n" + "\n".join(lines)
 	league_bar.max_value = nteams - 1
 	league_bar.value = nteams - pos
 	stat["league_box"].tooltip_text = "League position: %s of %d.%s%s Click for the table." % [LeagueWindow._ord(pos), nteams,
