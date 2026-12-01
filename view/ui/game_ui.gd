@@ -119,6 +119,7 @@ func _init(main: Node) -> void:
 func _ready() -> void:
 	theme = _make_theme()
 	_build_top_bar()
+	get_viewport().size_changed.connect(func(): _fit_top_bar.call_deferred())
 	_build_rail()
 	_build_dock()
 	_build_card()
@@ -228,8 +229,9 @@ func _build_top_bar() -> void:
 	top_bar.offset_right = -12
 	add_child(top_bar)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 10)
 	top_bar.add_child(row)
+	top_row = row
 	# the two modes
 	var mg := ButtonGroup.new()
 	for md in [["build", "BUILD", "Build and change the ground"], ["match", "MATCHDAY", "Play the season: the next match, results, the table"]]:
@@ -254,6 +256,9 @@ func _build_top_bar() -> void:
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -4)
 	club_label = _label("", 15)
+	club_label.clip_text = true
+	club_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	club_label.custom_minimum_size = Vector2(120, 0)
 	names.add_child(club_label)
 	stat["ground"] = _label("", 11, C_MUTED)
 	names.add_child(stat["ground"])
@@ -286,7 +291,7 @@ func _build_top_bar() -> void:
 	stat["league"] = _label("", 12)
 	lv.add_child(stat["league"])
 	league_bar = ProgressBar.new()
-	league_bar.custom_minimum_size = Vector2(120, 6)
+	league_bar.custom_minimum_size = Vector2(100, 6)
 	league_bar.show_percentage = false
 	lv.add_child(league_bar)
 	league.add_child(lv)
@@ -315,6 +320,24 @@ func _build_top_bar() -> void:
 	row.add_child(stat["league_btn"])
 	row.add_child(_icon_button("history", "History: seasons, money, charts", 34, func(): _toggle_window("history")))
 	row.add_child(_icon_button("gear", "Menu: save, load, settings (Esc)", 34, func(): open_menu(true)))
+
+
+var top_row: HBoxContainer
+
+
+## The top bar never runs off the screen: on a narrow window the less
+## important bits (the ground's name, the mood bar, the crest) step aside.
+func _fit_top_bar() -> void:
+	if top_row == null:
+		return
+	var spare: Array[Control] = [stat["ground"], mood_bar, crest, stat["season"]]
+	for c in spare:
+		c.visible = mode == "match" if c == stat["season"] else true
+	var avail := get_viewport_rect().size.x - 48.0
+	for c in spare:
+		if top_row.get_combined_minimum_size().x <= avail:
+			break
+		c.visible = false
 
 
 func _stat(row: HBoxContainer, icon: String, key: String, tip: String) -> void:
@@ -3566,7 +3589,7 @@ func refresh() -> void:
 	var pts := g.summary().points
 	var pos := g.position()
 	var nteams := g.league.teams.size()
-	stat["league"].text = "%s  ·  %s  ·  %d pts" % [div["name"], LeagueWindow._ord(pos), pts]
+	stat["league"].text = "%s · %s · %d pts" % [div["name"], LeagueWindow._ord(pos), pts]
 	var objs: Array = g.board_objectives()
 	var met := 0
 	var lines := PackedStringArray()
@@ -3575,14 +3598,15 @@ func refresh() -> void:
 		if ok:
 			met += 1
 		lines.append("%s %s  (%s bonus)" % ["✓" if ok else "○", String(o["text"]), Season.money(float(o["reward"]))])
-	(stat["board"] as Button).text = "Board: %d/%d" % [met, objs.size()]
-	(stat["board"] as Button).tooltip_text = "This season the board wants:\n" + "\n".join(lines)
+	(stat["board"] as Button).text = "★ %d/%d" % [met, objs.size()]
+	(stat["board"] as Button).tooltip_text = "Board targets met this season. The board wants:\n" + "\n".join(lines)
 	league_bar.max_value = nteams - 1
 	league_bar.value = nteams - pos
 	stat["league_box"].tooltip_text = "League position: %s of %d.%s%s Click for the table." % [LeagueWindow._ord(pos), nteams,
 		(" Top %d go up." % g.promoted_places()) if g.promoted_places() > 0 else "", (" Bottom %d go down." % g.relegated_places()) if g.relegated_places() > 0 else ""]
 	var fx := g.next_fixture()
-	stat["season"].text = "Season %d" % g.season_number
+	stat["season"].text = "S%d" % g.season_number
+	(stat["season"] as Control).tooltip_text = "Season %d" % g.season_number
 	for t in play_tags.get_children():
 		t.free()
 	if g.is_over():
@@ -3658,6 +3682,8 @@ func refresh() -> void:
 	var md := mode == "match"
 	for k in ["league_box", "board", "season"]:
 		(stat[k] as Control).visible = md
+	(stat["league_btn"] as Control).visible = not md   # in Matchday the league position itself opens the table
+	_fit_top_bar.call_deferred()
 	stat["cash"].text = Season.money(m.budget_left())
 	play_panel.visible = md
 	_guide_update()
