@@ -18,6 +18,7 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 	r.big_match = fixture.big
 	r.seed = seed
 	r.sponsor = club.sponsor
+	r.naming_fresh = bool(Sponsorship.naming_deal(club.deals).get("fresh", false))
 	for f in layout.facilities:
 		r.layout_facilities.append(f.type_id)
 
@@ -557,7 +558,7 @@ const REVENUE_BY_KIND := { "food": "food", "drink": "drinks", "merch": "merch" }
 
 static func compute_finances(config: SimConfig, layout: Layout, club: ClubState, r: MatchdayReport) -> void:
 	var rev := { "tickets": 0.0, "food": 0.0, "drinks": 0.0, "merch": 0.0, "premium": 0.0, "sponsors": 0.0,
-		"boxes": 0.0, "venue": 0.0, "naming": 0.0, "stand_naming": 0.0, "kit": 0.0, "tv": 0.0 }
+		"boxes": 0.0, "venue": 0.0, "naming": 0.0, "sponsorship": 0.0, "tv": 0.0 }
 	for s in r.stands:
 		var parts: Array = s.get("mix", [s])
 		for p in parts:
@@ -592,13 +593,12 @@ static func compute_finances(config: SimConfig, layout: Layout, club: ClubState,
 		rev["venue"] += ft.income_per_match
 		if ft.box_price > 0.0 and stand_tiles.has(f.pos):
 			rev["boxes"] += box_count(layout.stands[stand_tiles[f.pos]]) * ft.box_price * box_occupancy(config, club)
-	rev["naming"] = naming_fee(config, club.sponsor, r.capacity)
-	# stands sold to a sponsor on their own: a share of the fee for their places
-	for st in layout.stands:
-		if st.sponsor != "":
-			rev["stand_naming"] += config.num("economy/stand_naming_share") * naming_fee(config, st.sponsor, st.capacity(config.stand_type(st.type_id)))
+	# sponsor deals pay their season's fee over the league matches, home and away
+	if r.competition == "league":
+		var pm := Sponsorship.per_match(config, club.deals)
+		rev["naming"] = roundf(float(pm["naming"]))
+		rev["sponsorship"] = roundf(float(pm["deals"]))
 	rev["tv"] = float(config.division(club.division)["tv_per_match"])
-	rev["kit"] = kit_fee(config, club)
 	var total := 0.0
 	for k in rev:
 		total += rev[k]
@@ -619,9 +619,9 @@ static func compute_finances(config: SimConfig, layout: Layout, club: ClubState,
 	if not r.home:
 		# away: the home club keeps the gate; you still get TV money and pay the squad
 		for k in rev:
-			if k != "tv" and k != "kit":
+			if not k in ["tv", "naming", "sponsorship"]:
 				rev[k] = 0.0
-		total = float(rev["tv"]) + float(rev["kit"])
+		total = float(rev["tv"]) + float(rev["naming"]) + float(rev["sponsorship"])
 		rev["total"] = total
 		r.revenue = rev
 		r.lost_food_sales = 0.0
@@ -662,21 +662,6 @@ static func box_occupancy(config: SimConfig, club: ClubState) -> float:
 	return clampf(club.fanbase / 30000.0, 0.2, 1.0)
 
 
-## The shirt sponsor pays every match, home or away, more as the club grows.
-static func kit_fee(config: SimConfig, club: ClubState) -> float:
-	if club.kit_sponsor == "" or not config.sponsors.has(club.kit_sponsor):
-		return 0.0
-	var sp: Dictionary = config.sponsors[club.kit_sponsor]
-	return roundf(float(sp["fee_base"]) * config.num("economy/kit_share") * (1.0 + club.fanbase / config.num("economy/kit_fans_reference")))
-
-
-static func naming_fee(config: SimConfig, id: String, capacity: int) -> float:
-	if id == "" or not config.sponsors.has(id):
-		return 0.0
-	var sp: Dictionary = config.sponsors[id]
-	return float(sp["fee_base"]) + float(sp["fee_per_1000_places"]) * capacity / 1000.0
-
-
 static func compute_mood_change(config: SimConfig, r: MatchdayReport) -> Dictionary:
 	var from_result := config.num("mood/win") if r.result == "W" else (
 		config.num("mood/draw") if r.result == "D" else config.num("mood/loss"))
@@ -709,12 +694,9 @@ static func compute_mood_change(config: SimConfig, r: MatchdayReport) -> Diction
 		"total": from_result + from_atmos + from_service + from_recovery + from_care + from_steep + from_late + from_prices }
 
 
-## Fans grumble a little about a sponsor's name on their ground.
+## Fans grumble about a new name on their ground, in its first season only.
 static func naming_penalty(config: SimConfig, r: MatchdayReport) -> float:
-	var p := 0.0 if r.revenue.get("naming", 0.0) <= 0.0 else float(config.sponsors[r.sponsor]["mood_penalty"])
-	if float(r.revenue.get("stand_naming", 0.0)) > 0.0:
-		p += config.num("economy/stand_naming_mood")
-	return p
+	return config.num("sponsorship/naming_mood_first_season") if r.home and r.naming_fresh else 0.0
 
 
 ## Mood from first aid posts and fan zones: each type's bonus, scaled by how

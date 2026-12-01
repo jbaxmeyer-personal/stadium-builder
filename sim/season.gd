@@ -45,6 +45,7 @@ static func create(p_config: SimConfig, p_layout: Layout, p_seed: int) -> Season
 	s._rng.seed = p_seed
 	s._make_fixtures()
 	s.club.squad_budget = float(s.board_budget()["suggested"])
+	Sponsorship.fill_auto(p_config, s.club.deals, p_seed, s.season_number, s.club.division, 0.0)
 	return s
 
 
@@ -413,6 +414,11 @@ func start_next_season() -> void:
 	_make_fixtures()
 	_check_administration()
 	club.squad_budget = float(board_budget()["suggested"])
+	# sponsors: clauses kick in, deals run down, the finished ones are re-signed
+	# at what the club is worth now
+	deals_ended = Sponsorship.end_season(config, club.deals, sr.promoted, sr.relegated)
+	Sponsorship.fill_auto(config, club.deals, seed, season_number, club.division, sr.home_avg())
+	club.sponsor = String(Sponsorship.naming_deal(club.deals).get("sponsor", ""))
 
 
 ## Too deep in debt at the start of a season: administration. Points come off
@@ -550,8 +556,9 @@ func board_budget() -> Dictionary:
 	if not history.is_empty():
 		var last: SeasonReport = history[-1]
 		target = float(last.revenue.get("total", 0.0)) / maxf(1.0, last.matches) * config.num("board/wage_income_share")
-		target += maxf(0.0, club.cash - config.num("board/wage_reserve")) / (matches * config.num("board/wage_savings_seasons"))
-		if last.promoted and target < norm and club.cash > (norm - target) * matches:
+		target += maxf(0.0, club.cash - cash_float - config.num("board/wage_reserve")) / (matches * config.num("board/wage_savings_seasons"))
+		var real := club.cash - cash_float
+		if last.promoted and target < norm and real > (norm - target) * matches:
 			target = norm
 	var lo_cap := config.num("league/min_squad_budget")
 	var step := config.num("board/wage_step")
@@ -1155,38 +1162,37 @@ func tier_cost(index: int, tiers: int) -> float:
 	return cost if cost >= 0.0 else cost * config.num("season/demolish_refund_fraction")
 
 
-## Sign (or end) a naming-rights deal. "" ends it.
-func set_sponsor(id: String) -> String:
-	if id != "" and not config.sponsors.has(id):
-		return "unknown sponsor '%s'" % id
-	if id != "":
-		var locked := _locked_error("naming_rights", "Naming rights")
-		if locked != "":
-			return locked
-	club.sponsor = id
-	return ""
+var cash_float := 0.0         # the view's planning float on top of the real cash (not saved; the board ignores it)
+var deals_ended: Array = []   # sponsor deals that ran out at the last season's end (for the UI)
 
 
-## Sign (or end) a shirt sponsor: a fee every match, home or away.
-func set_kit_sponsor(id: String) -> String:
-	if id != "" and not config.sponsors.has(id):
-		return "unknown sponsor '%s'" % id
-	club.kit_sponsor = id
-	return ""
+## The average home crowd sponsors judge the club by: last season's.
+func sponsor_crowd() -> float:
+	return history[-1].home_avg() if not history.is_empty() else 0.0
 
 
-## Sell (or end) the naming rights to one stand. "" ends it. Pays a share of
-## the sponsor's fee for that stand's places every home match; fans grumble a little.
-func set_stand_sponsor(index: int, id: String) -> String:
-	if index < 0 or index >= layout.stands.size():
-		return "no stand %d" % index
-	if id != "" and not config.sponsors.has(id):
-		return "unknown sponsor '%s'" % id
-	if id != "":
-		var locked := _locked_error("naming_rights", "Naming rights")
-		if locked != "":
-			return locked
-	layout.stands[index].sponsor = id
+## This season's offers for the stadium's naming rights (none while a deal
+## runs, or before the milestone unlocks them).
+func naming_offers() -> Array[Dictionary]:
+	if not is_unlocked("naming_rights") or not Sponsorship.naming_deal(club.deals).is_empty():
+		return []
+	return Sponsorship.naming_offers(config, club.deals, seed, season_number, club.division, sponsor_crowd(),
+		club.division < config.divisions.size() - 1, club.division > 0)
+
+
+## Sign one of this season's naming-rights offers. It runs its full length:
+## this season counts as the first.
+func sign_naming(index: int) -> String:
+	if not Sponsorship.naming_deal(club.deals).is_empty():
+		return "the ground already has a naming-rights deal"
+	var locked := _locked_error("naming_rights", "Naming rights")
+	if locked != "":
+		return locked
+	var offers := naming_offers()
+	if index < 0 or index >= offers.size():
+		return "no such offer"
+	club.deals.append(offers[index])
+	club.sponsor = String(offers[index]["sponsor"])
 	return ""
 
 
@@ -1235,17 +1241,6 @@ func repay_loan(amount: float) -> String:
 	if club.loan <= 0.01:
 		club.loan = 0.0
 	return ""
-
-
-## Per-match fee for one stand's naming rights.
-func stand_sponsor_fee(index: int, id: String) -> float:
-	var s := layout.stands[index]
-	return config.num("economy/stand_naming_share") * MatchdaySim.naming_fee(config, id, s.capacity(config.stand_type(s.type_id)))
-
-
-## Naming-rights fee per match for a sponsor at the current capacity.
-func sponsor_fee(id: String) -> float:
-	return MatchdaySim.naming_fee(config, id, layout.capacity_total(config))
 
 
 ## Cosmetic: stand cladding. Free.
@@ -1848,6 +1843,7 @@ static func from_save(p_config: SimConfig, d: Dictionary) -> Season:
 		s.start_fanbase = s.club.fanbase
 		for h in d.get("history", []):
 			s.history.append(SeasonReport.from_dict(h))
+		s._upgrade_deals()
 		return s
 	s.league = League.from_dict(d["league"])
 	for f in d["fixtures"]:
@@ -1872,7 +1868,21 @@ static func from_save(p_config: SimConfig, d: Dictionary) -> Season:
 	s.start_cash = float(d["start_cash"])
 	s.start_mood = float(d["start_mood"])
 	s.start_fanbase = float(d["start_fanbase"])
+	s._upgrade_deals()
 	return s
+
+
+## Saves from before sponsor deals: sign the automatic ones, and turn an old
+## naming-rights sponsor into a deal with two seasons to run.
+func _upgrade_deals() -> void:
+	if not club.deals.is_empty():
+		return
+	Sponsorship.fill_auto(config, club.deals, seed, season_number, club.division, sponsor_crowd())
+	if club.sponsor != "" and config.sponsors.has(club.sponsor):
+		club.deals.append({ "kind": "naming", "sponsor": club.sponsor, "seasons": 2, "left": 2, "clause": "", "fresh": false,
+			"fee": roundf(Sponsorship.value(config, club.division, sponsor_crowd(), config.num("sponsorship/naming_share")) / 100.0) * 100.0 })
+	else:
+		club.sponsor = ""
 
 
 func save_file(path: String) -> Error:

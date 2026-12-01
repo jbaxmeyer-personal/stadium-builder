@@ -115,7 +115,9 @@ watch it (and your club) grow. Decisions matter, but a sensible player always gr
 - Matchday: away fans in their own colours and section, scarves up at kick-off, goal
   surges, Mexican waves on dull days, part-full stands filling from the middle, LED ad
   boards and the player's own adverts, floodlights warming up, beams at night in rain
-- Club: stand naming rights (a share of the sponsor's fee per stand)
+- Club: sponsor deals with lengths (shirt, kit supplier, partners sign themselves;
+  stadium naming rights picked from offers, some with promotion/relegation clauses),
+  valued by division and average home crowd; stand naming rights dropped
 - Round 4: corner wall signs, ETFE cushion finish (glows at night), curved "tyre" skin,
   split facades, stand age, turnstile entrance styles, mast count and height, roof colours
   for clear/solar/membrane roofs; fan park, training pitch, scoreboard tower, hotel

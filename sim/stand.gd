@@ -466,7 +466,7 @@ static func from_dict(d: Dictionary) -> Stand:
 	s.seat_color = d.get("seat_color", "")
 	s.shape = d.get("shape", "square")
 	s.roundness = float(d.get("roundness", 1.0))
-	s.sponsor = String(d.get("sponsor", ""))
+	s.sponsor = ""   # stand naming rights were dropped; old saves lose them
 	s.price_adj = float(d.get("price_adj", 0.0))
 	s.away = bool(d.get("away", false))
 	s.wear = int(d.get("wear", 0))

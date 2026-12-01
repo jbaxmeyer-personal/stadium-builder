@@ -10,9 +10,9 @@ var ticket_prices: Dictionary = {}       # stand type id -> price
 # Cosmetic identity (the sim ignores these):
 var club_name: String = "Riverside Town FC"
 var stadium_name: String = "Riverside Park"
-var sponsor: String = ""                 # naming-rights sponsor id, "" = none
-var kit_sponsor: String = ""
-var sandbox := false                     # free-build mode: money never runs out, everything unlocked             # shirt sponsor id, "" = none
+var sponsor: String = ""                 # naming-rights sponsor id, "" = none (follows the naming deal)
+var deals: Array = []                    # sponsor deals running (see Sponsorship)
+var sandbox := false                     # free-build mode: money never runs out, everything unlocked
 var division: int = 0                   # index into the league ladder (0 = bottom)
 var squad_budget: float = -1.0           # squad spend per match (wages); < 0 = the division's typical spend
 var season_tickets: float = 0.0          # share of the gate sold as season tickets (cheaper, but they always turn up)
@@ -103,7 +103,7 @@ func to_dict() -> Dictionary:
 	return {
 		"cash": cash, "fanbase": fanbase, "mood": mood, "loan": loan, "loan_payment": loan_payment, "season_tickets": season_tickets, "prices": prices.duplicate(), "staff": staff.duplicate(),
 		"recent_results": recent_results, "ticket_prices": ticket_prices,
-		"club_name": club_name, "stadium_name": stadium_name, "sponsor": sponsor, "kit_sponsor": kit_sponsor, "sandbox": sandbox,
+		"club_name": club_name, "stadium_name": stadium_name, "sponsor": sponsor, "deals": deals.duplicate(true), "sandbox": sandbox,
 		"peak_fanbase": peak_fanbase, "squad_budget": squad_budget, "administration": administration, "milestones": milestones, "division": division,
 		"short_name": short_name, "founded": founded, "third_color": third_color.to_html(false), "badge": badge.duplicate(),
 		"primary_color": primary_color.to_html(false),
@@ -116,7 +116,12 @@ static func from_dict(d: Dictionary, config: SimConfig) -> ClubState:
 	c.cash = float(d["cash"])
 	c.loan = float(d.get("loan", 0.0))
 	c.season_tickets = float(d.get("season_tickets", 0.0))
-	c.kit_sponsor = String(d.get("kit_sponsor", ""))
+	for dl in d.get("deals", []):
+		var dd: Dictionary = (dl as Dictionary).duplicate()
+		for k in ["seasons", "left"]:
+			dd[k] = int(dd[k])
+		dd["fee"] = float(dd["fee"])
+		c.deals.append(dd)
 	c.sandbox = bool(d.get("sandbox", false))
 	var sf: Dictionary = d.get("staff", {})
 	for k in sf:

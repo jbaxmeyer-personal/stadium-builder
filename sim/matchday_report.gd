@@ -11,7 +11,8 @@ var demand_multipliers: Dictionary = {}  # form, opponent, mood, noise
 var demand: Dictionary = {}              # stand type -> fans wanting tickets
 var layout_facilities: Array[String] = []  # facility type ids present this match
 var milestones: Array = []
-var sponsor: String = ""               # milestones reached after this match (set by Season)
+var sponsor: String = ""               # naming-rights sponsor at the time
+var naming_fresh := false              # the ground's sponsor name is new this season (fans grumble)
 var transport_capacity: float
 var transport_turned_away: int
 var atmosphere_bonus: float
@@ -66,7 +67,7 @@ func to_dict() -> Dictionary:
 		"demand_multipliers": demand_multipliers, "demand": demand, "stands": stands,
 		"layout_facilities": layout_facilities, "transport_capacity": transport_capacity,
 		"transport_turned_away": transport_turned_away, "atmosphere_bonus": atmosphere_bonus,
-		"utilities": utilities, "milestones": milestones, "sponsor": sponsor,
+		"utilities": utilities, "milestones": milestones, "sponsor": sponsor, "naming_fresh": naming_fresh,
 		"attendance": attendance, "capacity": capacity,
 		"atmosphere": atmosphere, "pitch_quality": pitch_quality, "home_advantage": home_advantage,
 		"probabilities": probabilities, "roll": roll, "result": result,

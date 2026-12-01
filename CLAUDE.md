@@ -34,7 +34,9 @@ over many seasons, climbing the divisions.
   roughly 10-15 seasons to reach the top. Team strength comes from the squad budget (wages, an expense every match)
   plus luck; home crowds help. Away games earn TV money only. Evening games, rain and
   snow, four divisions, milestones that pay out and unlock big-ticket items.
-- Club identity: name, colours, stadium name, naming-rights sponsor.
+- Club identity: name, colours, stadium name. Sponsor deals run for set seasons and are
+  worth more with the division and the average home crowd; the player picks the stadium's
+  naming-rights deal from a few offers, the rest sign themselves.
 - Save/load with autosave after every action.
 
 ROADMAP.md lists what's done and what's next. README.md has the controls.

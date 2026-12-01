@@ -7,7 +7,9 @@
       "squad_wage": 18000,
       "promoted": 3,
       "relegated": 0,
-      "overheads_per_match": 3000
+      "overheads_per_match": 3000,
+      "sponsor_value": 40000,
+      "sponsor_crowd": 1500
     },
     {
       "name": "Third Division",
@@ -16,7 +18,9 @@
       "squad_wage": 55000,
       "promoted": 3,
       "relegated": 3,
-      "overheads_per_match": 25000
+      "overheads_per_match": 25000,
+      "sponsor_value": 200000,
+      "sponsor_crowd": 5000
     },
     {
       "name": "Second Division",
@@ -25,7 +29,9 @@
       "squad_wage": 170000,
       "promoted": 3,
       "relegated": 3,
-      "overheads_per_match": 100000
+      "overheads_per_match": 100000,
+      "sponsor_value": 800000,
+      "sponsor_crowd": 15000
     },
     {
       "name": "First Division",
@@ -34,7 +40,9 @@
       "squad_wage": 650000,
       "promoted": 0,
       "relegated": 3,
-      "overheads_per_match": 350000
+      "overheads_per_match": 350000,
+      "sponsor_value": 3500000,
+      "sponsor_crowd": 35000
     }
   ],
   "cup": {

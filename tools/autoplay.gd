@@ -69,6 +69,7 @@ func _init() -> void:
 
 
 func invest() -> void:
+	sign_naming()
 	ensure_gates()
 	fix_queues()
 	# floodlights once the ground has a stand and there's money to spare
@@ -265,6 +266,18 @@ func set_squad() -> void:
 	var b := game.board_budget()
 	var key := "low" if strategy == "cheap" else ("high" if strategy == "allin" else "suggested")
 	game.set_squad_budget(float(b[key]))
+
+
+## Takes the naming-rights offer worth most a season (any length).
+func sign_naming() -> void:
+	var offers := game.naming_offers()
+	if offers.is_empty():
+		return
+	var best := 0
+	for k in offers.size():
+		if float(offers[k]["fee"]) > float(offers[best]["fee"]):
+			best = k
+	game.sign_naming(best)
 
 
 func grow_facilities() -> bool:

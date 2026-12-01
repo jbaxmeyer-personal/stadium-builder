@@ -1807,30 +1807,6 @@ func _stand_card(i: int) -> void:
 		card_body.add_child(sw)
 	card_body = _tab_boxes["signs"]
 	_extras_section(i, s)
-	# this stand's own naming rights
-	card_body.add_child(_label("STAND NAMING RIGHTS", 11, C_MUTED))
-	var spr := HFlowContainer.new()
-	var nm_none := Button.new()
-	nm_none.text = "Our own name"
-	nm_none.toggle_mode = true
-	nm_none.button_pressed = s.sponsor == ""
-	nm_none.pressed.connect(func():
-		m._report_err(g.set_stand_sponsor(i, ""))
-		m._refresh())
-	spr.add_child(nm_none)
-	for sid in m.config.sponsors:
-		var sp_id: String = sid
-		var sb := Button.new()
-		sb.text = "%s  +%s" % [String(m.config.sponsors[sp_id]["name"]), _short_money(g.stand_sponsor_fee(i, sp_id))]
-		sb.tooltip_text = "Name it the %s Stand: %s a home match; fans grumble a little" % [String(m.config.sponsors[sp_id]["name"]), Season.money(g.stand_sponsor_fee(i, sp_id))]
-		sb.toggle_mode = true
-		sb.button_pressed = s.sponsor == sp_id
-		sb.disabled = not g.is_unlocked("naming_rights")
-		sb.pressed.connect(func():
-			m._report_err(g.set_stand_sponsor(i, sp_id))
-			m._refresh())
-		spr.add_child(sb)
-	card_body.add_child(spr)
 	if s.tiers > 1:
 		# the fronts of the upper tiers, as seen from the pitch
 		var tfo := s.extra("tier_front")
@@ -3103,35 +3079,71 @@ func _finances_window(outer: VBoxContainer) -> void:
 				_toggle_window("finances")).call_deferred())
 		ch.add_child(cb)
 	v.add_child(ch)
-	v.add_child(_label("NAMING RIGHTS", 11, C_MUTED))
-	var sp := OptionButton.new()
-	var ids := [""]
-	sp.add_item("No sponsor")
-	for sid in m.config.sponsors:
-		var d: Dictionary = m.config.sponsors[sid]
-		ids.append(sid)
-		sp.add_item("%s %s  (%s/match)" % [d["name"], d["suffix"], Season.money(g.sponsor_fee(sid))])
-	sp.select(maxi(0, ids.find(g.club.sponsor)))
-	sp.disabled = not g.is_unlocked("naming_rights")
-	sp.tooltip_text = "" if not sp.disabled else "Unlocks at %s fans" % _n(m.config.unlock_fans("naming_rights"))
-	sp.item_selected.connect(func(k: int):
-		m._report_err(m.game.set_sponsor(ids[k]))
-		m._refresh())
-	v.add_child(sp)
-	v.add_child(_label("SHIRT SPONSOR", 11, C_MUTED))
-	var ks := OptionButton.new()
-	ks.add_item("Plain shirts")
-	var prev: String = g.club.kit_sponsor
-	for sid in m.config.sponsors:
-		var d2: Dictionary = m.config.sponsors[sid]
-		g.club.kit_sponsor = sid
-		ks.add_item("%s  (%s/match, home and away)" % [d2["name"], Season.money(MatchdaySim.kit_fee(m.config, g.club))])
-	g.club.kit_sponsor = prev
-	ks.select(maxi(0, ids.find(prev)))
-	ks.item_selected.connect(func(k: int):
-		m._report_err(m.game.set_kit_sponsor(ids[k]))
-		m._refresh())
-	v.add_child(ks)
+	sponsors_section(v, func():
+		_toggle_window("finances")
+		_toggle_window("finances"))
+
+
+## Every sponsor deal running, and this season's naming-rights offers to pick
+## from (shown in Finances and at the board meeting).
+func sponsors_section(v: VBoxContainer, reopen: Callable) -> void:
+	var g: Season = m.game
+	var cfg: SimConfig = m.config
+	v.add_child(_label("SPONSORS", 11, C_MUTED))
+	var matches := 2.0 * (cfg.integer("league/teams") - 1)
+	for d in g.club.deals:
+		var dd: Dictionary = d
+		var sp: Dictionary = cfg.sponsors.get(String(dd["sponsor"]), { "name": dd["sponsor"], "suffix": "" })
+		var who := String(sp["name"]) + ((" " + String(sp["suffix"])) if String(dd["kind"]) == "naming" else "")
+		var left := int(dd["left"])
+		var cl := Sponsorship.clause_text(String(dd["clause"]), cfg)
+		var l := _label("%s · %s · %s a season (%s a match) · %s%s%s" % [Sponsorship.kind_name(cfg, String(dd["kind"])), who,
+			Season.money(float(dd["fee"])), Season.money(float(dd["fee"]) / matches), "last season" if left <= 1 else "%d seasons left" % left,
+			("  · " + cl) if cl != "" else "", "  · fans grumble about the new name this season" if bool(dd.get("fresh", false)) else ""], 12, C_TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(520, 0)
+		v.add_child(l)
+	var crowd: float = g.sponsor_crowd()
+	var note := _label("Sponsors pay by your division and last season's average home crowd (%s). When a deal ends it is re-signed at what the club is worth then, so promotion and bigger crowds mean bigger deals." % _n(crowd), 11, C_MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(520, 0)
+	v.add_child(note)
+	if not Sponsorship.naming_deal(g.club.deals).is_empty():
+		return
+	v.add_child(_label("STADIUM NAMING RIGHTS", 11, C_MUTED))
+	if not g.is_unlocked("naming_rights"):
+		v.add_child(_label("Sponsors start bidding to name the ground at %s fans." % _n(cfg.unlock_fans("naming_rights")), 12, C_MUTED))
+		return
+	var offers: Array[Dictionary] = g.naming_offers()
+	var why := _label("Pick one, or wait: offers come again every season. A deal can't be broken, so a long one locks in today's money even if you go up. The ground takes the sponsor's name; fans grumble in its first season.", 11, C_MUTED)
+	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	why.custom_minimum_size = Vector2(520, 0)
+	v.add_child(why)
+	for k in offers.size():
+		var o: Dictionary = offers[k]
+		var sp: Dictionary = cfg.sponsors[String(o["sponsor"])]
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var cl := Sponsorship.clause_text(String(o["clause"]), cfg)
+		var n := int(o["seasons"])
+		var l := _label("%s %s · %s a season for %d season%s (%s in all)%s" % [sp["name"], sp["suffix"], Season.money(float(o["fee"])), n, "" if n == 1 else "s",
+			Season.money(float(o["fee"]) * n), ("  · " + cl) if cl != "" else ""], 12, C_TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(420, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var b := Button.new()
+		b.text = "Sign"
+		var idx := k
+		var title := "%s %s" % [sp["name"], sp["suffix"]]
+		b.pressed.connect(func():
+			confirm("Rename the ground %s?" % title, "%s a season for %d season%s. It can't be broken early." % [Season.money(float(o["fee"])), n, "" if n == 1 else "s"], "Sign", func():
+				m._report_err(m.game.sign_naming(idx))
+				m._world_sig = 0
+				m._refresh()
+				reopen.call_deferred()))
+		h.add_child(b)
+		v.add_child(h)
 
 
 func _settings_window(v: VBoxContainer) -> void:

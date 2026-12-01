@@ -1825,6 +1825,7 @@ func plan_begin() -> void:
 	_plan_cash = game.club.cash
 	_plan_loan = game.club.loan
 	game.club.cash += PLAN_FLOAT
+	game.cash_float = PLAN_FLOAT
 	_plan_base = _undo_state()
 	_undo_reset()
 
@@ -1834,6 +1835,7 @@ func plan_end() -> void:
 	if not planning():
 		return
 	game.club.cash -= PLAN_FLOAT
+	game.cash_float = 0.0
 	_plan_base = {}
 	_undo_reset()
 

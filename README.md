@@ -62,6 +62,14 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   stands are cheap but worse views, very steep ones make some fans nervous.
 - **Signs anywhere:** 3D lettering, crests, banners, player banners and murals on any
   wall of a stand, each with depth (paint-thin to deep), font, colours and lighting.
+- **Sponsors** (Finances, and at the board meeting): the shirt sponsor, kit supplier and
+  official partners sign on their own; what they pay depends on your division and last
+  season's average home crowd, and each runs 1-4 seasons before it is re-signed at what
+  the club is worth then. **Stadium naming rights** are your call (from 8,000 fans): each
+  season brings 2-3 offers, longer ones paying a little more a season, some with a clause
+  (+30% if promoted, or -20% if relegated). A deal can't be broken, so a long one locks
+  in today's money even if you go up. The ground takes the sponsor's name; fans grumble
+  in its first season only. Deals pay per league match, home and away.
 - **Money:** income comes from tickets, food, drink, shops, hospitality, sponsors and TV;
   costs are wages, club overheads (bigger each division up), stewards per fan, upkeep,
   power and water, and interest if you're in debt. Too deep in debt at the end of a season

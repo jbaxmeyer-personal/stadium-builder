@@ -80,30 +80,17 @@ func test_venue_income_and_train_station() -> void:
 	assert_gt(r.mood_change["care"], 0.0, "the statue cheers fans up")
 
 
-func test_naming_rights_pay_but_cost_a_little_mood() -> void:
-	var s := _season()
-	assert_ne(s.set_sponsor("voltline"), "", "locked until 8,000 fans")
-	s.club.peak_fanbase = 1e9
-	assert_eq(s.set_sponsor("voltline"), "")
-	assert_eq(s.club.ground_name(config), "Voltline Energy Arena")
-	var a := s.play_next()
-	assert_gt(a.revenue["naming"], 0.0)
-	var plain := _season()
-	var b := plain.play_next()
-	assert_lt(a.mood_change["care"], b.mood_change["care"])
-	assert_eq(s.set_sponsor(""), "")
-	assert_eq(s.club.ground_name(config), s.club.stadium_name)
-
-
 func test_progress_survives_save_and_load() -> void:
 	var s := _season()
 	s.club.peak_fanbase = 9000.0
 	s.check_milestones()
 	s.club.stadium_name = "The Fortress"
-	s.set_sponsor("brightbank")
+	assert_eq(s.sign_naming(0), "")
+	var named := s.club.sponsor
 	var t := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save(), "", true, true)))
 	assert_eq(t.club.milestones.size(), 2)
-	assert_eq(t.club.sponsor, "brightbank")
+	assert_eq(t.club.sponsor, named)
+	assert_eq(t.club.deals.size(), s.club.deals.size(), "the deals come back too")
 	assert_eq(t.club.stadium_name, "The Fortress")
 	assert_true(t.is_unlocked("video_board"))
 
@@ -380,3 +367,13 @@ func test_the_needs_map_records_who_went_without() -> void:
 	assert_eq(unmet, wanted, "nothing to eat anywhere: everyone went without")
 	var back := MatchdayReport.from_dict(JSON.parse_string(JSON.stringify(r.to_dict())))
 	assert_eq(back.needs_map.size(), r.needs_map.size(), "saved and loaded")
+
+
+func test_the_board_ignores_the_planning_float() -> void:
+	var s := _season()
+	s.play_all()
+	s.start_next_season()
+	var real := s.board_budget()
+	s.club.cash += 1e12
+	s.cash_float = 1e12
+	assert_eq(s.board_budget(), real, "Build mode's planning money is not the club's")

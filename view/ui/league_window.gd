@@ -32,6 +32,11 @@ func _ready() -> void:
 		add_child(_lbl("Season %d in the %s. The board sets the players' budget from the club's money; you can nudge it. It stays fixed all season." % [g.season_number, m.config.division(g.club.division)["name"]], 13, C_TEXT))
 		add_child(_squad_box())
 		add_child(_board_box())
+		var spb := VBoxContainer.new()
+		m.ui.sponsors_section(spb, func():
+			m.ui._toggle_window("board")
+			m.ui._toggle_window("board"))
+		add_child(spb)
 		var go := Button.new()
 		go.text = "  Agreed: start the season  "
 		go.custom_minimum_size = Vector2(0, 36)

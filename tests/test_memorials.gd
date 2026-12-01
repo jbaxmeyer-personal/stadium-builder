@@ -181,26 +181,6 @@ func test_player_written_adverts() -> void:
 	assert_eq(back.ad_texts.size(), 2)
 
 
-func test_stand_naming_rights_pay_and_save() -> void:
-	var s := Season.create(config, Layout.create(config, "in"), 1)
-	s.club.cash = 1e9
-	s.club.peak_fanbase = 1e9
-	assert_eq(s.build_stand(Stand.make("N", "seated", 0, s.layout.pitch.size.x, 6)), "")
-	var id: String = config.sponsors.keys()[0]
-	var e := s.set_stand_sponsor(0, id)
-	if e != "":
-		pass_test("naming rights still locked at this stage: %s" % e)
-		return
-	assert_gt(s.stand_sponsor_fee(0, id), 0.0)
-	var r := s.play_next()
-	while not r.home:
-		r = s.play_next()
-	assert_gt(float(r.revenue["stand_naming"]), 0.0)
-	var back := Layout.from_dict(JSON.parse_string(JSON.stringify(s.layout.to_dict())), config)
-	assert_eq(back.stands[0].sponsor, id)
-	assert_ne(s.set_stand_sponsor(0, "nobody"), "")
-
-
 func test_bank_loan_pays_out_and_is_paid_back() -> void:
 	var s := Season.create(config, Layout.create(config, "in"), 1)
 	s.club.cash = 100000.0
@@ -470,23 +450,6 @@ func test_old_saves_without_new_fields_load() -> void:
 	assert_eq(back.layout.pitch_care, "none")
 	back.play_next()
 	assert_eq(back.reports.size(), 3)
-
-
-func test_shirt_sponsor_pays_home_and_away() -> void:
-	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 3)
-	var id: String = config.sponsors.keys()[0]
-	assert_eq(s.set_kit_sponsor(id), "")
-	assert_ne(s.set_kit_sponsor("nobody"), "")
-	var home := false
-	var away := false
-	for i in 4:
-		var r := s.play_next()
-		assert_gt(float(r.revenue["kit"]), 0.0)
-		home = home or r.home
-		away = away or not r.home
-	assert_true(home and away)
-	var back := ClubState.from_dict(JSON.parse_string(JSON.stringify(s.club.to_dict())), config)
-	assert_eq(back.kit_sponsor, id)
 
 
 func test_stands_and_corners_can_stand_back_from_the_pitch() -> void:

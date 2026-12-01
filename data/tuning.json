@@ -87,8 +87,18 @@
   },
   "pitch": {
     "base": 0.75,
-    "care": { "none": 0.0, "sprinklers": 0.08, "covers": 0.1, "lights": 0.2 },
-    "care_cost": { "none": 0, "sprinklers": 800, "covers": 1500, "lights": 6000 },
+    "care": {
+      "none": 0.0,
+      "sprinklers": 0.08,
+      "covers": 0.1,
+      "lights": 0.2
+    },
+    "care_cost": {
+      "none": 0,
+      "sprinklers": 800,
+      "covers": 1500,
+      "lights": 6000
+    },
     "frozen_penalty": 0.35,
     "result_effect": 0.12,
     "heating_cost": 1500,
@@ -246,5 +256,45 @@
     "max_share": 0.6,
     "discount": 0.3,
     "demand_boost": 0.35
+  },
+  "sponsorship": {
+    "_doc": "Deals pay per season, split over the league matches. Value = division sponsor_value x share x crowd factor; crowd factor = floor + (1-floor) x average home crowd / division sponsor_crowd, capped.",
+    "crowd_floor": 0.3,
+    "crowd_cap": 2.0,
+    "auto": [
+      {
+        "kind": "shirt",
+        "name": "Shirt sponsor",
+        "share": 1.5,
+        "min_len": 1,
+        "max_len": 3
+      },
+      {
+        "kind": "kit",
+        "name": "Kit supplier",
+        "share": 0.8,
+        "min_len": 2,
+        "max_len": 4
+      },
+      {
+        "kind": "partners",
+        "name": "Official partners",
+        "share": 0.6,
+        "min_len": 1,
+        "max_len": 2
+      }
+    ],
+    "naming_share": 1.0,
+    "offers": 3,
+    "offer_min_len": 1,
+    "offer_max_len": 5,
+    "length_bonus": 0.05,
+    "spread": 0.12,
+    "clause_chance": 0.35,
+    "promo_bonus": 0.3,
+    "promo_base": 0.88,
+    "releg_cut": 0.2,
+    "releg_base": 1.08,
+    "naming_mood_first_season": 0.25
   }
 }
