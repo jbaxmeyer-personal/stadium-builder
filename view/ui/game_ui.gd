@@ -2607,6 +2607,9 @@ func side_go_back() -> void:
 
 
 ## Build or Matchday. Matchday hides everything to do with building.
+var _build_layer := ""   # the view you were building in before a match
+
+
 func set_mode(md: String) -> void:
 	if md == mode:
 		return
@@ -2626,6 +2629,15 @@ func set_mode(md: String) -> void:
 		m._deselect()
 		m._set_tool("select")
 		m.renderer.clear_overlay()
+		# a match is watched from the stands: walls up, the full ground (the
+		# bottom bar's own view choices, like Roofs off, stay as you set them)
+		_build_layer = m.layer
+		if m.layer != "stadium":
+			m._set_layer("stadium")
+		if m.needs_kind != "":
+			m.show_needs_map("")
+	elif _build_layer != "" and _build_layer != m.layer:
+		m._set_layer(_build_layer)   # back to the view you were building in
 	refresh()
 
 

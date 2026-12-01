@@ -294,6 +294,8 @@ func _set_layer(id: String) -> void:
 
 
 func _matchday_show(r: MatchdayReport) -> void:
+	if layer != "stadium":
+		_set_layer("stadium")   # the full ground, walls up, for the match
 	if music:
 		music.duck(true)
 	renderer.matchday_live = true
