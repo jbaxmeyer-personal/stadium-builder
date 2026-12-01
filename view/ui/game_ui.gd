@@ -88,6 +88,7 @@ var card_tab := "build"            # stand card tab: build / look / signs / gear
 var _tab_boxes := {}
 var play_panel: PanelContainer
 var play_btn: Button
+var sim_btn: Button
 var play_sub: Label
 var play_tags: HBoxContainer
 var result_card: PanelContainer
@@ -309,6 +310,14 @@ func _build_top_bar() -> void:
 	board.pressed.connect(func(): open_league("table"))
 	stat["board"] = board
 	row.add_child(board)
+	# the advisor: short tips on what to build and where (never builds anything)
+	var adv := Button.new()
+	adv.flat = true
+	adv.add_theme_font_size_override("font_size", 12)
+	adv.tooltip_text = "Advisor: what to build next, and where"
+	adv.pressed.connect(func(): _toggle_window("advisor"))
+	stat["advisor"] = adv
+	row.add_child(adv)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
@@ -404,8 +413,8 @@ func _build_rail() -> void:
 
 
 func set_layer_button(id: String) -> void:
-	if layer_btns.has(id):
-		layer_btns[id].set_pressed_no_signal(true)
+	for k in layer_btns:
+		layer_btns[k].set_pressed_no_signal(k == id)
 
 
 func refresh_levels(n: int, current: int, visible_now: bool) -> void:
@@ -2249,7 +2258,17 @@ func _build_play() -> void:
 	play_btn.add_theme_stylebox_override("hover", _box(C_ACCENT.lightened(0.15), 12, Color.WHITE, 2, 6))
 	play_btn.add_theme_stylebox_override("pressed", _box(C_ACCENT.darkened(0.15), 12, Color.WHITE, 2, 6))
 	play_btn.pressed.connect(func(): m._on_play())
-	h.add_child(play_btn)
+	var pv := VBoxContainer.new()
+	pv.add_theme_constant_override("separation", 2)
+	pv.add_child(play_btn)
+	sim_btn = Button.new()
+	sim_btn.text = "Sim rest of season ⏩"
+	sim_btn.flat = true
+	sim_btn.add_theme_font_size_override("font_size", 11)
+	sim_btn.tooltip_text = "Play every match left this season at once, without watching them"
+	sim_btn.pressed.connect(func(): m.sim_season())
+	pv.add_child(sim_btn)
+	h.add_child(pv)
 
 
 func _build_result_card() -> void:
@@ -2306,10 +2325,18 @@ func refresh_result() -> void:
 		result_body.add_child(_row("fans", "Fans %s → %s" % [_n(sr.fanbase_start), _n(sr.fanbase_end)]))
 		var prof := sr.profit()
 		result_body.add_child(_row("coin", "Season profit %s" % Season.money(prof), C_GOOD if prof >= 0.0 else C_BAD))
+		var brow := HBoxContainer.new()
+		var sb := Button.new()
+		sb.text = "Full season report"
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.pressed.connect(func(): _toggle_window("season_report"))
+		brow.add_child(sb)
 		var bt := Button.new()
 		bt.text = "Final table"
+		bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bt.pressed.connect(func(): open_league("table"))
-		result_body.add_child(bt)
+		brow.add_child(bt)
+		result_body.add_child(brow)
 	elif r != null:
 		var fx_home: bool = r.home
 		var us: String = g.club.club_name
@@ -2618,6 +2645,9 @@ func _build_tools() -> void:
 		m._refresh())
 	view.call("town", "Hide town", "Hide the town, trees and traffic: focus on the ground (and faster)", func(on: bool): m.renderer.set_surroundings_visible(not on))
 	view.call("walk", "Walk times", "How far fans walk to each stand (green close, red far)", func(_on: bool): m.toggle_walk_info())
+	view.call("needs", "Needs", "Where fans went without food, drinks, toilets or the shop at the last home match (green served, red went without)", func(on: bool):
+		if on != (m.needs_kind != ""):
+			m.show_needs_map("food" if on else ""))
 	_place_tools.call_deferred()
 
 
@@ -2777,7 +2807,7 @@ func _toggle_window(id: String) -> void:
 	outer.add_theme_constant_override("separation", 10)
 	w.add_child(outer)
 	var head := HBoxContainer.new()
-	var title := _label({ "club": "CLUB", "settings": "SETTINGS", "report": "MATCH REPORT", "history": "HISTORY", "league": "LEAGUE", "finances": "FINANCES", "board": "BOARD MEETING" }[id], 16)
+	var title := _label({ "club": "CLUB", "settings": "SETTINGS", "report": "MATCH REPORT", "history": "HISTORY", "league": "LEAGUE", "finances": "FINANCES", "board": "BOARD MEETING", "advisor": "ADVISOR", "season_report": "SEASON REPORT" }[id], 16)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(_icon_button("cross", "Close", 28, func(): _toggle_window(id)))
@@ -2797,6 +2827,8 @@ func _toggle_window(id: String) -> void:
 		"history": v.add_child(HistoryWindow.new(m.game))
 		"league": v.add_child(LeagueWindow.new(m, league_tab))
 		"board": v.add_child(LeagueWindow.new(m, "meeting"))
+		"advisor": _advisor_window(v)
+		"season_report": v.add_child(SeasonReportWindow.new(m))
 	(func():
 		var vp := get_viewport_rect().size
 		var want := v.get_combined_minimum_size()
@@ -3119,6 +3151,7 @@ func _report_window(v: VBoxContainer) -> void:
 			h.add_child(b)
 		box.add_child(h)
 	if r.home:
+		_needs_section(v, r, section)
 		# 1. getting in
 		var ing: Dictionary = r.ingress
 		var late := int(ing.get("late", 0))
@@ -3198,6 +3231,129 @@ func _report_window(v: VBoxContainer) -> void:
 		if absf(val) >= 0.05:
 			why.append("%s %+.1f" % [k[1], val])
 	line.call(md, "Mood %+.1f: %s" % [total, ", ".join(why) if not why.is_empty() else "nothing much moved it"], C_GOOD if total >= 0.0 else C_BAD, Vector3.INF)
+
+
+## What the fans wanted and whether they got it: a bar per need (met / gave up
+## queueing / went without), a Map button for the needs overlay, and tips.
+func _needs_section(v: VBoxContainer, r: MatchdayReport, section: Callable) -> void:
+	var rows := Advice.needs(r)
+	var tips := Advice.tips(r, m.game.layout)
+	var box: VBoxContainer = section.call("What the fans wanted", tips.is_empty())
+	var key := HBoxContainer.new()
+	key.add_theme_constant_override("separation", 12)
+	for k in [["got it", NeedBar.C_MET], ["gave up queueing / late", NeedBar.C_QUEUE], ["nothing near / no room", NeedBar.C_NONE]]:
+		var sw := ColorRect.new()
+		sw.color = k[1]
+		sw.custom_minimum_size = Vector2(10, 10)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		key.add_child(sw)
+		key.add_child(_label(k[0], 11, C_MUTED))
+	box.add_child(key)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 4)
+	for n in rows:
+		var wanted := int(n["wanted"])
+		var short := int(n["queue"]) + int(n["none"])
+		grid.add_child(_label(String(n["name"]), 12, C_TEXT))
+		grid.add_child(NeedBar.new(int(n["met"]), int(n["queue"]), int(n["none"]), 220.0))
+		var pct := 100.0 * float(n["met"]) / maxf(1.0, float(wanted))
+		grid.add_child(_label("%s of %s  (%d%%)" % [_n(int(n["met"])), _n(wanted), roundi(pct)], 11, C_GOOD if short <= roundi(0.03 * wanted) else (C_ACCENT if pct >= 80.0 else C_BAD)))
+		if String(n["map"]) != "":
+			var b := Button.new()
+			b.text = "Map"
+			b.add_theme_font_size_override("font_size", 11)
+			var kind := String(n["map"])
+			b.pressed.connect(func():
+				_toggle_window("report")
+				m.show_needs_map(kind))
+			grid.add_child(b)
+		else:
+			grid.add_child(Control.new())
+	box.add_child(grid)
+	for t in tips.slice(0, 4):
+		var h := HBoxContainer.new()
+		var l := _label("→ " + String(t["text"]), 12, C_ACCENT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(520, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		box.add_child(h)
+
+
+## The advisor's tips: the ground as it stands, then the last home match.
+func _advisor_window(v: VBoxContainer) -> void:
+	var tips: Array[Dictionary] = Advice.all_tips(m.game, m.config, m.real_cash(), m.last_home_report())
+	v.custom_minimum_size = Vector2(560, 0)
+	if tips.is_empty():
+		v.add_child(_label("All good: the fans got what they wanted last time. Keep growing!", 13, C_GOOD))
+		return
+	v.add_child(_label("Suggestions only: you decide what to build.", 11, C_MUTED))
+	for t in tips.slice(0, 8):
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		var l := _label("→ " + String(t["text"]), 13, C_TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(400, 0)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var si := int(t["stand"])
+		if si >= 0 and si < m.game.layout.stands.size():
+			var b := Button.new()
+			b.text = "Show me"
+			b.add_theme_font_size_override("font_size", 11)
+			b.pressed.connect(func():
+				_toggle_window("advisor")
+				m.fly_to(m.stand_centre(si), si))
+			h.add_child(b)
+		var need := String(t["need"])
+		if need in ["food", "drink", "restroom", "merch", "gates"] and m.last_home_report() != null:
+			var mb := Button.new()
+			mb.text = "Map"
+			mb.add_theme_font_size_override("font_size", 11)
+			mb.pressed.connect(func():
+				_toggle_window("advisor")
+				m.show_needs_map(need))
+			h.add_child(mb)
+		v.add_child(h)
+
+
+var needs_bar: PanelContainer
+
+
+## The needs map's picker: which need to show, a colour key, and a close button.
+func show_needs_bar(kind: String) -> void:
+	if view_btns.has("needs"):
+		(view_btns["needs"] as Button).set_pressed_no_signal(kind != "")
+	if needs_bar and is_instance_valid(needs_bar):
+		needs_bar.queue_free()
+		needs_bar = null
+	if kind == "":
+		return
+	needs_bar = PanelContainer.new()
+	add_child(needs_bar)
+	var v := VBoxContainer.new()
+	needs_bar.add_child(v)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.add_child(_label("NEEDS MAP", 12, C_MUTED))
+	for k in [["food", "Food"], ["drink", "Drinks"], ["restroom", "Toilets"], ["merch", "Shop"], ["gates", "In by kick-off"]]:
+		var b := Button.new()
+		b.text = k[1]
+		b.toggle_mode = true
+		b.button_pressed = k[0] == kind
+		b.add_theme_font_size_override("font_size", 12)
+		var id: String = k[0]
+		b.pressed.connect(func(): m.show_needs_map(id))
+		h.add_child(b)
+	h.add_child(_icon_button("cross", "Close the needs map", 26, func(): m.show_needs_map("")))
+	v.add_child(h)
+	var r: MatchdayReport = m.last_home_report()
+	v.add_child(_label("Last home match vs %s. Green: everyone served. Red: many went without. Build where it's red." % (r.opponent if r else "?"), 11, C_MUTED))
+	(func():
+		needs_bar.reset_size()
+		needs_bar.position = Vector2((get_viewport_rect().size.x - needs_bar.size.x) / 2.0, 70.0)).call_deferred()
 
 
 # --- matchday banner ---------------------------------------------------------------
@@ -3614,6 +3770,9 @@ func refresh() -> void:
 			met += 1
 		lines.append("%s %s  (%s bonus)" % ["✓" if ok else "○", String(o["text"]), Season.money(float(o["reward"]))])
 	(stat["board"] as Button).text = "★ %d/%d" % [met, objs.size()]
+	var ntips := Advice.all_tips(g, m.config, m.real_cash(), m.last_home_report()).size()
+	(stat["advisor"] as Button).text = "Tips · %d" % ntips if ntips > 0 else "Tips"
+	(stat["advisor"] as Button).add_theme_color_override("font_color", C_ACCENT if ntips > 0 else C_MUTED)
 	(stat["board"] as Button).tooltip_text = "Board targets met this season. The board wants:\n" + "\n".join(lines)
 	league_bar.max_value = nteams - 1
 	league_bar.value = nteams - pos
@@ -3629,6 +3788,8 @@ func refresh() -> void:
 		play_sub.text = "Start season %d" % (g.season_number + 1)
 		play_btn.text = "NEXT SEASON ▶"
 		play_btn.tooltip_text = "Start the next season"
+		sim_btn.text = "Season report"
+		sim_btn.tooltip_text = "The full report on the season just finished"
 	else:
 		if fx.is_league():
 			stat["next_label"].text = "MATCHDAY %d OF %d · %s" % [fx.round + 1, g.league_fixtures().size(), "HOME" if fx.home else "AWAY"]
@@ -3637,6 +3798,8 @@ func refresh() -> void:
 		play_sub.text = ("vs " if fx.home or fx.neutral else "at ") + fx.opponent
 		play_btn.text = "PLAY MATCH ▶"
 		play_btn.tooltip_text = "Play matchday %d: your game and the rest of the league" % g.next_match_number()
+		sim_btn.text = "Sim rest of season ⏩"
+		sim_btn.tooltip_text = "Play every match left this season at once, without watching them"
 		for tag in [["big", fx.big, "Big match: bigger crowd"], ["night", fx.evening, "Evening kick-off"], ["rain", fx.weather == "rain", "Rain forecast: covered stands help"], ["snow", fx.weather == "snow", "Snow forecast: covered stands help"]]:
 			if tag[1]:
 				var ic := Icon.new(tag[0])

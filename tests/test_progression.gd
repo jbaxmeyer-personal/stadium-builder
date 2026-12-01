@@ -126,7 +126,7 @@ func test_a_big_squad_budget_wins_the_league_more_often() -> void:
 		for kind in tops:
 			var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), seed)
 			s.club.cash = 1e9
-			s.set_squad_budget(2000.0 if kind == "cheap" else 40000.0)
+			s.club.squad_budget = 2000.0 if kind == "cheap" else 40000.0   # the strength model, not the board
 			s.play_all()
 			if s.position() <= 2:
 				tops[kind] += 1
@@ -251,18 +251,39 @@ func test_no_relegation_from_the_bottom_division() -> void:
 	assert_false(s.relegated())
 
 
-func test_squad_budget_is_set_between_seasons_only() -> void:
+func test_squad_budget_is_set_by_the_board_before_the_season() -> void:
 	var s := _season()
 	assert_true(s.budget_open(), "open before the first match")
-	assert_eq(s.set_squad_budget(5000.0), "")
+	var b := s.board_budget()
+	assert_eq(float(b["suggested"]), float(config.division(0)["squad_wage"]), "no accounts yet: the division's usual figure")
+	assert_eq(s.club.squad_budget, float(b["suggested"]), "the board's figure to start with")
+	assert_ne(s.set_squad_budget(float(b["low"]) - 500.0), "", "not below the board's range")
+	assert_ne(s.set_squad_budget(float(b["high"]) + 500.0), "", "not above it")
+	assert_eq(s.set_squad_budget(float(b["high"])), "")
 	s.play_next()
 	assert_false(s.budget_open())
-	assert_ne(s.set_squad_budget(9000.0), "", "fixed during the season")
-	assert_eq(s.club.squad_budget, 5000.0)
+	assert_ne(s.set_squad_budget(float(b["low"])), "", "fixed during the season")
+	assert_eq(s.club.squad_budget, float(b["high"]))
 	while not s.is_over():
 		s.play_next()
-	assert_true(s.budget_open(), "the board meets after the last match")
-	assert_eq(s.set_squad_budget(9000.0), "")
+	assert_false(s.budget_open(), "closed until the next season starts")
+	s.start_next_season()
+	assert_true(s.budget_open(), "the board meets before the new season")
+	var nb := s.board_budget()
+	assert_eq(s.club.squad_budget, float(nb["suggested"]))
+	assert_almost_eq(float(nb["high"]), float(nb["suggested"]) * 1.25, 500.0, "about 25% either side")
+
+
+func test_the_board_spends_more_when_the_club_earns_more() -> void:
+	var poor := _season()
+	var rich := _season()
+	poor.club.cash = 0.0
+	rich.club.cash = 2e7
+	for s in [poor, rich]:
+		var ss: Season = s
+		ss.play_all()
+		ss.start_next_season()
+	assert_gt(float(rich.board_budget()["suggested"]), float(poor.board_budget()["suggested"]), "savings fund a bigger squad")
 
 
 func test_a_stand_can_be_shortened_for_a_refund() -> void:
@@ -342,3 +363,20 @@ func test_each_tier_has_its_own_seating() -> void:
 	var mixed_entry: Dictionary = r.stands[0]
 	assert_true(mixed_entry.has("mix"))
 	assert_gt(float(r.revenue.get("premium", 0.0)), 0.0, "hospitality from the premium tier")
+
+
+func test_the_needs_map_records_who_went_without() -> void:
+	var s := _season()   # one stand, no kiosks or toilets at all
+	var r := s.play_next()
+	while not r.home:
+		r = s.play_next()
+	assert_false(r.needs_map.is_empty(), "a row per stand section")
+	var wanted := 0
+	var unmet := 0
+	for sec in r.needs_map:
+		wanted += int(sec["kinds"]["food"][0])
+		unmet += int(sec["kinds"]["food"][1])
+	assert_eq(wanted, int(r.halftime["food"]["wanting"]))
+	assert_eq(unmet, wanted, "nothing to eat anywhere: everyone went without")
+	var back := MatchdayReport.from_dict(JSON.parse_string(JSON.stringify(r.to_dict())))
+	assert_eq(back.needs_map.size(), r.needs_map.size(), "saved and loaded")

@@ -4791,6 +4791,101 @@ func show_walk_info(on: bool, layout: Layout, config: SimConfig) -> void:
 	add_child(_info)
 
 
+var _needs: Node3D
+
+
+## Needs map: every stand and concourse tile tinted by the share of the fans
+## sitting there who went without `kind` at the last home match (green all
+## served, amber some, red many), with a label per stand. Drawn over everything.
+func show_needs_map(kind: String, layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
+	if _needs and is_instance_valid(_needs):
+		_needs.queue_free()
+		_needs = null
+	if kind == "" or report == null:
+		return
+	_needs = Node3D.new()
+	add_child(_needs)
+	# share per section (by its source tile), and per stand for the labels
+	var secs := {}   # stand -> Array of [Vector2i, share]
+	var per := Advice.by_stand(report, kind)
+	if kind == "gates":
+		for si in per:
+			secs[si] = [[Vector2i(-9999, -9999), float(per[si]["unmet"]) / maxf(1.0, float(per[si]["wanted"]))]]
+	else:
+		for sec in report.needs_map:
+			var k: Dictionary = sec["kinds"]
+			if not k.has(kind):
+				continue
+			var si := int(sec["stand"])
+			if not secs.has(si):
+				secs[si] = []
+			(secs[si] as Array).append([Vector2i(int(sec["tile"][0]), int(sec["tile"][1])), float(k[kind][1]) / maxf(1.0, float(k[kind][0]))])
+	var tiles := layout.stand_tile_map()
+	var conc := layout.concourse_tile_map(config)
+	for t in conc:
+		if not tiles.has(t):
+			tiles[t] = conc[t]
+	var xf: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	for t in tiles:
+		var tt: Vector2i = t
+		var si := int(tiles[t])
+		if not secs.has(si):
+			continue
+		var best := INF
+		var share := 0.0
+		for e in secs[si]:
+			var ea: Array = e
+			var d := float(absi((ea[0] as Vector2i).x - tt.x) + absi((ea[0] as Vector2i).y - tt.y))
+			if d < best:
+				best = d
+				share = float(ea[1])
+		var f := clampf(share / 0.3, 0.0, 1.0)   # 30% or more going without is as red as it gets
+		var c := Color(0.25, 0.85, 0.35).lerp(Color(1.0, 0.8, 0.2), clampf(f * 2.0, 0.0, 1.0)).lerp(Color(0.95, 0.25, 0.2), clampf(f * 2.0 - 1.0, 0.0, 1.0))
+		c.a = 0.6
+		xf.append(Transform3D(Basis().scaled(Vector3(0.94, 0.02, 0.94)), Vector3(tt.x + 0.5, 0.12, tt.y + 0.5)))
+		cols.append(c)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, cols[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var im := StandardMaterial3D.new()
+	im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	im.vertex_color_use_as_albedo = true
+	im.vertex_color_is_srgb = true
+	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	im.no_depth_test = true
+	im.render_priority = 2
+	mi.material_override = im
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_needs.add_child(mi)
+	for si in per:
+		var i := int(si)
+		if i >= layout.stands.size():
+			continue
+		var pct := roundi(100.0 * float(per[si]["unmet"]) / maxf(1.0, float(per[si]["wanted"])))
+		var l := Label3D.new()
+		l.text = ("%d%% went without" % pct) if kind != "gates" else ("%d%% late" % pct)
+		if pct == 0:
+			l.text = "✓ all served" if kind != "gates" else "✓ all in on time"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.fixed_size = true
+		l.pixel_size = 0.0007
+		l.font_size = 34
+		l.outline_size = 10
+		l.no_depth_test = true
+		l.modulate = Color(0.6, 1.0, 0.6) if pct < 3 else (Color(1.0, 0.85, 0.3) if pct < 15 else Color(1.0, 0.5, 0.4))
+		var bb := stand_aabb(layout.stands[i], layout.pitch)
+		l.position = bb.get_center() + Vector3(0, bb.size.y / 2.0 + 1.5, 0)
+		_needs.add_child(l)
+
+
 var _grid: MultiMeshInstance3D
 
 

@@ -33,8 +33,7 @@ func _init() -> void:
 	var lay := Layout.create(config, "Autoplay")
 	lay.placed_gates = true   # like a player in a new game: the bot puts its own gates down
 	game = Season.create(config, lay, seed)
-	if strategy == "cheap":
-		game.set_squad_budget(config.num("league/min_squad_budget"))
+	set_squad()
 	print("strategy: ", strategy)
 	print("division / promoted per season shown at line end")
 	print("season  W-D-L  fans start->end   avg crowd  capacity  atmos  mood  cash end   stands/facilities")
@@ -64,8 +63,8 @@ func _init() -> void:
 		print("        late fans total %d, cash %s, mood %.0f" % [late, Season.money(game.club.cash), game.club.mood])
 		print("        per match: in %dk (%s) | out %dk (%s)" % [roundi(float(r.revenue.get("total", 0.0)) / r.matches / 1000.0), ", ".join(keys),
 			roundi(float(r.costs.get("total", 0.0)) / r.matches / 1000.0), ", ".join(ckeys)])
-		set_squad(r)
 		game.start_next_season()
+		set_squad()
 	quit(0)
 
 
@@ -260,30 +259,12 @@ func grow_stands() -> bool:
 	return false
 
 
-## Squad budget for next season, like a chairman would set it: about 55% of
-## income, topped up from savings, and a push to compete after promotion.
-func set_squad(r: SeasonReport) -> void:
-	var income := float(r.revenue.get("total", 0.0)) / maxf(1.0, r.matches)
-	var matches := 2.0 * (config.integer("league/teams") - 1)
-	if strategy == "cheap":
-		game.set_squad_budget(config.num("league/min_squad_budget"))
-		return
-	if strategy == "allin":
-		# all income and all savings (bar a small float) go on wages
-		var all_in := income + maxf(0.0, game.club.cash - RESERVE * 5.0) / matches
-		game.set_squad_budget(maxf(1000.0, roundf(all_in / 500.0) * 500.0))
-		return
-	var target := income * 0.55
-	# spend spare savings over about three seasons (keep a buffer for building)
-	var spare := game.club.cash - 2_000_000.0
-	if spare > 0.0:
-		target += spare / (matches * 3.0)
-	# a newly promoted side spends to survive, if it can afford a season of it
-	var div := game.club.division + (1 if game.promotion_earned() else (-1 if game.relegated() else 0))
-	var norm := float(config.division(div)["squad_wage"])
-	if target < norm and game.club.cash > (norm - target) * matches:
-		target = norm
-	game.set_squad_budget(maxf(1000.0, roundf(target / 500.0) * 500.0))
+## Squad budget for the new season, within what the board allows: the
+## board's figure (balanced), its lowest (cheap) or its highest (all in).
+func set_squad() -> void:
+	var b := game.board_budget()
+	var key := "low" if strategy == "cheap" else ("high" if strategy == "allin" else "suggested")
+	game.set_squad_budget(float(b[key]))
 
 
 func grow_facilities() -> bool:

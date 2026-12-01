@@ -44,6 +44,7 @@ static func create(p_config: SimConfig, p_layout: Layout, p_seed: int) -> Season
 	s.club.cash -= s.build_spend
 	s._rng.seed = p_seed
 	s._make_fixtures()
+	s.club.squad_budget = float(s.board_budget()["suggested"])
 	return s
 
 
@@ -411,6 +412,7 @@ func start_next_season() -> void:
 	_mark_start()
 	_make_fixtures()
 	_check_administration()
+	club.squad_budget = float(board_budget()["suggested"])
 
 
 ## Too deep in debt at the start of a season: administration. Points come off
@@ -528,10 +530,37 @@ func forecast() -> MatchdayReport:
 	return null
 
 
-## The squad budget is set once a season, at the board meeting between
-## seasons (before the first match, or once the last one is played).
+## The squad budget is set once a season, at the board meeting before the
+## first match.
 func budget_open() -> bool:
-	return reports.is_empty() or is_over()
+	return reports.is_empty()
+
+
+## What the board offers for wages this season, from the club's money:
+## board/wage_income_share of last season's income per match, plus savings
+## above board/wage_reserve spread over board/wage_savings_seasons (debt has its
+## own price: interest, then administration); a newly promoted side gets the division's usual figure if
+## the bank can carry it. Before the first season, with no accounts yet, it is
+## the division's usual figure. The player picks within board/wage_range either
+## side. -> { suggested, low, high }
+func board_budget() -> Dictionary:
+	var norm := float(config.division(club.division)["squad_wage"])
+	var matches := 2.0 * (config.integer("league/teams") - 1)
+	var target := norm
+	if not history.is_empty():
+		var last: SeasonReport = history[-1]
+		target = float(last.revenue.get("total", 0.0)) / maxf(1.0, last.matches) * config.num("board/wage_income_share")
+		target += maxf(0.0, club.cash - config.num("board/wage_reserve")) / (matches * config.num("board/wage_savings_seasons"))
+		if last.promoted and target < norm and club.cash > (norm - target) * matches:
+			target = norm
+	var lo_cap := config.num("league/min_squad_budget")
+	var step := config.num("board/wage_step")
+	var r := config.num("board/wage_range")
+	target = clampf(target, lo_cap, wage_cap())
+	var sug := maxf(lo_cap, roundf(target / step) * step)
+	var low := maxf(lo_cap, roundf(sug * (1.0 - r) / step) * step)
+	var high := minf(wage_cap(), roundf(sug * (1.0 + r) / step) * step)
+	return { "suggested": sug, "low": low, "high": maxf(low, high) }
 
 
 ## Squad spend per match (wages) for the season. More spend = a stronger team.
@@ -542,6 +571,9 @@ func set_squad_budget(amount: float) -> String:
 		return "the squad needs at least %s a match" % money(config.num("league/min_squad_budget"))
 	if amount > wage_cap():
 		return "in administration: wages are capped at %s a match until the debts are cleared" % money(wage_cap())
+	var b := board_budget()
+	if amount < float(b["low"]) - 0.5 or amount > float(b["high"]) + 0.5:
+		return "the board allows %s to %s a match this season" % [money(b["low"]), money(b["high"])]
 	club.squad_budget = amount
 	return ""
 

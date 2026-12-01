@@ -37,6 +37,7 @@ var division: int
 
 var facilities: Array[Dictionary] = []   # per-facility queue results
 var halftime: Dictionary = {}            # kind -> {wanting, served, lost, unreachable}
+var needs_map: Array[Dictionary] = []    # per stand section: stand, tile [x, y], kinds {kind: [wanting, unmet]}
 var competition: String = "league"
 var comp_name: String = ""
 var stage: String = ""
@@ -70,7 +71,7 @@ func to_dict() -> Dictionary:
 		"atmosphere": atmosphere, "pitch_quality": pitch_quality, "home_advantage": home_advantage,
 		"probabilities": probabilities, "roll": roll, "result": result,
 		"home_goals": home_goals, "away_goals": away_goals, "evening": evening, "home": home, "round": round, "events": events, "weather": weather, "division": division,
-		"facilities": facilities, "halftime": halftime,
+		"facilities": facilities, "halftime": halftime, "needs_map": needs_map,
 		"revenue": revenue, "lost_food_sales": lost_food_sales, "costs": costs, "net": net, "ingress": ingress, "competition": competition, "comp_name": comp_name, "stage": stage,
 		"knockout": knockout, "penalties": penalties, "group_points": group_points,
 		"mood_before": mood_before, "mood_change": mood_change, "mood_after": mood_after,
@@ -106,6 +107,12 @@ static func from_dict(d: Dictionary) -> MatchdayReport:
 					r.demand[k] = int(r.demand[k])
 			"seed", "attendance", "capacity", "transport_turned_away", "home_goals", "away_goals", "division", "round", "group_points": r.set(key, int(d[key]))
 			"layout_facilities": r.layout_facilities.assign(d[key])
+			"needs_map":
+				r.needs_map.assign(d[key])
+				for sec in r.needs_map:
+					sec["stand"] = int(sec["stand"])
+					for kind in sec["kinds"]:
+						sec["kinds"][kind] = [int(sec["kinds"][kind][0]), int(sec["kinds"][kind][1])]
 			"ingress":
 				r.ingress = d[key]
 				if r.ingress.has("late"):

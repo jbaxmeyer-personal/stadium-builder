@@ -71,16 +71,31 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **A home match** (about 20 seconds, click anywhere to skip): three shots of the fans
   arriving as the ground fills (different each time), the teams walking out, a 90-minute
   ticker with the crowd up for every goal, then full time: Back to building, Match report
-  or Next match. The **match report** has sections (Getting in, Half-time, Getting here,
-  Money, Mood); every problem names its stand or concourse, and Show me flies the camera
-  there and marks it on the ground.
+  or Next match. The **match report** opens with **What the fans wanted**: a bar per need
+  (a ticket, getting here, in by kick-off, food, drinks, toilets, the shop) showing who got
+  it, who gave up queueing and who had nothing near, with tips on what to build and where.
+  Then sections (Getting in, Half-time, Getting here, Money, Mood); every problem names its
+  stand or concourse, and Show me flies the camera there and marks it on the ground.
+- **Needs map** (the Needs view toggle, or Map in the report): the stands and concourses
+  tinted green to red by how many fans there went without food, drinks, toilets, the shop
+  or a timely way in at the last home match. Build where it's red.
+- **Advisor** (Tips in the top bar): short suggestions on what to build next and where,
+  each with Show me or Map. It never builds anything. After a match where something went
+  badly wrong it speaks up once.
+- **Sim rest of season** (under Play match) plays every match left at once and opens the
+  **season report**: the result and the board's verdict, every result, points through the
+  season, the table, each home crowd against capacity, profit per match and the full
+  ledger, the fans, what they wanted over the whole season and what to build next. The
+  season-end card has a Full season report button too.
 - **Play match** (Matchday mode) plays the next matchday: your game (home or away) and the
   rest of the league. Seasons are a 20-team league, home and away (38 matchdays); the top 3
   go up and the bottom 3 go down (none up from the First, none down from the Fourth). The result card shows your score, scorers, shots, possession, league position
   and the money in and out; the trophy button opens the table, all results, your fixtures
   and the **squad budget** (players' wages per match: spend more for a stronger team). The
-  budget is set once a season, at the **board meeting** between seasons, with the board's
-  targets; it stays fixed during the season.
+  **board** sets it before every season, the first one included: about 55% of last
+  season's income per match plus some of any savings (a typical side's figure before
+  the first season). At the **board meeting** you can nudge it up to 25% either way; it
+  stays fixed during the season.
 - **Mouse:** wheel zooms toward the cursor; left-drag on the ground moves the map;
   right-drag rotates and tilts; middle-drag also moves. A click (no drag) uses the tool.
 - **Start:** a new game is a plot in the middle of town with the pitch in the middle. Move

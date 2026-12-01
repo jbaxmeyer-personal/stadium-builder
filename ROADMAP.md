@@ -144,6 +144,10 @@ watch it (and your club) grow. Decisions matter, but a sensible player always gr
   previews, turning buildings before placing, the plan showing moved buildings (Phase 2);
   a sectioned match report that flies to each problem, and a short skippable match with
   arrival shots, a walk-out and a ticker (Phase 3)
+- The board sets the squad budget from the club's money (you nudge it ±25%) and meets
+  before season 1 too; the match report shows what fans wanted and whether they got it,
+  with a needs map (green to red per stand section), an advisor with tips, a full season
+  report and Sim rest of season
 
 ## Principle: everything comes in versions
 

@@ -20,7 +20,7 @@ func _season(seed := 7) -> Season:
 
 func test_a_minimum_squad_struggles_but_wins_sometimes() -> void:
 	var s := _season()
-	assert_eq(s.set_squad_budget(config.num("league/min_squad_budget")), "")
+	s.club.squad_budget = config.num("league/min_squad_budget")   # the strength model, not the board
 	while not s.is_over():
 		s.play_next()
 	var row: Dictionary = s.league.table().filter(func(x: Dictionary) -> bool: return int(x["team"]) == 0)[0]
@@ -51,7 +51,8 @@ func test_deep_debt_means_administration() -> void:
 	var row: Dictionary = s.league.table().filter(func(x: Dictionary) -> bool: return int(x["team"]) == 0)[0]
 	assert_eq(int(row["pts"]), -config.integer("economy/administration_points"), "points deducted")
 	assert_ne(s.set_squad_budget(1e7), "", "wages capped")
-	assert_eq(s.set_squad_budget(1000.0), "")
+	assert_lte(float(s.board_budget()["high"]), s.wage_cap(), "the board keeps within the cap")
+	assert_eq(s.set_squad_budget(float(s.board_budget()["low"])), "")
 	var back := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save())))
 	assert_true(back.club.administration)
 	assert_eq(int(back.league.deductions.get(0, 0)), config.integer("economy/administration_points"))

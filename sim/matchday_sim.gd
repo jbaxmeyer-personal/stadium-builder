@@ -88,6 +88,7 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 	var ht := simulate_halftime(config, layout, r.stands, club.prices, club.staff_level("catering"))
 	r.facilities = ht["facilities"]
 	r.halftime = ht["kinds"]
+	r.needs_map = ht["sections"]
 
 	# 5. Money
 	compute_finances(config, layout, club, r)
@@ -461,6 +462,7 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 		arrivals.append(0)
 		walk_sum.append(0.0)
 	var kinds := {}
+	var sec_list: Array[Dictionary] = []
 	var kind_list := kinds(config)
 	for kind in kind_list:
 		kinds[kind] = { "wanting": 0, "served": 0, "lost": 0, "unreachable": 0, "price": float(prices.get(kind, 1.0)) }
@@ -476,6 +478,9 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 		var assigned := 0
 		for k in sections.size():
 			var sec: Dictionary = sections[k]
+			# per section, per kind: [wanting, unreachable, facility index] for the needs map
+			var sec_out := { "stand": si, "tile": [sec["source"].x, sec["source"].y], "kinds": {} }
+			sec_list.append(sec_out)
 			# Last section takes the rounding remainder so fans are conserved.
 			var fans := att - assigned if k == sections.size() - 1 else roundi(att * sec["weight"])
 			assigned += fans
@@ -490,6 +495,9 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 				for kind in kind_list:
 					var wanting := roundi(tier_fans * config.num("halftime/share/" + kind) * float(buy[kind]))
 					kinds[kind]["wanting"] += wanting
+					if not sec_out["kinds"].has(kind):
+						sec_out["kinds"][kind] = []
+					var sk: Array = sec_out["kinds"][kind]
 					var best := -1
 					var best_d := INF
 					for fi in layout.facilities.size():
@@ -500,6 +508,7 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 						if d < best_d:
 							best_d = d
 							best = fi
+					sk.append([wanting, best])
 					if best == -1:
 						kinds[kind]["unreachable"] += wanting
 						kinds[kind]["lost"] += wanting
@@ -508,6 +517,9 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 					walk_sum[best] += wanting * 2.0 * best_d / speed
 
 	var facilities: Array[Dictionary] = []
+	var lost_share := []
+	lost_share.resize(layout.facilities.size())
+	lost_share.fill(0.0)
 	for fi in layout.facilities.size():
 		var f := layout.facilities[fi]
 		var ft := config.facility_type(f.type_id)
@@ -522,8 +534,22 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 		q["lost_sales"] = q["lost"] * ft.spend_per_customer
 		kinds[ft.kind]["served"] += q["served"]
 		kinds[ft.kind]["lost"] += q["lost"]
+		lost_share[fi] = float(q["lost"]) / float(arrivals[fi]) if arrivals[fi] > 0 else 0.0
 		facilities.append(q)
-	return { "facilities": facilities, "kinds": kinds }
+	# needs map: each section's fans who wanted something and went without
+	# (nothing in reach, or gave up in the queue) -> kind: [wanting, unmet]
+	for sec in sec_list:
+		var out := {}
+		for kind in sec["kinds"]:
+			var w := 0
+			var unmet := 0.0
+			for e in sec["kinds"][kind]:
+				var ea: Array = e
+				w += int(ea[0])
+				unmet += float(ea[0]) if int(ea[1]) == -1 else float(ea[0]) * float(lost_share[int(ea[1])])
+			out[kind] = [w, roundi(unmet)]
+		sec["kinds"] = out
+	return { "facilities": facilities, "kinds": kinds, "sections": sec_list }
 
 
 const REVENUE_BY_KIND := { "food": "food", "drink": "drinks", "merch": "merch" }

@@ -102,6 +102,11 @@
     "catering_per_stall": 120
   },
   "board": {
+    "wage_income_share": 0.55,
+    "wage_reserve": 2000000,
+    "wage_savings_seasons": 3,
+    "wage_range": 0.25,
+    "wage_step": 500,
     "reward_wages": 3.0,
     "push_places": 6,
     "crowd_growth": 1.08

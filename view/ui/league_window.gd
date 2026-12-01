@@ -29,7 +29,7 @@ func _ready() -> void:
 	if tab == "meeting":
 		# between seasons: the board sets the year's squad budget and targets
 		var g: Season = m.game
-		add_child(_lbl("Season %d in the %s. Set what the club spends on players this season: it stays fixed until the next meeting." % [g.season_number, m.config.division(g.club.division)["name"]], 13, C_TEXT))
+		add_child(_lbl("Season %d in the %s. The board sets the players' budget from the club's money; you can nudge it. It stays fixed all season." % [g.season_number, m.config.division(g.club.division)["name"]], 13, C_TEXT))
 		add_child(_squad_box())
 		add_child(_board_box())
 		var go := Button.new()
@@ -82,26 +82,53 @@ func _squad_box() -> Control:
 	h.add_theme_constant_override("separation", 8)
 	h.add_child(_lbl("SQUAD BUDGET", 11, C_MUTED))
 	var wage: float = g.club.wage(m.config)
-	var open: bool = g.budget_open()
-	if open:
-		var minus := Button.new()
-		minus.text = "  −  "
-		minus.pressed.connect(func(): _budget(wage / 1.25))
-		h.add_child(minus)
-	h.add_child(_lbl("%s per match" % Season.money(wage), 16, C_ACCENT))
-	if open:
-		var plus := Button.new()
-		plus.text = "  +  "
-		plus.pressed.connect(func(): _budget(wage * 1.25))
-		h.add_child(plus)
-	else:
-		h.add_child(_lbl("(fixed until the board meets after the season)", 11, C_MUTED))
-	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))))
-	h.add_child(_lbl("   Team strength: %s of %d" % [_ord(rank), g.league.teams.size()], 14, C_GOOD if rank <= 3 else (C_TEXT if rank <= 8 else C_BAD)))
+	var meeting := tab == "meeting" and g.budget_open()
+	var amount := _lbl("%s per match" % Season.money(wage), 16, C_ACCENT)
+	h.add_child(amount)
+	if not meeting:
+		h.add_child(_lbl("· set by the board for the season", 11, C_MUTED))
+	var strength := _lbl("", 14, C_TEXT)
+	h.add_child(strength)
 	box.add_child(h)
+	_strength(strength, wage)
 	var norm: float = float(m.config.division(g.club.division)["squad_wage"])
-	box.add_child(_lbl("Players' wages, paid every match (home and away). Spend more for a stronger team; luck still plays a part. A typical %s side spends %s.\nThe club also pays overheads of %s a match, plus stewards for every fan at home." % [
-		m.config.division(g.club.division)["name"], Season.money(norm), Season.money(float(m.config.division(g.club.division).get("overheads_per_match", 0.0)))], 11, C_MUTED))
+	if meeting:
+		var b: Dictionary = g.board_budget()
+		var sl := HSlider.new()
+		sl.min_value = float(b["low"])
+		sl.max_value = float(b["high"])
+		sl.step = m.config.num("board/wage_step")
+		sl.value = clampf(wage, sl.min_value, sl.max_value)
+		sl.custom_minimum_size = Vector2(420, 24)
+		sl.value_changed.connect(func(v: float):
+			amount.text = "%s per match" % Season.money(v)
+			_strength(strength, v)
+			g.set_squad_budget(v))
+		sl.drag_ended.connect(func(_changed: bool): m._refresh())
+		var sr := HBoxContainer.new()
+		sr.add_theme_constant_override("separation", 8)
+		sr.add_child(_lbl(Season.money(float(b["low"])), 11, C_MUTED))
+		sr.add_child(sl)
+		sr.add_child(_lbl(Season.money(float(b["high"])), 11, C_MUTED))
+		var reset := Button.new()
+		reset.text = "Board's figure"
+		reset.pressed.connect(func(): sl.value = float(b["suggested"]); m._report_err(g.set_squad_budget(sl.value)); m._refresh())
+		sr.add_child(reset)
+		box.add_child(sr)
+		var why := ""
+		if g.history.is_empty():
+			why = "No accounts yet, so the board starts you on what a typical %s side spends (%s)." % [m.config.division(g.club.division)["name"], Season.money(norm)]
+		else:
+			var last: SeasonReport = g.history[-1]
+			why = "The board offers %s: about %d%% of last season's income (%s a match)%s. You can go up to %d%% either way." % [
+				Season.money(float(b["suggested"])), roundi(m.config.num("board/wage_income_share") * 100.0),
+				Season.money(float(last.revenue.get("total", 0.0)) / maxf(1.0, last.matches)),
+				", plus some of your savings" if m.real_cash() > m.config.num("board/wage_reserve") else "",
+				roundi(m.config.num("board/wage_range") * 100.0)]
+		box.add_child(_wrap(why + " Wages are paid every match, home and away. More spend means a stronger team, but luck still plays a part.", 11, C_MUTED))
+	else:
+		box.add_child(_wrap("Wages are paid every match, home and away. A typical %s side spends %s. Overheads are %s a match, plus stewards for every fan at home." % [
+			m.config.division(g.club.division)["name"], Season.money(norm), Season.money(float(m.config.division(g.club.division).get("overheads_per_match", 0.0)))], 11, C_MUTED))
 	if g.club.administration:
 		box.add_child(_lbl("⚠ IN ADMINISTRATION: %d points deducted, wages capped at %s a match until the club is back in the black." % [
 			m.config.integer("economy/administration_points"), Season.money(g.wage_cap())], 12, C_BAD))
@@ -109,6 +136,20 @@ func _squad_box() -> Control:
 		var limit: float = m.config.num("economy/administration_debt_wages") * norm
 		box.add_child(_lbl("⚠ In debt: interest is charged every match. Below -%s at the end of a season the club goes into administration." % Season.money(limit).substr(1), 12, C_BAD))
 	return box
+
+
+func _strength(l: Label, wage: float) -> void:
+	var g: Season = m.game
+	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))))
+	l.text = "   Team strength: %s of %d" % [_ord(rank), g.league.teams.size()]
+	l.add_theme_color_override("font_color", C_GOOD if rank <= 3 else (C_TEXT if rank <= 8 else C_BAD))
+
+
+func _wrap(t: String, size: int, c: Color) -> Label:
+	var l := _lbl(t, size, c)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(700, 0)
+	return l
 
 
 ## The board's targets for this season, ticked off as they're met.
@@ -120,20 +161,6 @@ func _board_box() -> Control:
 		var ok: bool = g.objective_met(o)
 		box.add_child(_lbl("%s  %s  ·  %s bonus" % ["✓" if ok else "○", String(o["text"]), Season.money(float(o["reward"]))], 13, C_GOOD if ok else C_TEXT))
 	return box
-
-
-func _budget(v: float) -> void:
-	var step := 500.0 if v < 20000.0 else 1000.0
-	m._report_err(m.game.set_squad_budget(maxf(1000.0, roundf(v / step) * step)))
-	m._refresh()
-	var w = get_parent().get_parent()
-	if w and w.has_method("queue_free"):
-		if tab == "meeting":
-			(func():
-				m.ui._toggle_window("board")
-				m.ui._toggle_window("board")).call_deferred()
-		else:
-			(func(): m.ui.open_league(tab)).call_deferred()
 
 
 # --- tables --------------------------------------------------------------------------

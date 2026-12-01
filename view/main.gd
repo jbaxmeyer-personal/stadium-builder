@@ -464,6 +464,10 @@ func _md_full_time() -> void:
 	ui.md_ticker("", "")
 	ui.show_matchday(_md_report)
 	ui.refresh()   # the result card, now the score is known
+	# the advisor speaks up once when something went badly wrong
+	var tips := Advice.tips(_md_report, game.layout)
+	if not tips.is_empty() and int(tips[0]["weight"]) >= roundi(0.1 * maxf(1.0, float(_md_report.attendance))):
+		ui.toast("Advisor: " + String(tips[0]["text"]))
 
 
 ## One click anywhere skips the build-up and the ticker.
@@ -776,6 +780,31 @@ func _click(tile: Vector2i) -> void:
 	_refresh()
 
 
+## Plays every match left this season at once (no matchday show), then opens
+## the season report. Once the season is over it just opens the report.
+func sim_season() -> void:
+	if game.is_over():
+		ui._toggle_window("season_report")
+		return
+	if plan_open():
+		_say("Confirm or cancel your building plan first.")
+		return
+	if not game.layout.pitch_placed or game.layout.stands.is_empty():
+		_say("Build your pitch and a stand first.")
+		return
+	var left := game.fixtures.size() - game.reports.size()
+	ui.confirm("Sim the rest of the season?", "%d matches will be played at once. You can't build between them." % left, "Sim season", func():
+		plan_end()
+		_matchday_end()
+		while not game.is_over():
+			last_report = game.play_next()
+		_autosave()
+		_say("Season over: here's how it went.")
+		_world_sig = 0
+		_refresh()
+		ui._toggle_window("season_report"))
+
+
 ## Top-left tile for a pitch centred on `tile`.
 func _pitch_at(tile: Vector2i) -> Vector2i:
 	return tile - game.layout.pitch.size / 2
@@ -959,6 +988,7 @@ func _kick_off() -> void:
 	_say("Welcome to %s! Pick a stand type and drag it out from the touchline." % game.club.stadium_name)
 	_autosave()
 	_say("New club, empty plot. Build your first stand!")
+	ui._toggle_window("board")   # the board meets before the first season too
 
 
 # --- Geometry helpers (view-side; read-only on sim state) -----------------
@@ -1557,6 +1587,30 @@ func fly_to(at: Vector3, stand := -1) -> void:
 	_refresh()
 
 
+var needs_kind := ""   # the needs map on show ("" none)
+
+
+## The latest home match this season (or the last report if it was at home).
+func last_home_report() -> MatchdayReport:
+	for i in range(game.reports.size() - 1, -1, -1):
+		if game.reports[i].home:
+			return game.reports[i]
+	return last_report if last_report != null and last_report.home else null
+
+
+## Needs map: where fans went without `kind` at the last home match ("" hides it).
+func show_needs_map(kind: String) -> void:
+	var r := last_home_report()
+	if kind != "" and r == null:
+		_say("Play a home match first: the needs map shows how the last one went.")
+		kind = ""
+	needs_kind = kind
+	if kind != "" and layer != "concourse" and kind != "gates":
+		_set_layer("concourse")
+	renderer.show_needs_map(kind, game.layout, config, r)
+	ui.show_needs_bar(kind)
+
+
 ## Info view on/off: how far fans walk to the stands from every tile.
 func toggle_walk_info() -> void:
 	walk_info = not walk_info
@@ -1649,6 +1703,8 @@ func _sync_world() -> void:
 		renderer.build_layout(game.layout, config, last_report, selected, c)
 		if walk_info:
 			renderer.show_walk_info(true, game.layout, config)
+		if needs_kind != "":
+			renderer.show_needs_map(needs_kind, game.layout, config, last_home_report())
 	_update_hover()
 
 
