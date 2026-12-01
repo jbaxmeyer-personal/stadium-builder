@@ -2517,7 +2517,11 @@ func _sync_side() -> void:
 		return
 	var vp := get_viewport_rect().size
 	var can := mode == "build" and (new_game_screen == null or not is_instance_valid(new_game_screen))
-	side.visible = can and not side_collapsed and not side_auto_hidden
+	var win_open := false
+	for k in windows:
+		if is_instance_valid(windows[k]):
+			win_open = true
+	side.visible = can and not side_collapsed and not side_auto_hidden and not win_open
 	side_tab.visible = can and side_collapsed
 	side_tab.position = Vector2(12, 70)
 	side.position = Vector2(12, 70)
@@ -2817,6 +2821,7 @@ func open_league(p_tab := "table") -> void:
 
 func _toggle_window(id: String) -> void:
 	refresh_result.call_deferred()   # the result card steps aside while a window is open
+	_sync_side.call_deferred()       # and the build menu tucks away
 	if windows.has(id) and is_instance_valid(windows[id]):
 		windows[id].queue_free()
 		windows.erase(id)
