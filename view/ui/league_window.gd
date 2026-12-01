@@ -122,13 +122,12 @@ func _squad_box() -> Control:
 		box.add_child(sr)
 		var why := ""
 		if g.history.is_empty():
-			why = "No accounts yet, so the board starts you on what a typical %s side spends (%s)." % [m.config.division(g.club.division)["name"], Season.money(norm)]
+			why = "No accounts yet. The board wants an average home crowd of %s this season and budgets from what that would bring in: about %s a match, less %s of running costs." % [
+				Season.number(g.first_crowd_target()), Season.money(float(b["income"])), Season.money(float(b["costs"]))]
 		else:
-			var last: SeasonReport = g.history[-1]
-			why = "The board offers %s: about %d%% of last season's income (%s a match)%s. You can go up to %d%% either way." % [
-				Season.money(float(b["suggested"])), roundi(m.config.num("board/wage_income_share") * 100.0),
-				Season.money(float(last.revenue.get("total", 0.0)) / maxf(1.0, last.matches)),
-				", plus some of your savings" if m.real_cash() > m.config.num("board/wage_reserve") else "",
+			why = "What the club can sustain: about %s a match coming in, less %s of running costs (for this division)%s. You can go up to %d%% either way." % [
+				Season.money(float(b["income"])), Season.money(float(b["costs"])),
+				", plus a little from your savings" if m.real_cash() > m.config.num("board/wage_reserve") else "",
 				roundi(m.config.num("board/wage_range") * 100.0)]
 		box.add_child(_wrap(why + " Wages are paid every match, home and away. More spend means a stronger team, but luck still plays a part.", 11, C_MUTED))
 	else:
@@ -143,11 +142,18 @@ func _squad_box() -> Control:
 	return box
 
 
+## A rough read on the squad, not a ranking: five bands whose edges shift a
+## little each season, so you have to judge it.
 func _strength(l: Label, wage: float) -> void:
 	var g: Season = m.game
 	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))))
-	l.text = "   Team strength: %s of %d" % [_ord(rank), g.league.teams.size()]
-	l.add_theme_color_override("font_color", C_GOOD if rank <= 3 else (C_TEXT if rank <= 8 else C_BAD))
+	var n: int = g.league.teams.size()
+	var fuzz := (absi(hash([g.seed, g.season_number, "strength"])) % 5) - 2
+	var f := clampf(float(rank - 1 + fuzz) / float(maxi(1, n - 1)), 0.0, 1.0)
+	var bands := [["Strong", C_GOOD], ["Above average", C_GOOD], ["Average", C_TEXT], ["Below average", C_BAD], ["Well below average", C_BAD]]
+	var bd: Array = bands[mini(4, int(f * 5.0))]
+	l.text = "   Squad: %s" % bd[0]
+	l.add_theme_color_override("font_color", bd[1])
 
 
 func _wrap(t: String, size: int, c: Color) -> Label:

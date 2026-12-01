@@ -16,7 +16,14 @@
       "reward": 150000,
       "unlocks": [
         "video_board",
-        "ticket_office",
+        "ticket_office"
+      ]
+    },
+    {
+      "fans": 10000,
+      "name": "Sponsors come calling",
+      "reward": 50000,
+      "unlocks": [
         "naming_rights"
       ]
     },

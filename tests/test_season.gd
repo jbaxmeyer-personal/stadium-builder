@@ -129,16 +129,16 @@ func test_seasons_chain_and_keep_club_state() -> void:
 	assert_eq(s.history.size(), 1)
 	assert_eq(s.reports.size(), 0)
 	assert_eq(s.club.fanbase, fans)
-	assert_eq(s.club.cash, cash)
+	assert_eq(s.club.cash, cash + s.history[0].board_bonus, "plus any board bonus")
 	s.play_next()
-	assert_eq(s.summary().cash_start, cash)
+	assert_eq(s.summary().cash_start, cash + s.history[0].board_bonus)
 
 
 func test_fanbase_grows_for_a_reasonable_club() -> void:
 	var s := _season(SB, 4)
 	var start := s.club.fanbase
 	s.play_all()
-	assert_gt(s.club.fanbase, start * 1.2, "a decent stadium should grow its fanbase over a season")
+	assert_gt(s.club.fanbase, start * 1.05, "a decent stadium should grow its fanbase over a season, even on the board's first, careful budget")
 
 
 func test_corner_resize_keeps_it_square() -> void:

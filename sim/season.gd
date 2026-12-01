@@ -44,8 +44,8 @@ static func create(p_config: SimConfig, p_layout: Layout, p_seed: int) -> Season
 	s.club.cash -= s.build_spend
 	s._rng.seed = p_seed
 	s._make_fixtures()
-	s.club.squad_budget = float(s.board_budget()["suggested"])
 	Sponsorship.fill_auto(p_config, s.club.deals, p_seed, s.season_number, s.club.division, 0.0)
+	s.club.squad_budget = float(s.board_budget()["suggested"])
 	return s
 
 
@@ -361,9 +361,10 @@ func board_objectives() -> Array[Dictionary]:
 		target = maxi(promoted_places(), config.integer("board/push_places"))
 		text = "Push for the top: finish in the top %d" % target
 	out.append({ "kind": "position", "target": target, "reward": reward, "text": text })
+	var crowd := first_crowd_target()
 	if last != null and last.home_avg() > 0.0:
-		var crowd := roundi(last.home_avg() * config.num("board/crowd_growth") / 100.0) * 100
-		out.append({ "kind": "crowd", "target": crowd, "reward": reward, "text": "Average home crowd of %d or more" % crowd })
+		crowd = maxi(100, roundi(last.home_avg() * config.num("board/crowd_growth") / 100.0) * 100)
+	out.append({ "kind": "crowd", "target": crowd, "reward": reward, "text": "Average home crowd of %s or more" % number(crowd) })
 	return out
 
 
@@ -542,24 +543,40 @@ func budget_open() -> bool:
 	return reports.is_empty()
 
 
-## What the board offers for wages this season, from the club's money:
-## board/wage_income_share of last season's income per match, plus savings
-## above board/wage_reserve spread over board/wage_savings_seasons (debt has its
-## own price: interest, then administration); a newly promoted side gets the division's usual figure if
-## the bank can carry it. Before the first season, with no accounts yet, it is
-## the division's usual figure. The player picks within board/wage_range either
-## side. -> { suggested, low, high }
+## The board's home-crowd target for the first season: a share of the
+## supporters the club starts with (it tells you how big a ground to build).
+func first_crowd_target() -> int:
+	return maxi(100, roundi(start_fanbase * config.num("board/first_crowd_share") / 100.0) * 100)
+
+
+## What the board offers for wages this season: what the club can sustain.
+## That is last season's income per match less its running costs other than
+## wages (moved to this division's TV money and overheads after a promotion or
+## relegation), plus a small top-up from savings above board/wage_reserve
+## spread over board/wage_savings_seasons. Before the first season it projects
+## the income of its crowd target instead. The player picks within
+## board/wage_range either side. -> { suggested, low, high, income, costs }
 func board_budget() -> Dictionary:
-	var norm := float(config.division(club.division)["squad_wage"])
 	var matches := 2.0 * (config.integer("league/teams") - 1)
-	var target := norm
-	if not history.is_empty():
+	var div := config.division(club.division)
+	var income := 0.0
+	var costs := 0.0
+	if history.is_empty():
+		var crowd := float(first_crowd_target())
+		var deals := Sponsorship.per_match(config, club.deals)
+		income = 0.5 * crowd * config.num("board/first_income_per_fan") + float(div["tv_per_match"]) + float(deals["naming"]) + float(deals["deals"])
+		costs = float(div.get("overheads_per_match", 0.0)) + 0.5 * crowd * config.num("economy/stewarding_per_fan") + config.num("board/first_upkeep_per_match")
+	else:
 		var last: SeasonReport = history[-1]
-		target = float(last.revenue.get("total", 0.0)) / maxf(1.0, last.matches) * config.num("board/wage_income_share")
+		var n := maxf(1.0, last.matches)
+		var was := config.division(clampi(last.division, 0, config.divisions.size() - 1))
+		income = float(last.revenue.get("total", 0.0)) / n + float(div["tv_per_match"]) - float(was["tv_per_match"])
+		costs = (float(last.costs.get("total", 0.0)) - float(last.costs.get("wages", 0.0))) / n \
+			+ float(div.get("overheads_per_match", 0.0)) - float(was.get("overheads_per_match", 0.0))
+	var target := income - costs
+	if not history.is_empty():
+		# a club that has saved up over seasons may risk a little of it
 		target += maxf(0.0, club.cash - cash_float - config.num("board/wage_reserve")) / (matches * config.num("board/wage_savings_seasons"))
-		var real := club.cash - cash_float
-		if last.promoted and target < norm and real > (norm - target) * matches:
-			target = norm
 	var lo_cap := config.num("league/min_squad_budget")
 	var step := config.num("board/wage_step")
 	var r := config.num("board/wage_range")
@@ -567,7 +584,7 @@ func board_budget() -> Dictionary:
 	var sug := maxf(lo_cap, roundf(target / step) * step)
 	var low := maxf(lo_cap, roundf(sug * (1.0 - r) / step) * step)
 	var high := minf(wage_cap(), roundf(sug * (1.0 + r) / step) * step)
-	return { "suggested": sug, "low": low, "high": maxf(low, high) }
+	return { "suggested": sug, "low": low, "high": maxf(low, high), "income": income, "costs": costs }
 
 
 ## Squad spend per match (wages) for the season. More spend = a stronger team.

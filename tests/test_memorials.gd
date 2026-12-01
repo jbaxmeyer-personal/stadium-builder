@@ -317,17 +317,18 @@ func test_away_end_fills_empty_places() -> void:
 func test_board_objectives_pay_out() -> void:
 	var s := Season.create(config, Layout.load_json("res://data/layouts/seated_bowl.json", config), 3)
 	var objs := s.board_objectives()
-	assert_eq(objs.size(), 1, "first season: just a league target")
+	assert_eq(objs.size(), 2, "first season: a league target and a crowd target")
 	assert_eq(String(objs[0]["kind"]), "position")
+	assert_eq(int(objs[1]["target"]), s.first_crowd_target(), "the crowd to build for")
 	s.play_all()
-	var met := s.objective_met(objs[0])
+	var met := s.objective_met(objs[0]) or s.objective_met(objs[1])
 	var cash := s.club.cash
 	s.start_next_season()
 	var sr: SeasonReport = s.history[-1]
 	assert_eq(sr.board_bonus > 0.0, met)
 	assert_almost_eq(s.club.cash, cash + sr.board_bonus, 0.01)
 	var objs2 := s.board_objectives()
-	assert_eq(objs2.size(), 2, "then a crowd target too")
+	assert_eq(objs2.size(), 2, "every season has a crowd target")
 	assert_gt(int(objs2[1]["target"]), 0)
 	var back := SeasonReport.from_dict(JSON.parse_string(JSON.stringify(sr.to_dict())))
 	assert_almost_eq(back.board_bonus, sr.board_bonus, 0.01)

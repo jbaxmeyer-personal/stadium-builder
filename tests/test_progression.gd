@@ -82,13 +82,13 @@ func test_venue_income_and_train_station() -> void:
 
 func test_progress_survives_save_and_load() -> void:
 	var s := _season()
-	s.club.peak_fanbase = 9000.0
+	s.club.peak_fanbase = 11000.0
 	s.check_milestones()
 	s.club.stadium_name = "The Fortress"
 	assert_eq(s.sign_naming(0), "")
 	var named := s.club.sponsor
 	var t := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save(), "", true, true)))
-	assert_eq(t.club.milestones.size(), 2)
+	assert_eq(t.club.milestones.size(), 3)
 	assert_eq(t.club.sponsor, named)
 	assert_eq(t.club.deals.size(), s.club.deals.size(), "the deals come back too")
 	assert_eq(t.club.stadium_name, "The Fortress")
@@ -242,7 +242,8 @@ func test_squad_budget_is_set_by_the_board_before_the_season() -> void:
 	var s := _season()
 	assert_true(s.budget_open(), "open before the first match")
 	var b := s.board_budget()
-	assert_eq(float(b["suggested"]), float(config.division(0)["squad_wage"]), "no accounts yet: the division's usual figure")
+	assert_almost_eq(float(b["suggested"]), float(b["income"]) - float(b["costs"]), 500.0, "no accounts yet: what the crowd target would sustain")
+	assert_lt(float(b["suggested"]), float(config.division(0)["squad_wage"]), "a new club starts below a typical side's spend")
 	assert_eq(s.club.squad_budget, float(b["suggested"]), "the board's figure to start with")
 	assert_ne(s.set_squad_budget(float(b["low"]) - 500.0), "", "not below the board's range")
 	assert_ne(s.set_squad_budget(float(b["high"]) + 500.0), "", "not above it")

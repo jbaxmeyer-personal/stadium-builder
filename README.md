@@ -65,7 +65,7 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **Sponsors** (Finances, and at the board meeting): the shirt sponsor, kit supplier and
   official partners sign on their own; what they pay depends on your division and last
   season's average home crowd, and each runs 1-4 seasons before it is re-signed at what
-  the club is worth then. **Stadium naming rights** are your call (from 8,000 fans): each
+  the club is worth then. **Stadium naming rights** are your call (from 10,000 fans): each
   season brings 2-3 offers, longer ones paying a little more a season, some with a clause
   (+30% if promoted, or -20% if relegated). A deal can't be broken, so a long one locks
   in today's money even if you go up. The ground takes the sponsor's name; fans grumble
@@ -100,10 +100,14 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   go up and the bottom 3 go down (none up from the First, none down from the Fourth). The result card shows your score, scorers, shots, possession, league position
   and the money in and out; the trophy button opens the table, all results, your fixtures
   and the **squad budget** (players' wages per match: spend more for a stronger team). The
-  **board** sets it before every season, the first one included: about 55% of last
-  season's income per match plus some of any savings (a typical side's figure before
-  the first season). At the **board meeting** you can nudge it up to 25% either way; it
-  stays fixed during the season.
+  **board** sets it before every season, the first one included, at what the club can
+  sustain: last season's income per match less its running costs (adjusted for the new
+  division after a promotion or relegation), plus a little from savings well above a
+  reserve. Before the first season it budgets from its crowd target instead (about 40% of
+  your starting supporters), so a new club starts below a typical side and has to build
+  up. At the **board meeting** you can nudge it up to 25% either way; it stays fixed during
+  the season. The squad readout is only a rough guide (Well below average .. Strong).
+  Every season, the first included, the board sets an average home crowd target.
 - **Select** (the arrow) lights up whatever a click would pick, in any view: a stand, an
   outside building, or a kiosk or toilet on open concourse paving even from the Stadium
   view. **Roofs off** also hides lamps and speakers hung from the roofs; the Concourse

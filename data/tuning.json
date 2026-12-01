@@ -112,14 +112,17 @@
     "catering_per_stall": 120
   },
   "board": {
-    "wage_income_share": 0.55,
     "wage_reserve": 2000000,
     "wage_savings_seasons": 3,
     "wage_range": 0.25,
     "wage_step": 500,
     "reward_wages": 3.0,
     "push_places": 6,
-    "crowd_growth": 1.08
+    "crowd_growth": 1.08,
+    "_wage_doc": "The board offers what the club can sustain: last season's income per match less running costs other than wages, plus a small top-up from savings above wage_reserve. Before the first season it projects income from its crowd target (first_crowd_share of the starting supporters) at first_income_per_fan a home fan, plus TV and sponsors, less overheads, stewards and first_upkeep_per_match.",
+    "first_crowd_share": 0.4,
+    "first_income_per_fan": 28,
+    "first_upkeep_per_match": 1500
   },
   "away": {
     "fans_base": 350,
