@@ -244,6 +244,38 @@ func _people_outside(layout: Layout, config: SimConfig, rng: RandomNumberGenerat
 			_walk_data.append([a, b, rng.randf_range(0.5, 0.8), rng.randf() * 30.0])
 			cols.append(club_cols[0] if rng.randf() < 0.65 else (club_cols[1] if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
 			custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.5 else 0.0))
+	# people milling about keep to the paving (concourses and paths) when
+	# there is some; only a ground with none has them out on the grass
+	var paved: Array[Vector2i] = []
+	var pave := layout.paved_tiles(config)
+	for t in pave:
+		var tt: Vector2i = t
+		if not blocked.has(tt) and not layout.pitch.grow(1).has_point(tt) and layout.in_plot(tt):
+			paved.append(tt)
+	if paved.size() >= 12:
+		for i in count:
+			var cur: Vector2i = paved[rng.randi_range(0, paved.size() - 1)]
+			var path: Array = [Vector2(cur) + Vector2(rng.randf_range(0.2, 0.8), rng.randf_range(0.2, 0.8))]
+			if i % 4 != 0:
+				# a stroll along the paving, mostly keeping its direction
+				var dirs := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
+				var d: Vector2i = dirs[rng.randi_range(0, 3)]
+				for step in rng.randi_range(5, 14):
+					var opts: Array[Vector2i] = []
+					for dd in dirs:
+						var dv: Vector2i = dd
+						if pave.has(cur + dv) and not blocked.has(cur + dv) and dv != -d:
+							opts.append(dv)
+					if opts.is_empty():
+						break
+					if not (d in opts) or rng.randf() < 0.25:
+						d = opts[rng.randi_range(0, opts.size() - 1)]
+					cur += d
+					path.append(Vector2(cur) + Vector2(rng.randf_range(0.25, 0.75), rng.randf_range(0.25, 0.75)))
+			_walk_data.append([path[0], path[-1], rng.randf_range(0.35, 0.55), rng.randf() * 10.0, path] if path.size() > 1 else [path[0], path[0], 0.4, rng.randf() * 10.0])
+			cols.append(club_cols[0] if rng.randf() < 0.6 else (club_cols[1] if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
+			custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.4 else 0.0))
+		count = 0
 	for i in count:
 		var pos := Vector2.ZERO
 		for attempt in 20:
