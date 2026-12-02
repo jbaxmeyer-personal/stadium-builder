@@ -4528,10 +4528,22 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	var seat := _tread(s, 0)
 	var rail := mat(_dc(s, "barrier", Color(0.85, 0.75, 0.2) if s.type_id == "terrace" else Color(0.25, 0.26, 0.28)), 0.5 if s.type_id == "terrace" else 0.4, 0.5 if s.type_id == "terrace" else 0.7)
 	var top := 0.0
+	# vomitories cut a slot through a few rows: no steps or seats there, just a
+	# floor at the row in front and the tunnel mouth in the row behind
+	var vcuts: Array[Vector2] = []
+	var vr := vom_rows(s)
+	var along_x := tp.x == 0.0
+	if not s.is_corner():
+		var low := tiles_xz(s.lower_tiles(pitch))
+		var start := low.position.x if along_x else low.position.y
+		for vc in vom_centres(s, low.size.x if along_x else low.size.y):
+			vcuts.append(Vector2(start + vc - VOM_HALF, start + vc + VOM_HALF))
+	var floor_y := sub_height(vr.x - 1, SUB_ROWS - 1, s) if vr.x > 0 else s.plinth
 	for v in s.depth:
 		var r := tiles_xz(s.row_tiles(pitch, v))
 		var hgt := row_height(v, s)
 		top = sub_height(v, SUB_ROWS - 1, s)
+		var cut := v >= vr.x and v <= vr.y and v < _hollow_from and not vcuts.is_empty()
 		if v >= _hollow_from:
 			# raised over the internal concourse: a slab on columns
 			for k in SUB_ROWS:
@@ -4546,14 +4558,22 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		else:
 			for k in SUB_ROWS:
 				var q := _depth_slice(r, tp, float(k) / SUB_ROWS, float(k + 1) / SUB_ROWS)
-				box(root, Vector3(q.position.x, 0, q.position.y), Vector3(q.end.x, sub_height(v, k, s), q.end.y), concrete)
+				if cut:
+					for piece in _split_along(q, along_x, vcuts):
+						box(root, Vector3(piece.position.x, 0, piece.position.y), Vector3(piece.end.x, sub_height(v, k, s), piece.end.y), concrete)
+					for hole in _split_along(q, along_x, vcuts, true):
+						box(root, Vector3(hole.position.x, 0, hole.position.y), Vector3(hole.end.x, floor_y, hole.end.y), concrete)
+				else:
+					box(root, Vector3(q.position.x, 0, q.position.y), Vector3(q.end.x, sub_height(v, k, s), q.end.y), concrete)
 		# a tread on each riser (the seats stand on these)
 		for k in SUB_ROWS:
 			if not has_riser(v, k, s):
 				continue
 			var hk := sub_height(v, k, s)
 			var q := _depth_slice(r, tp, (k + 0.12) / SUB_ROWS, (k + 0.92) / SUB_ROWS)
-			box(root, Vector3(q.position.x + 0.03, hk, q.position.y + 0.03), Vector3(q.end.x - 0.03, hk + 0.03, q.end.y - 0.03), seat)
+			for piece in (_split_along(q, along_x, vcuts) if cut else [q]):
+				var pr: Rect2 = piece
+				box(root, Vector3(pr.position.x + 0.03, hk, pr.position.y + 0.03), Vector3(pr.end.x - 0.03, hk + 0.03, pr.end.y - 0.03), seat)
 		if (s.type_id == "terrace" and v % 2 == 1) or s.type_id == "safe_standing":
 			var b := _depth_slice(r, tp, 0.0, 0.1)
 			var hb := sub_height(v, 0, s)
@@ -6445,6 +6465,43 @@ static func vom_centres(s: Stand, L: float) -> Array[float]:
 
 
 ## The rows a vomitory cuts through: [first, last] on the lower tier.
+## Half the width of a vomitory's slot through the seating (metres).
+const VOM_HALF := 0.6
+
+
+## The parts of a ground rect left after taking out the cut intervals along
+## the stand (or, with `inside`, the parts inside them).
+static func _split_along(r: Rect2, along_x: bool, cuts: Array[Vector2], inside := false) -> Array:
+	var lo := r.position.x if along_x else r.position.y
+	var hi := r.end.x if along_x else r.end.y
+	var spans: Array[Vector2] = []
+	if inside:
+		for c in cuts:
+			var a := maxf(lo, c.x)
+			var b := minf(hi, c.y)
+			if b > a:
+				spans.append(Vector2(a, b))
+	else:
+		var sorted := cuts.duplicate()
+		sorted.sort_custom(func(p: Vector2, q: Vector2) -> bool: return p.x < q.x)
+		var at := lo
+		for c in sorted:
+			if c.x > at:
+				spans.append(Vector2(at, minf(c.x, hi)))
+			at = maxf(at, c.y)
+		if at < hi:
+			spans.append(Vector2(at, hi))
+	var out := []
+	for sp in spans:
+		if sp.y - sp.x < 0.01:
+			continue
+		if along_x:
+			out.append(Rect2(sp.x, r.position.y, sp.y - sp.x, r.size.y))
+		else:
+			out.append(Rect2(r.position.x, sp.x, r.size.x, sp.y - sp.x))
+	return out
+
+
 static func vom_rows(s: Stand) -> Vector2i:
 	var v0 := s.depth / 2 - 1
 	return Vector2i(v0, v0 + 1)
@@ -6494,10 +6551,12 @@ func _vomitories(fr: Node3D, s: Stand, L: float, D: float) -> void:
 	var dark := mat(Color(0.05, 0.05, 0.06), 0.95)
 	var wall := mat(_dc(s, "steps", Color(0.7, 0.7, 0.68)), 0.85)
 	var rail := mat(_dc(s, "rail", Color(0.42, 0.44, 0.47)), 0.35, 0.8)
-	var y_lo := row_height(maxi(0, vr.x - 1), s) + 0.02
-	var y_hi := row_height(vr.y, s)
+	var y_lo := (sub_height(vr.x - 1, SUB_ROWS - 1, s) if vr.x > 0 else s.plinth)
+	var y_hi := sub_height(vr.y, SUB_ROWS - 1, s)
+	var y_behind := sub_height(mini(vr.y + 1, s.depth - 1), 0, s)   # the riser face of the row behind
 	var z_front := D / 2.0 - vr.x
 	var z_back := D / 2.0 - vr.y - 1.0
+	var floor_m := mat(_dc(s, "steps", Color(0.62, 0.62, 0.6)), 0.9)
 	for vc in vcs:
 		var x := -L / 2.0 + vc
 		if placed_voms:
@@ -6507,12 +6566,15 @@ func _vomitories(fr: Node3D, s: Stand, L: float, D: float) -> void:
 			var along := Vector2(-tp.y, tp.x).abs()
 			var wp := lower.position + along * vc + Vector2(along.y, along.x) * (lower.size.y if along.x > 0.5 else lower.size.x) * 0.5
 			x = (fr.transform.affine_inverse() * Vector3(wp.x, 0.0, wp.y)).x
-		# the tunnel: a dark block filling the cut, its face at the front row of the cut
-		lbox(fr, Vector3(x, (y_lo + y_hi) / 2.0 + 0.05, (z_front + z_back) / 2.0), Vector3(1.2, y_hi - y_lo + 0.1, z_front - z_back), dark)
-		# a lintel over the mouth and side walls up to the seat level
+		# the floor of the slot, level with the row in front
+		lbox(fr, Vector3(x, y_lo + 0.02, (z_front + z_back) / 2.0), Vector3(VOM_HALF * 2.0, 0.04, z_front - z_back), floor_m)
+		# the tunnel mouth: a dark opening in the face of the row behind, with a lintel
+		var mouth := maxf(0.4, y_behind - y_lo - 0.12)
+		lbox(fr, Vector3(x, y_lo + mouth / 2.0, z_back + 0.02), Vector3(VOM_HALF * 2.0 - 0.1, mouth, 0.04), dark)
+		lbox(fr, Vector3(x, y_lo + mouth + 0.06, z_back + 0.04), Vector3(VOM_HALF * 2.0 + 0.1, 0.12, 0.08), wall)
+		# side walls lining the cut faces, stepping down with the rows
 		for e in [-1.0, 1.0]:
-			lbox(fr, Vector3(x + e * 0.66, (y_lo + y_hi) / 2.0 + 0.12, (z_front + z_back) / 2.0), Vector3(0.12, y_hi - y_lo + 0.25, z_front - z_back), wall)
-		lbox(fr, Vector3(x, y_hi + 0.12, z_back + 0.06), Vector3(1.44, 0.22, 0.12), wall)
+			lbox(fr, Vector3(x + e * (VOM_HALF + 0.05), (y_lo + y_hi) / 2.0 + 0.12, (z_front + z_back) / 2.0), Vector3(0.1, y_hi - y_lo + 0.25, z_front - z_back), wall)
 		# a handrail round the top of the opening
 		lbox(fr, Vector3(x, y_hi + 0.55, z_back + 0.06), Vector3(1.44, 0.03, 0.03), rail)
 		for e in [-1.0, 1.0]:
@@ -10201,7 +10263,7 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 					var li: int = k / cols
 					# one line of seats on each riser (fans spread over them)
 					var depth_off := (0.22 - li * 0.32) if lines == 2 else 0.5 - (li + 0.42) / lines
-					var pos := centre + along * a * 0.9 + tp * depth_off
+					var pos := centre + along * a + tp * depth_off   # evenly spaced across the tile, no gap at its edges
 					var frac := 0.5 - depth_off
 					if s.is_corner():
 						frac = _corner_frac(cfr, s, layout.pitch, tile, pos)
@@ -11850,7 +11912,7 @@ func _seat_pattern(layout: Layout, s: Stand, slots: Array) -> Array[Color]:
 	# so cells are measured in metres rather than counted seats)
 	# one cell per seat along a row (the seats' own spacing), so letters land
 	# on whole seats instead of breaking up into scattered dots
-	var cell_w := 0.9 / float(SEATS_ACROSS)
+	var cell_w := 1.0 / float(SEATS_ACROSS)
 	var ncols := int((max_u - min_u) / cell_w) + 1
 	var nrows := max_row + 1
 	var bitmap := {}
