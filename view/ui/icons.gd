@@ -90,7 +90,7 @@ const DRAWN := ["terrace", "seated", "premium", "family", "safe_standing", "vide
 	"wide_stripes", "checks", "plain", "town", "suburban", "city", "city_edge", "riverside", "lakeside", "mountains", "fields", "forest",
 	"land_N", "land_S", "land_E", "land_W", "rotate", "rotate_l", "shirt", "sunny", "cloudy", "overcast", "golden", "dusk", "history", "diagonal", "diamonds", "circles",
 	"road_cat", "green_cat", "access_cat", "stairs", "spiral_ramp", "escalator", "lift", "road", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket", "tree_oak", "tree_birch", "tree_pine",
-	"tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bin", "lamp", "flagpole", "fence", "bike_rack", "bollards", "planter", "signpost", "lamp_banner", "lamp_heritage", "bench_stone", "flagpole_stripes", "taxi_rank", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "plant_room", "player_parking", "fence_palisade", "wall_brick", "lawn_stripes", "bank", "bank_high", "footbridge"]
+	"tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bin", "lamp", "flagpole", "fence", "bike_rack", "bollards", "planter", "signpost", "lamp_banner", "lamp_heritage", "bench_stone", "flagpole_stripes", "taxi_rank", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "plant_room", "player_parking", "fence_palisade", "wall_brick", "lawn_stripes", "bank", "bank_high", "footbridge", "vomitory", "tunnel"]
 
 
 func _draw() -> void:
@@ -205,6 +205,22 @@ func _draw() -> void:
 			for xx in [36, 50, 64]:
 				draw_line(P.call(xx, 16), P.call(xx, 86), dim, lw * 0.6)
 			draw_rect(R.call(22, 16, 56, 8), a)
+		"vomitory":
+			# rows of seats with a dark tunnel mouth cut into them, fans coming up
+			for row in 5:
+				draw_rect(R.call(10, 18 + row * 14, 80, 8), Color(0.75, 0.2, 0.22) if row % 2 == 0 else Color(0.62, 0.16, 0.18))
+			draw_rect(R.call(38, 46, 24, 40), Color(0.08, 0.08, 0.1))
+			draw_rect(R.call(36, 44, 28, 4), Color(0.85, 0.85, 0.83))
+			draw_line(P.call(50, 80), P.call(50, 58), c, lw)
+			draw_line(P.call(44, 64), P.call(50, 58), c, lw)
+			draw_line(P.call(56, 64), P.call(50, 58), c, lw)
+		"tunnel":
+			# the players' tunnel: a mouth under the stand with a telescopic cover out onto the grass
+			draw_rect(R.call(6, 10, 88, 44), Color(0.62, 0.16, 0.18))
+			draw_rect(R.call(34, 30, 32, 26), Color(0.08, 0.08, 0.1))
+			draw_rect(R.call(6, 56, 88, 34), Color(0.3, 0.55, 0.28))
+			for seg in 3:
+				draw_rect(R.call(32 + seg * 1, 56 + seg * 10, 36 - seg * 2, 9), a if seg % 2 == 0 else c)
 		"footbridge":
 			# a deck on piers with ramps down at each end
 			draw_colored_polygon(PackedVector2Array([P.call(6, 80), P.call(28, 44), P.call(72, 44), P.call(94, 80), P.call(88, 80), P.call(70, 52), P.call(30, 52), P.call(12, 80)]), dim)

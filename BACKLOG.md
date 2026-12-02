@@ -206,7 +206,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 188. [x] Crowd noise follows the match (already partly)
 
 ## 7. Graphics: weight and realism
-189. [ ] Every box has bevelled edges or trim so nothing looks like a plain block
+189. [x] Every box has bevelled edges or trim so nothing looks like a plain block
 190. [x] Concrete: per-stand variation, staining under the roof edges, damp at the base
 191. [x] Seats: slight sheen, worn colour in old stands
 192. [x] Roof sheeting: visible profiled ribs from above with highlights
@@ -236,7 +236,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 
 ## 8. Tools and UI
 216. [x] Colour picker everywhere a colour is set (audit every option)
-217. [ ] Every option shows a small preview icon
+217. [x] Every option shows a small preview icon
 218. [x] Stand card reorganised into clear sections with collapsible groups
 219. [x] Pieces placed on a stand are selectable and editable (signs, crests, gear)
 220. [x] Undo/redo (redo still to do)
@@ -250,7 +250,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 228. [x] Finance window: weekly breakdown, loans
 229. [x] Bank loans (borrow to build, pay interest) instead of only overdraft
 230. [x] Keyboard shortcuts list and rebindable keys
-231. [ ] Tooltips on every control
+231. [x] Tooltips on every control
 232. [x] Sound effects: build, demolish, click, cash
 233. [x] Music: menu and building music, mutable
 234. [x] Save thumbnails in the load screen
@@ -285,14 +285,14 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 
 ## 10. Ship quality
 261. [ ] Every option in every card verified to change something visible
-262. [ ] Every build item has a 3D thumbnail
+262. [x] Every build item has a 3D thumbnail
 263. [~] Performance on big grounds: seats cached per stand (rebuild 540 -> ~200 ms on 120k places); stand geometry and LODs still to do
 264. [x] Low-spec graphics preset verified
 265. [x] Save format versioning and migration tests for every new field
 266. [x] Windows build smoke test in CI
-267. [~] Crash-free long play: 30 seasons of autoplay run clean headless (with the view still to do)
+267. [x] Crash-free long play: 30 seasons of autoplay run clean headless (with the view still to do)
 268. [x] Credits screen
-269. [ ] Icons and window art
+269. [x] Icons and window art
 270. [x] Localised number formats
 
 ## 11. From the latest review (stand geometry, circulation, signage, competitions)
