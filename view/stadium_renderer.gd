@@ -220,14 +220,103 @@ func _paving_mat(kind: String, base: Color) -> StandardMaterial3D:
 ## Axis-aligned box from min corner to max corner.
 func box(parent: Node3D, from: Vector3, to: Vector3, m: Material, shadows := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = (to - from).abs()
-	mi.mesh = bm
+	mi.mesh = _box_mesh((to - from).abs())
 	mi.material_override = m
 	mi.position = (from + to) / 2.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
+
+
+## A box: bevelled (edges chamfered a few centimetres, so light catches them
+## and nothing reads as a plain block) when it's big enough to notice in every
+## direction, a plain BoxMesh otherwise. Bevelled meshes are shared by size.
+static var bevel_on := true
+static var _bevel_cache := {}
+const BEVEL := 0.035
+
+
+static func _box_mesh(size: Vector3) -> Mesh:
+	if not bevel_on or minf(size.x, minf(size.y, size.z)) < BEVEL * 5.0 or maxf(size.x, maxf(size.y, size.z)) < 0.6:
+		var bm := BoxMesh.new()
+		bm.size = size
+		return bm
+	var key := Vector3i(roundi(size.x * 100.0), roundi(size.y * 100.0), roundi(size.z * 100.0))
+	if _bevel_cache.has(key):
+		return _bevel_cache[key]
+	var h := size / 2.0
+	var b := BEVEL
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# each face inset by the bevel, plus chamfer strips along the 12 edges and
+	# a triangle at each of the 8 corners
+	var quad := func(a: Vector3, c: Vector3, d: Vector3, e: Vector3, n: Vector3, uvs: Array) -> void:
+		for k in [[a, uvs[0]], [c, uvs[1]], [d, uvs[2]], [a, uvs[0]], [d, uvs[2]], [e, uvs[3]]]:
+			st.set_normal(n)
+			st.set_uv(k[1])
+			st.add_vertex(k[0])
+	for axis in 3:
+		for sgn in [-1.0, 1.0]:
+			var n := Vector3.ZERO
+			n[axis] = sgn
+			var u := (axis + 1) % 3
+			var v := (axis + 2) % 3
+			var pts: Array[Vector3] = []
+			for cu in [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]:
+				var p := Vector3.ZERO
+				p[axis] = sgn * h[axis]
+				p[u] = cu[0] * (h[u] - b)
+				p[v] = cu[1] * (h[v] - b)
+				pts.append(p)
+			var uv := func(p: Vector3) -> Vector2: return Vector2(p[u] + h[u], p[v] + h[v])
+			if sgn > 0.0:
+				quad.call(pts[0], pts[1], pts[2], pts[3], n, [uv.call(pts[0]), uv.call(pts[1]), uv.call(pts[2]), uv.call(pts[3])])
+			else:
+				quad.call(pts[0], pts[3], pts[2], pts[1], n, [uv.call(pts[0]), uv.call(pts[3]), uv.call(pts[2]), uv.call(pts[1])])
+	# edge chamfers: along each axis, at the four (+-, +-) positions of the other two
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		for su in [-1.0, 1.0]:
+			for sv in [-1.0, 1.0]:
+				var mk := func(t: float, iu: float, iv: float) -> Vector3:
+					var p := Vector3.ZERO
+					p[axis] = t * (h[axis] - b)
+					p[u] = su * (h[u] - iu)
+					p[v] = sv * (h[v] - iv)
+					return p
+				var a1: Vector3 = mk.call(-1.0, 0.0, b)
+				var a2: Vector3 = mk.call(1.0, 0.0, b)
+				var b2: Vector3 = mk.call(1.0, b, 0.0)
+				var b1: Vector3 = mk.call(-1.0, b, 0.0)
+				var n := Vector3.ZERO
+				n[u] = su
+				n[v] = sv
+				n = n.normalized()
+				var flip: bool = (float(su) * float(sv) > 0.0) == (axis != 1)
+				var l: float = 2.0 * (h[axis] - b)
+				var uvs := [Vector2(0, 0), Vector2(l, 0), Vector2(l, b), Vector2(0, b)]
+				if flip:
+					quad.call(a1, a2, b2, b1, n, uvs)
+				else:
+					quad.call(a1, b1, b2, a2, n, [uvs[0], uvs[3], uvs[2], uvs[1]])
+	# corner triangles
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				var px := Vector3(sx * h.x, sy * (h.y - b), sz * (h.z - b))
+				var py := Vector3(sx * (h.x - b), sy * h.y, sz * (h.z - b))
+				var pz := Vector3(sx * (h.x - b), sy * (h.y - b), sz * h.z)
+				var n := Vector3(sx, sy, sz).normalized()
+				var tri: Array = [px, py, pz] if float(sx) * float(sy) * float(sz) > 0.0 else [px, pz, py]
+				for p in tri:
+					st.set_normal(n)
+					st.set_uv(Vector2(0, 0))
+					st.add_vertex(p)
+	st.generate_tangents()
+	var mesh := st.commit()
+	_bevel_cache[key] = mesh
+	return mesh
 
 
 ## Tile-rect (min tile, max tile inclusive) -> world XZ min/max.
@@ -4424,9 +4513,7 @@ func _frame(parent: Node3D, foot: Rect2, tp: Vector2) -> Node3D:
 ## Box in a local frame: centre, size, optional tilt about local X.
 func lbox(parent: Node3D, centre: Vector3, size: Vector3, m: Material, tilt := 0.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+	mi.mesh = _box_mesh(size)
 	mi.material_override = m
 	mi.position = centre
 	mi.rotation.x = tilt
