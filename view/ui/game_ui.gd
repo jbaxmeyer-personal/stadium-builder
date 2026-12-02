@@ -1747,6 +1747,11 @@ func _stand_card(i: int) -> void:
 			m._refresh()
 		card_body.add_child(_label("ROOF SHAPE", 11, C_MUTED))
 		card_body.add_child(_slider("Reach", 0.4, 1.5, 0.05, float(rs["reach"]), func(v: float): set_rs.call({ "reach": v })))
+		if g.layout.roof_ring:
+			var own := bool(rs.get("own_height", false))
+			var oh := _chips("Roof height", ["ring", "own"], { "ring": "With the ring", "own": "Its own" }, "own" if own else "ring", func(v: String): set_rs.call({ "own_height": v == "own" }))
+			oh.tooltip_text = "A low stand under a ring of bigger ones can keep its roof down at its own height instead of up at the ring's"
+			card_body.add_child(oh)
 		if s.roof in ["cantilever", "translucent", "solar", "mast", "truss"]:
 			card_body.add_child(_slider("Tilt", -1.0, 1.5, 0.05, float(rs["tilt"]), func(v: float): set_rs.call({ "tilt": v })))
 			card_body.add_child(_slider("Fascia", 0.0, 2.0, 0.05, float(rs["fascia_h"]), func(v: float): set_rs.call({ "fascia_h": v })))
@@ -1836,13 +1841,15 @@ func _stand_card(i: int) -> void:
 	var pnt := s.extra("paint")
 	var club: ClubState = m.game.club
 	var parts := [["wall", "Walls"], ["trim", "Ends & trim"], ["band", "Band"], ["front", "Front wall"]]
+	if String(pnt["wall_mat"]).begins_with("etfe") or String(pnt["trim_mat"]).begins_with("etfe"):
+		parts.insert(1, ["glow", "Night glow"])   # a skin's colour when lit at night
 	if s.roof != "open":
 		parts += [["roof", "Roof"], ["fascia", "Fascia"], ["steel", "Steelwork"]]
 		if String(s.extra("roof_shape")["pylons"]) != "none":
 			parts += [["pylon", "Pylons"]]
 	var fin_names := { "": "Default", "concrete": "Concrete", "precast": "Precast panels", "render": "Render", "plaster": "Painted plaster",
 		"brick": "Brick", "sandstone": "Sandstone", "granite": "Granite", "wood": "Wood", "cladding": "Cladding", "metal_sheet": "Metal sheet",
-		"corrugated": "Corrugated", "steel_plate": "Steel plate", "tiles": "Facade tiles", "rusty": "Weathered steel", "glass": "Glass", "paint": "Smooth paint", "etfe": "ETFE cushions (glow at night)" }
+		"corrugated": "Corrugated", "steel_plate": "Steel plate", "tiles": "Facade tiles", "rusty": "Weathered steel", "glass": "Glass", "paint": "Smooth paint", "etfe": "ETFE cushions (glow at night)", "etfe_ribs": "ETFE ribs (glow at night)" }
 	var presets := [["", "Natural", Color(0.85, 0.85, 0.85)], ["ffffff", "White", Color.WHITE], ["e9e1cf", "Cream", Color(0.91, 0.88, 0.81)],
 		["9a9a98", "Grey", Color(0.6, 0.6, 0.6)], ["2b2b2e", "Charcoal", Color(0.17, 0.17, 0.18)], ["8a3b2a", "Brick red", Color(0.54, 0.23, 0.16)],
 		["c9a36a", "Sand", Color(0.79, 0.64, 0.42)], ["1f3a5f", "Navy", Color(0.12, 0.23, 0.37)], ["2f5a34", "Green", Color(0.18, 0.35, 0.2)],
@@ -1857,15 +1864,16 @@ func _stand_card(i: int) -> void:
 		var l := _label(pd[1], 11, C_MUTED)
 		l.custom_minimum_size = Vector2(72, 0)
 		row.add_child(l)
-		var ob := OptionButton.new()
-		ob.add_theme_font_size_override("font_size", 11)
-		var ids: Array = [""] + Stand.FINISHES
-		for fid in ids:
-			ob.add_item(fin_names.get(fid, String(fid).capitalize()))
-		ob.select(maxi(0, ids.find(String(pnt[key + "_mat"]))))
-		ob.tooltip_text = "What the %s is made of" % String(pd[1]).to_lower()
-		ob.item_selected.connect(func(k: int): set_p.call({ key + "_mat": ids[k] }))
-		row.add_child(ob)
+		if pnt.has(key + "_mat"):
+			var ob := OptionButton.new()
+			ob.add_theme_font_size_override("font_size", 11)
+			var ids: Array = [""] + Stand.FINISHES
+			for fid in ids:
+				ob.add_item(fin_names.get(fid, String(fid).capitalize()))
+			ob.select(maxi(0, ids.find(String(pnt[key + "_mat"]))))
+			ob.tooltip_text = "What the %s is made of" % String(pd[1]).to_lower()
+			ob.item_selected.connect(func(k: int): set_p.call({ key + "_mat": ids[k] }))
+			row.add_child(ob)
 		var cur: Color = Color.html(pnt[key]) if String(pnt[key]) != "" else Color(0.85, 0.85, 0.85)
 		# a named colour (with a swatch) or your own from the picker
 		var cob := OptionButton.new()

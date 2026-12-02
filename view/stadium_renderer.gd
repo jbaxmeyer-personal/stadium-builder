@@ -3279,6 +3279,14 @@ var _side_top := {}    # side -> the tallest roofed side stand's top (corner roo
 
 
 ## The height a corner's roof sits at: its own top, the ring's, or its roofed neighbours'.
+## A stand's roof height: the ring's, or its own when it keeps its own height
+## (a low old stand under a ring of big new ones).
+func _ring_or_own(top: float) -> float:
+	if bool(_rs.get("own_height", false)):
+		return top
+	return maxf(top, _ring_top)
+
+
 func _corner_roof_top(s: Stand, top: float) -> float:
 	var t := maxf(top, _ring_top)
 	for ch in [s.side.substr(0, 1), s.side.substr(1, 1)]:
@@ -3853,8 +3861,20 @@ func _seat_color_raw(s: Stand) -> Color:
 func _wall_h(s: Stand, top: float) -> float:
 	var h := top + 1.1
 	if s.roof in ["cantilever", "mast", "translucent", "solar", "barrel", "truss"] and String(_rs.get("back", "open")) == "closed":
-		h = maxf(h, maxf(top, _ring_top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
+		h = maxf(h, _ring_or_own(top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
 	return h
+
+
+## Inside a glowing skin (ETFE) above the back row: a plain lining, so the
+## light shows outside but doesn't wash the bowl.
+func _skin_lining(fr: Node3D, L: float, z: float, top: float, wh: float) -> void:
+	if not String(_paint.get("wall_mat", "")).begins_with("etfe") or wh <= top + 0.2:
+		return
+	lbox(fr, Vector3(0, (top + wh) / 2.0, z), Vector3(L, wh - top, 0.04), _lining_mat())
+
+
+func _lining_mat() -> Material:
+	return mat(Color(0.32, 0.33, 0.35), 0.85)
 
 
 ## The finish for a stand's end walls and the clad back of its roof: the
@@ -3870,9 +3890,9 @@ func facade_mat(s: Stand, trim := false) -> StandardMaterial3D:
 	if fin != "":
 		var fc := _pc("trim" if trim else "wall")
 		var base := fc if fc.r >= 0.0 else Color(1, 1, 1)
-		if _age(s) > 0.0 and fin != "glass" and fin != "etfe":
+		if _age(s) > 0.0 and fin != "glass" and not fin.begins_with("etfe"):
 			base = _aged(base if fc.r >= 0.0 else Color(0.9, 0.9, 0.9), s)
-		return finish_mat(fin, base, 2.0) as StandardMaterial3D
+		return finish_mat(fin, base, 2.0, _pc("glow")) as StandardMaterial3D
 	var pw := _pc("trim" if trim else "wall")
 	if pw.r >= 0.0:
 		match s.facade:
@@ -3972,6 +3992,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	else:
 		var wh := _wall_h(s, top)
 		lbox(fr, Vector3(0, wh / 2.0, -D / 2.0 + 0.03), Vector3(L, wh, 0.06), wall_m)   # thin, so the back row fits
+		_skin_lining(fr, L, -D / 2.0 + 0.09, top, wh)
 	if s.tiers <= 1 and not stacked:
 		_facade_detail(fr, s, L, -D / 2.0, _wall_h(s, top), is_main)
 	_gangways(fr, s, L, D)
@@ -4086,6 +4107,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		else:
 			var wh := _wall_h(s, top)
 			lbox(fr, Vector3(0, wh / 2.0, bz), Vector3(L, wh, 0.14), wall_m)
+			_skin_lining(fr, L, bz + 0.1, top, wh)
 			_facade_detail(fr, s, L, bz - 0.07, wh, is_main)
 		for e in [-1, 1]:
 			if int(open_end.get(e, 0)) >= s.tiers or stacked:
@@ -4134,7 +4156,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		roof.position.x = (float(trim[-1]) - float(trim[1])) / 2.0
 	_roofs.append(roof)
 	roof.visible = show_roofs
-	var rtop := maxf(top, _ring_top)   # a roof ring puts every roof at one height
+	var rtop := _ring_or_own(top)   # a roof ring puts every roof at one height (unless this one keeps its own)
 	var name_y := 0.0
 	var name_z := 0.0
 	match s.roof:
@@ -5297,7 +5319,7 @@ func _heritage_row(fr: Node3D, bays: int, bw: float, L: float, wy: float, wh: fl
 
 
 func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main := false) -> void:
-	if String(_paint.get("wall_mat", "")) == "etfe":
+	if String(_paint.get("wall_mat", "")).begins_with("etfe"):
 		return   # the cushions are the whole facade: no plinth, fins or bands over them
 	var out := z - 0.08
 	var pil := facade_mat(s, true)
@@ -6650,6 +6672,8 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		wall_top = maxf(wall_top, _corner_roof_top(s, top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
 	if s.facade != "stacked":
 		sector(root, cf, R - 0.06, R, 0.0, wall_top, facade_mat(s))
+		if String(_paint.get("wall_mat", "")).begins_with("etfe") and wall_top > top + 0.2:
+			sector(root, cf, R - 0.14, R - 0.1, top, wall_top, _lining_mat())   # the skin's inside, plain
 	sector(root, cf, R - 0.04, R + 0.12, wall_top - 0.1, wall_top + 0.06, _fascia(0.15))
 	var cc: Vector2 = cf["centre"]
 	var split := float(s.extra("split")["height"])
@@ -6660,7 +6684,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		_curved_stacked(root, s, cf, R, wall_top)
 	elif s.facade == "concrete" and not painted:
 		_curved_facade(root, cf, R, wall_top)
-	elif String(_paint.get("wall_mat", "")) == "etfe":
+	elif String(_paint.get("wall_mat", "")).begins_with("etfe"):
 		pass
 	elif s.facade == "ribs":
 		var rib_m := _part("trim", tex_mat("rough_concrete", Color(0.82, 0.81, 0.77), 2.0, true), Color(0.82, 0.81, 0.77))
@@ -7152,8 +7176,8 @@ static var _grey_tex := {}
 ## A finish (texture) in a colour. With `col` white-ish the texture keeps its
 ## own colours; any other colour recolours it from the texture's light and
 ## shade, so blue brick still reads as brick.
-func finish_mat(finish: String, col: Color, tiles := 2.0) -> Material:
-	var key := "fin|%s|%s|%s" % [finish, col.to_html(), tiles]
+func finish_mat(finish: String, col: Color, tiles := 2.0, glow := Color(-1, -1, -1)) -> Material:
+	var key := "fin|%s|%s|%s|%s" % [finish, col.to_html(), tiles, glow.to_html() if glow.r >= 0.0 else ""]
 	if _mats.has(key):
 		return _mats[key]
 	var m: StandardMaterial3D
@@ -7164,17 +7188,19 @@ func finish_mat(finish: String, col: Color, tiles := 2.0) -> Material:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.roughness = 0.05
 			m.metallic = 0.4
-		"etfe":
-			# inflated ETFE cushions: a diamond lattice of pale pillows that glow
-			# from inside at night in the chosen colour (Allianz Arena)
+		"etfe", "etfe_ribs":
+			# inflated ETFE cushions: a diamond lattice (Allianz Arena) or long
+			# horizontal ribs (San Mames) of pale pillows that glow from inside at
+			# night, in the night glow colour if one is set, else the wall's own
 			m = StandardMaterial3D.new()
-			m.albedo_texture = _etfe_texture()
+			var tx := _etfe_texture() if finish == "etfe" else _etfe_rib_texture()
+			m.albedo_texture = tx
 			m.albedo_color = Color(1, 1, 1).lerp(col, 0.25)
 			m.roughness = 0.25
 			m.metallic = 0.0
 			m.emission_enabled = true
-			m.emission_texture = _etfe_texture()
-			m.emission = col if not col.is_equal_approx(Color(1, 1, 1)) else Color(0.95, 0.95, 1.0)
+			m.emission_texture = tx
+			m.emission = glow if glow.r >= 0.0 else (col if not col.is_equal_approx(Color(1, 1, 1)) else Color(0.95, 0.95, 1.0))
 			m.emission_energy_multiplier = 0.75 if _night else 0.03
 			_etfe_mats.append(m)   # cached across rebuilds, so set_night switches these itself
 			m.uv1_triplanar = true
@@ -7250,6 +7276,31 @@ func _etfe_texture() -> Texture2D:
 	img.generate_mipmaps()
 	_etfe_tex = ImageTexture.create_from_image(img)
 	return _etfe_tex
+
+
+var _etfe_rib_tex: Texture2D
+
+
+## Long horizontal ETFE ribs: bright bands with dark seams between, a few
+## staggered joints along each.
+func _etfe_rib_texture() -> Texture2D:
+	if _etfe_rib_tex:
+		return _etfe_rib_tex
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var v := fposmod(float(y) / n * 4.0, 1.0)            # four ribs per tile
+			var d := 0.5 - absf(v - 0.5)                          # 0 at a seam, 0.5 mid-rib
+			var lum := clampf(pow(d * 2.0, 0.5), 0.0, 1.0) * 0.95
+			var row := int(float(y) / n * 4.0)
+			var u := fposmod(float(x) / n + 0.5 * (row % 2), 1.0)
+			if d < 0.05 or absf(u - 0.5) < 0.01:
+				lum = 0.06
+			img.set_pixel(x, y, Color(lum, lum, lum * 1.02))
+	img.generate_mipmaps()
+	_etfe_rib_tex = ImageTexture.create_from_image(img)
+	return _etfe_rib_tex
 
 
 ## The texture's light and shade only (for recolouring).

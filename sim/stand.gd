@@ -35,8 +35,8 @@ const EXTRAS := {
 	"age": { "years": 0.0 },
 	"entrances": { "style": "auto", "color": "", "text": "TURNSTILES" },
 	"detail": { "seat_style": "tipup", "back": "standard", "aisles": -1, "rail": "", "nosing": "", "barrier": "", "steps": "", "boxes": false, "box_every": 2, "voms": -1, "front_style": "wall", "box_glass": "", "services": false },
-	"roof_shape": { "reach": 1.0, "tilt": 1.0, "fascia_h": 0.55, "columns": "round", "pylons": "none", "pylon_count": 2, "pylon_h": 1.0, "top_truss": "none", "truss_h": 1.0, "edge": "straight", "ends": "open", "clear_strip": 0.0, "back": "open" },
-	"paint": { "roof": "", "fascia": "", "steel": "", "wall": "", "trim": "", "band": "", "front": "", "pylon": "",
+	"roof_shape": { "reach": 1.0, "tilt": 1.0, "fascia_h": 0.55, "columns": "round", "pylons": "none", "pylon_count": 2, "pylon_h": 1.0, "top_truss": "none", "truss_h": 1.0, "edge": "straight", "ends": "open", "clear_strip": 0.0, "back": "open", "own_height": false },
+	"paint": { "roof": "", "fascia": "", "steel": "", "wall": "", "trim": "", "band": "", "front": "", "pylon": "", "glow": "",
 		"roof_mat": "", "fascia_mat": "", "steel_mat": "", "wall_mat": "", "trim_mat": "", "band_mat": "", "front_mat": "", "pylon_mat": "" },
 }
 const LOGO_WHERE := ["centre", "left", "right"]
@@ -44,7 +44,7 @@ const CREST_MOUNTS := ["flat", "solid"]
 const COLUMN_STYLES := ["round", "ibeam", "lattice", "none"]
 ## Finishes a player can give any part of a stand ("" = the part's default).
 const FINISHES := ["concrete", "precast", "render", "plaster", "brick", "sandstone", "granite", "wood", "cladding",
-	"metal_sheet", "corrugated", "steel_plate", "tiles", "rusty", "glass", "paint", "etfe"]
+	"metal_sheet", "corrugated", "steel_plate", "tiles", "rusty", "glass", "paint", "etfe", "etfe_ribs"]
 ## Steel on top of the roof: girders front to back, one long girder along the front, or a space frame.
 const TOP_TRUSSES := ["none", "cross", "long", "space_frame"]
 const ROOF_EDGES := ["straight", "wave", "arch", "sawtooth"]
