@@ -3262,6 +3262,11 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 				_rect_outline(_level_node(lv), cr, y, mat(_club.primary_color, 0.5), 0.06)
 	var stand_tiles := layout.stand_tile_map()
 	var conc_map := layout.concourse_tile_map(config)
+	# which stands carry a video board (and of what kind), so other gear keeps clear
+	_video_on.clear()
+	for f in layout.facilities:
+		if f.type_id == "video_board" and stand_tiles.has(f.pos):
+			_video_on[layout.stands[stand_tiles[f.pos]]] = _style(f, config.facility_type(f.type_id))
 	for f in layout.facilities:
 		var ft := config.facility_type(f.type_id)
 		match ft.layer:
@@ -8160,6 +8165,19 @@ func _stall(g: Node3D, body: Color, stripe_a: Color, stripe_b: Color, sign_text:
 
 # --- in the bowl -------------------------------------------------------------------
 
+var _video_on := {}   # Stand -> video board style on it ("" none)
+
+
+## A child frame of `fr` shifted `dx` along the stand (local X).
+func _side_offset(fr: Node3D, dx: float) -> Node3D:
+	if dx == 0.0:
+		return fr
+	var n := Node3D.new()
+	n.position = Vector3(dx, 0, 0)
+	fr.add_child(n)
+	return n
+
+
 ## A frame on a stand (side or corner): origin at the footprint centre, local +Z
 ## toward the pitch, plus the stand's length along local X, depth and top height.
 func _stand_frame(s: Stand, pitch: Rect2i) -> Dictionary:
@@ -8284,8 +8302,15 @@ func _build_bowl_item(f: Facility, ft: FacilityType, s: Stand, pitch: Rect2i) ->
 			var lab := _label(fr, "%s  •  MATCHDAY  •  %s" % [_club.club_name.to_upper(), _club.club_name.to_upper()], Vector3(0, y, z + 0.04), 36, _club.secondary_color, false, 0.005)
 			lab.outline_size = 0
 		"scoreboard":
-			var y := roof_y + 0.5
-			var z := D / 2.0 + 0.5
+			# up on the roof's front edge, or (an open stand) on legs behind the
+			# back wall, off to one side; never in front of the seats. A modern
+			# video board takes the roof front, so then it goes to the back.
+			var roofed := s.roof != "open"
+			var vb := String(_video_on.get(s, ""))
+			var at_back := not roofed or vb == "modern"
+			var y := roof_y + 0.25 if roofed else top + 0.4
+			var z := D / 2.0 - 0.6 if not at_back else -D / 2.0 - 0.45
+			fr = _side_offset(fr, L * 0.3 if vb != "" else 0.0)
 			var dc: Color = { "amber": Color(1.0, 0.6, 0.1), "white": Color(0.95, 0.95, 0.9), "green": Color(0.4, 1.0, 0.45), "red": Color(1.0, 0.25, 0.2) }[f.opt(ft, "digits")]
 			var fm := _frame_mat(f.opt(ft, "frame"))
 			if st == "retro":
@@ -8296,8 +8321,10 @@ func _build_bowl_item(f: Facility, ft: FacilityType, s: Stand, pitch: Rect2i) ->
 				lbox(fr, Vector3(0, y + 0.5, z), Vector3(2.6, 1.0, 0.2), fm)
 				lbox(fr, Vector3(0, y + 0.5, z + 0.1), Vector3(2.4, 0.85, 0.02), mat(Color(0.03, 0.03, 0.04), 0.3))
 				_label(fr, "1 - 0", Vector3(0, y + 0.5, z + 0.12), 96, dc, false, 0.007)
+			# legs: short brackets on a roof, full posts behind an open stand
+			var leg_y0 := y - 0.35 if roofed and not at_back else 0.0
 			for e in [-1, 1]:
-				lbox(fr, Vector3(e * 1.0, y / 2.0, z - 0.1), Vector3(0.12, y, 0.12), steel)
+				lbox(fr, Vector3(e * 1.0, (leg_y0 + y) / 2.0, z - 0.1), Vector3(0.12, y - leg_y0, 0.12), steel)
 		"exec_boxes":
 			if s.tiers < 2:
 				return
