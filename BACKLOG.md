@@ -379,3 +379,4 @@ Player friction (hit while building; a player would hit it too)
 341. [ ] "Spread N vomitories along this stand" instead of placing each one by hand
 342. [ ] Photo mode: hide the hover highlight, labels and markers for a clean screenshot
 343. [ ] Copy a look to every stand and corner at once, covering paint, roof shape, detail, facade and seats (the builds set the same eight things by hand on eight stands)
+344. [ ] Curved stand heights: a stand rises to a crest in the middle and drops towards its ends (fewer rows at the ends); the back wall, facade and roof follow the curve, and capacity follows the rows (Vélodrome, many modern bowls)

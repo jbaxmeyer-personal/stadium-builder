@@ -32,6 +32,21 @@ The point is to improve the game, not to show off. Every round must leave behind
   of the tunnel and vomitories.
 - Real capacities don't map one-to-one: check the place count against the real ground.
 
+### The plan: turning the learnings into the game
+
+| Learning | What we build (BACKLOG.md item) | Order |
+|---|---|---|
+| From the air, the roof and the outer wall are the ground | Wall styles over the whole height (done); a true white finish (335); lighter fins (338); heritage windows that aren't portholes (337); a wave roof that drapes over the outside (327) | 1, 4 |
+| Uneven heights give a recreation away | **Curved stand heights** (344): a crest in the middle, lower at the ends, with wall and roof following; corners that match their neighbours (330); an even skin top edge (329); a low stand that can drop its own roof under a ring (333) | 3 |
+| From inside, the details make it real | Seat lettering you can place, on any tier (331, 332); spread vomitories along a stand in one go (341); vomitory advice that matches the sim (340); glowing skins that don't light the inside (334) | 1, 2 |
+| A lit skin at night is the strongest identity tool | ETFE rib patterns and a separate night colour (328) | 4 |
+| Seat words must be short and clear | Lettering placement and size, kept clear of the tunnel and vomitories (331) | 2 |
+| Capacity has to match the real grounds | Check seats per row and tier depth against real grounds (336) | 5 |
+| Building a famous ground takes too many steps | Photo mode (342); copy a look to every stand (343); an oval tool that offers settings that fit (339) | 1 |
+
+Order: 1 quick fixes and friction; 2 lettering; 3 heights; 4 roofs and skins;
+5 capacity scale; then re-run round 3 and re-grade against this list.
+
 ## Round 3: Celtic Park, Stade Vélodrome, San Mamés (inside and out)
 
 Built with everything added since round 2: placed vomitories (about one per
