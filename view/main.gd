@@ -1682,7 +1682,7 @@ func show_needs_map(kind: String) -> void:
 func toggle_walk_info() -> void:
 	walk_info = not walk_info
 	renderer.show_walk_info(walk_info, game.layout, config)
-	_say("Walking distances: green close, red a long way. Paths make it quicker." if walk_info else "")
+	_say("Walk routes: how fans get from car parks, stops, stations and the town to the gates. Green a short walk, red a long one; paths make it quicker." if walk_info else "")
 
 
 var _redo: Array = []

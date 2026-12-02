@@ -4808,31 +4808,76 @@ func show_walk_info(on: bool, layout: Layout, config: SimConfig) -> void:
 		_info = null
 	if not on:
 		return
-	var field: Dictionary = layout._walk_from_stands(config)
+	# the routes fans take: from every car park, stop and station, and in from
+	# the town on foot, along the cheapest way (paths quicker than grass) to
+	# the gates; coloured by minutes left to walk, stronger where more walk
+	var field: Dictionary = layout.walk_to_gates(config)
 	if field.is_empty():
 		return
-	var worst := 1.0
-	for t in field:
-		worst = maxf(worst, float(field[t]))
+	var speed := config.num("halftime/walk_tiles_per_minute") * 0.5   # through a crowd, not a stroll
+	var use := {}
+	var sources := []   # [tile, weight, label]
+	for f in layout.facilities:
+		var ft := config.facility_type(f.type_id)
+		if ft.layer == "outside" and ft.capacity > 0.0:
+			var best := Vector2i(-99999, 0)
+			for t in f.tiles(ft):
+				for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+					var n: Vector2i = t + d
+					if field.has(n) and (best.x == -99999 or float(field[n]) < float(field[best])):
+						best = n
+			if best.x != -99999:
+				sources.append([best, ft.capacity, ft.display_name])
+	var pl := layout.plot
+	var edge_tiles: Array[Vector2i] = []
+	for x in range(pl.position.x, pl.end.x, 4):
+		edge_tiles.append(Vector2i(x, pl.position.y))
+		edge_tiles.append(Vector2i(x, pl.end.y - 1))
+	for y in range(pl.position.y, pl.end.y, 4):
+		edge_tiles.append(Vector2i(pl.position.x, y))
+		edge_tiles.append(Vector2i(pl.end.x - 1, y))
+	var on_foot := config.num("transport/walk_pool") / maxf(1.0, edge_tiles.size())
+	for t in edge_tiles:
+		if field.has(t):
+			sources.append([t, on_foot, ""])
+	var dirs := [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]
+	for src in sources:
+		var cur: Vector2i = src[0]
+		for guard in 400:
+			use[cur] = float(use.get(cur, 0.0)) + float(src[1])
+			if float(field[cur]) <= 0.0:
+				break
+			var nxt := cur
+			for d in dirs:
+				var n: Vector2i = cur + d
+				if field.has(n) and float(field[n]) < float(field[nxt]):
+					nxt = n
+			if nxt == cur:
+				break
+			cur = nxt
+	var top := 1.0
+	for t in use:
+		top = maxf(top, float(use[t]))
 	var xf: Array[Transform3D] = []
 	var cols: Array[Color] = []
-	for t in field:
+	for t in use:
 		var tt: Vector2i = t
-		if not layout.in_plot(tt):
-			continue
-		var f := clampf(float(field[t]) / worst, 0.0, 1.0)
-		xf.append(Transform3D(Basis().scaled(Vector3(0.96, 0.02, 0.96)), Vector3(tt.x + 0.5, 0.08, tt.y + 0.5)))
+		var mins := float(field[t]) / speed
+		var f := clampf(mins / 8.0, 0.0, 1.0)
 		var c := Color(0.25, 0.85, 0.35).lerp(Color(1.0, 0.8, 0.2), clampf(f * 2.0, 0.0, 1.0)).lerp(Color(0.95, 0.25, 0.2), clampf(f * 2.0 - 1.0, 0.0, 1.0))
-		c.a = 0.55
+		var busy := clampf(sqrt(float(use[t]) / top), 0.0, 1.0)
+		c.a = 0.35 + 0.5 * busy
+		var w := 0.45 + 0.5 * busy
+		xf.append(Transform3D(Basis().scaled(Vector3(w, 0.02, w)), Vector3(tt.x + 0.5, 0.1, tt.y + 0.5)))
 		cols.append(c)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = BoxMesh.new()
 	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
+	for k in xf.size():
+		mm.set_instance_transform(k, xf[k])
+		mm.set_instance_color(k, cols[k])
 	_info = MultiMeshInstance3D.new()
 	_info.multimesh = mm
 	var im := StandardMaterial3D.new()
@@ -4843,101 +4888,21 @@ func show_walk_info(on: bool, layout: Layout, config: SimConfig) -> void:
 	_info.material_override = im
 	_info.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_info)
-
-
-var _needs: Node3D
-
-
-## Needs map: every stand and concourse tile tinted by the share of the fans
-## sitting there who went without `kind` at the last home match (green all
-## served, amber some, red many), with a label per stand. Drawn over everything.
-func show_needs_map(kind: String, layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
-	if _needs and is_instance_valid(_needs):
-		_needs.queue_free()
-		_needs = null
-	if kind == "" or report == null:
-		return
-	_needs = Node3D.new()
-	add_child(_needs)
-	# share per section (by its source tile), and per stand for the labels
-	var secs := {}   # stand -> Array of [Vector2i, share]
-	var per := Advice.by_stand(report, kind)
-	if kind == "gates":
-		for si in per:
-			secs[si] = [[Vector2i(-9999, -9999), float(per[si]["unmet"]) / maxf(1.0, float(per[si]["wanted"]))]]
-	else:
-		for sec in report.needs_map:
-			var k: Dictionary = sec["kinds"]
-			if not k.has(kind):
-				continue
-			var si := int(sec["stand"])
-			if not secs.has(si):
-				secs[si] = []
-			(secs[si] as Array).append([Vector2i(int(sec["tile"][0]), int(sec["tile"][1])), float(k[kind][1]) / maxf(1.0, float(k[kind][0]))])
-	var tiles := layout.stand_tile_map()
-	var conc := layout.concourse_tile_map(config)
-	for t in conc:
-		if not tiles.has(t):
-			tiles[t] = conc[t]
-	var xf: Array[Transform3D] = []
-	var cols: Array[Color] = []
-	for t in tiles:
-		var tt: Vector2i = t
-		var si := int(tiles[t])
-		if not secs.has(si):
+	# minutes from each car park, stop and station to the gates
+	for src in sources:
+		if String(src[2]) == "":
 			continue
-		var best := INF
-		var share := 0.0
-		for e in secs[si]:
-			var ea: Array = e
-			var d := float(absi((ea[0] as Vector2i).x - tt.x) + absi((ea[0] as Vector2i).y - tt.y))
-			if d < best:
-				best = d
-				share = float(ea[1])
-		var f := clampf(share / 0.3, 0.0, 1.0)   # 30% or more going without is as red as it gets
-		var c := Color(0.25, 0.85, 0.35).lerp(Color(1.0, 0.8, 0.2), clampf(f * 2.0, 0.0, 1.0)).lerp(Color(0.95, 0.25, 0.2), clampf(f * 2.0 - 1.0, 0.0, 1.0))
-		c.a = 0.6
-		xf.append(Transform3D(Basis().scaled(Vector3(0.94, 0.02, 0.94)), Vector3(tt.x + 0.5, 0.12, tt.y + 0.5)))
-		cols.append(c)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = BoxMesh.new()
-	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-		mm.set_instance_color(i, cols[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var im := StandardMaterial3D.new()
-	im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	im.vertex_color_use_as_albedo = true
-	im.vertex_color_is_srgb = true
-	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	im.no_depth_test = true
-	im.render_priority = 2
-	mi.material_override = im
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_needs.add_child(mi)
-	for si in per:
-		var i := int(si)
-		if i >= layout.stands.size():
-			continue
-		var pct := roundi(100.0 * float(per[si]["unmet"]) / maxf(1.0, float(per[si]["wanted"])))
+		var t0: Vector2i = src[0]
 		var l := Label3D.new()
-		l.text = ("%d%% went without" % pct) if kind != "gates" else ("%d%% late" % pct)
-		if pct == 0:
-			l.text = "✓ all served" if kind != "gates" else "✓ all in on time"
+		l.text = "%s · %d min" % [src[2], roundi(float(field[t0]) / speed)]
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.fixed_size = true
 		l.pixel_size = 0.0007
-		l.font_size = 34
-		l.outline_size = 10
+		l.font_size = 30
+		l.outline_size = 8
 		l.no_depth_test = true
-		l.modulate = Color(0.6, 1.0, 0.6) if pct < 3 else (Color(1.0, 0.85, 0.3) if pct < 15 else Color(1.0, 0.5, 0.4))
-		var bb := stand_aabb(layout.stands[i], layout.pitch)
-		l.position = bb.get_center() + Vector3(0, bb.size.y / 2.0 + 1.5, 0)
-		_needs.add_child(l)
+		l.position = Vector3(t0.x + 0.5, 2.0, t0.y + 0.5)
+		_info.add_child(l)
 
 
 var _grid: MultiMeshInstance3D

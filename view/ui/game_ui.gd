@@ -2770,7 +2770,7 @@ func _build_tools() -> void:
 		m._world_sig = 0
 		m._refresh())
 	view.call("town", "Hide town", "Hide the town, trees and traffic: focus on the ground (and faster)", func(on: bool): m.renderer.set_surroundings_visible(not on))
-	view.call("walk", "Walk times", "How far fans walk to each stand (green close, red far)", func(_on: bool): m.toggle_walk_info())
+	view.call("walk", "Walk routes", "The routes fans walk from car parks, stops, stations and the town to the gates (green short, red long)", func(_on: bool): m.toggle_walk_info())
 	view.call("needs", "Needs", "Where fans went without food, drinks, toilets or the shop at the last home match (green served, red went without)", func(on: bool):
 		if on != (m.needs_kind != ""):
 			m.show_needs_map("food" if on else ""))

@@ -709,6 +709,21 @@ func _walk_from_stands(config: SimConfig) -> Dictionary:
 	var sig := hash([site, stands.size(), to_dict()["stands"], pitch, plot, facilities.size()])
 	if sig == _walk2_sig:
 		return _walk2
+	_walk2 = _walk_field(config, false)
+	_walk2_sig = sig
+	return _walk2
+
+
+## Walking distance (tile units, paving quicker than grass) to the nearest
+## turnstile gate from every tile fans can walk on. Empty when there are no
+## placed gates (then it's the walk to the stands).
+func walk_to_gates(config: SimConfig) -> Dictionary:
+	if not placed_gates:
+		return _walk_from_stands(config)
+	return _walk_field(config, true)
+
+
+func _walk_field(config: SimConfig, to_gates: bool) -> Dictionary:
 	var grass := int(round(config.num("site/grass_walk_cost") * 2.0))
 	var blocked := {}
 	if pitch_placed:
@@ -719,21 +734,32 @@ func _walk_from_stands(config: SimConfig) -> Dictionary:
 	var stand_tiles := blocked_tiles(config)
 	for t in stand_tiles:
 		blocked[t] = true
+	var gate_tiles: Array[Vector2i] = []
 	for f in facilities:
 		var ft := config.facility_type(f.type_id)
 		if ft.layer == "outside":
 			for t in f.tiles(ft):
-				blocked[t] = true
+				if ft.kind == "gate":
+					gate_tiles.append(t)
+				else:
+					blocked[t] = true
 	var paved := concourse_tile_map(config)
-	# start from every open tile touching a stand (its entrances)
 	var dist := {}
 	var buckets: Array = [[]]
-	for t in stand_tile_map():
-		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-			var n: Vector2i = t + d
-			if in_plot(n) and not blocked.has(n) and not dist.has(n):
-				dist[n] = 0
-				buckets[0].append(n)
+	if to_gates:
+		# start at the turnstiles
+		for t in gate_tiles:
+			if not dist.has(t):
+				dist[t] = 0
+				buckets[0].append(t)
+	else:
+		# start from every open tile touching a stand (its entrances)
+		for t in stand_tile_map():
+			for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var n: Vector2i = t + d
+				if in_plot(n) and not blocked.has(n) and not dist.has(n):
+					dist[n] = 0
+					buckets[0].append(n)
 	var b := 0
 	while b < buckets.size():
 		var bucket: Array = buckets[b]
@@ -758,8 +784,6 @@ func _walk_from_stands(config: SimConfig) -> Dictionary:
 	# back to tile units
 	for t in dist:
 		dist[t] = float(dist[t]) / 2.0
-	_walk2 = dist
-	_walk2_sig = sig
 	return dist
 
 
