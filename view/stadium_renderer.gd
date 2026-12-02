@@ -50,6 +50,7 @@ var _spots: Array[SpotLight3D] = []
 var layer := "stadium"
 var level := 0
 var _levels := {}         # level -> Node3D (concourse paving/decks + items on that level)
+var quality := 2   # graphics quality 0 low .. 2 high (from the settings)
 var show_roofs := true:
 	set(v):
 		show_roofs = v
@@ -2370,12 +2371,23 @@ func _build_trees(layout: Layout) -> void:
 	for key in batches:
 		var b: Array = batches[key]
 		var arr: Array[Transform3D] = []
-		arr.assign(b[0])
 		var cols: Array[Color] = []
-		cols.assign(b[1])
+		# low-spec: every other tree and building away from the ground left out
+		for i in (b[0] as Array).size():
+			if quality == 0 and i % 2 == 1 and _clear.get_center().distance_to(Vector2((b[0][i] as Transform3D).origin.x, (b[0][i] as Transform3D).origin.z)) > 60.0:
+				continue
+			arr.append(b[0][i])
+			cols.append(b[1][i])
 		var mi := Kenney.batch(b[2], arr, cols, b[3])
 		if String(b[2]).begins_with("nature-kit/tree") or (String(b[2]).begins_with("proc/") and b[2] != "proc/bush"):
 			mi.set_meta("tree", true)
+		# far away things fade out: nothing past the haze (sooner on low-spec), and
+		# far trees cast no shadows
+		mi.visibility_range_end = [320.0, 520.0, 800.0][clampi(quality, 0, 2)]
+		mi.visibility_range_end_margin = 40.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if quality == 0 and mi.has_meta("tree"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_trees.add_child(mi)
 
 

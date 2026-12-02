@@ -1031,7 +1031,18 @@ func apply_settings() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 220.0 if q >= 1 else 120.0
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(q, 0, 2)]
-	get_viewport().scaling_3d_scale = 0.8 if q == 0 else 1.0
+	get_viewport().scaling_3d_scale = 0.7 if q == 0 else 1.0
+	env.sdfgi_enabled = false
+	env.ssr_enabled = q >= 2
+	env.volumetric_fog_enabled = env.volumetric_fog_enabled and q >= 1
+	RenderingServer.directional_shadow_atlas_set_size(2048 if q == 0 else 4096, true)
+	sun.shadow_blur = 1.5 if q == 0 else 1.0
+	if renderer and renderer.quality != q:
+		renderer.quality = q
+		_static_sig = ""   # rebuild the town at the new detail
+		_world_sig = 0
+		if game:
+			_refresh()
 	var fs := bool(cfg.get_value("video", "fullscreen", false))
 	if DisplayServer.get_name() != "headless":
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED

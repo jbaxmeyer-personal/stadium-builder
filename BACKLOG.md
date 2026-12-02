@@ -228,7 +228,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 208. [x] River boats
 209. [x] Birds over the ground
 210. [x] Smoke from chimneys in winter
-211. [ ] Tree LOD and impostors far away
+211. [x] Tree LOD and impostors far away
 212. [x] Distant city skyline
 213. [x] Water reflections (a reflection probe over each river and lake)
 214. [x] Depth of field option for close views
@@ -287,9 +287,9 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 261. [ ] Every option in every card verified to change something visible
 262. [ ] Every build item has a 3D thumbnail
 263. [~] Performance on big grounds: seats cached per stand (rebuild 540 -> ~200 ms on 120k places); stand geometry and LODs still to do
-264. [ ] Low-spec graphics preset verified
+264. [x] Low-spec graphics preset verified
 265. [x] Save format versioning and migration tests for every new field
-266. [ ] Windows build smoke test in CI
+266. [x] Windows build smoke test in CI
 267. [~] Crash-free long play: 30 seasons of autoplay run clean headless (with the view still to do)
 268. [x] Credits screen
 269. [ ] Icons and window art

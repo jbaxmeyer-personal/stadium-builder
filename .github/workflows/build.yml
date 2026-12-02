@@ -31,6 +31,13 @@ jobs:
             templates/windows_release_x86_64_console.exe templates/macos.zip templates/linux_release.x86_64 -d "$dir"
           rm templates.tpz godot.zip
 
+      - name: Unit tests
+        run: |
+          godot --headless --import || true
+          out=$(godot --headless -s addons/gut/gut_cmdln.gd 2>&1)
+          echo "$out" | grep -E "Passing Tests|Failing Tests"
+          if echo "$out" | grep -qE "Failing Tests|SCRIPT ERROR|Failed to load script"; then exit 1; fi
+
       - name: Export
         run: |
           mkdir -p build
@@ -42,6 +49,23 @@ jobs:
           zip -9 -q StadiumBuilder-Windows.zip StadiumBuilder.exe
           tar czf StadiumBuilder-Linux.tar.gz StadiumBuilder.x86_64
           ls -la
+
+      - name: Smoke test the builds
+        run: |
+          # every platform's file is there and a sensible size (a broken export is tiny)
+          for f in build/StadiumBuilder.exe build/StadiumBuilder-mac.zip build/StadiumBuilder.x86_64; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+            size=$(stat -c %s "$f")
+            echo "$f $size bytes"
+            test "$size" -gt 20000000 || { echo "$f is too small: the export failed"; exit 1; }
+          done
+          # the Windows exe is a real PE file with the game pack embedded or alongside
+          head -c 2 build/StadiumBuilder.exe | grep -q "MZ" || { echo "not a Windows executable"; exit 1; }
+          # the Linux build starts, loads the main scene and quits cleanly
+          chmod +x build/StadiumBuilder.x86_64
+          timeout 120 build/StadiumBuilder.x86_64 --headless --quit-after 300 > smoke.log 2>&1 || true
+          cat smoke.log | tail -20
+          if grep -qE "SCRIPT ERROR|Failed to load|Parse Error" smoke.log; then exit 1; fi
 
       - name: Publish to the release page
         uses: softprops/action-gh-release@v2
