@@ -10402,9 +10402,12 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 			var lower_r := tiles_xz(s.lower_tiles(layout.pitch))
 			var s_len := lower_r.size.x if s.side in ["N", "S"] else lower_r.size.y
 			var fill: float = report.stands[i]["fill"]
-			var tifo := matchday_live and i == tifo_stand(layout, config, report)
-			_tifo_kind = layout.tifo
+			var ts := tifo_stand(layout, config, report)
+			var tifo := matchday_live and (i == ts or (ts >= 0 and layout.tifo_ground))
+			_tifo_kind = layout.tifo if i == ts else ("ground" if tifo else layout.tifo)
 			_tifo_len = s_len
+			_tifo_rows = s.tiers * s.depth
+			_tifo_text = layout.tifo_text if layout.tifo_text != "" else (_club.club_name if _club else "")
 			if tifo:
 				fill = maxf(fill, 0.98)
 			var wet_open := report.weather == "rain" and s.roof == "open"
@@ -10445,9 +10448,14 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 				var in_away := i == away_i and u_along > s_len * (1.0 - away_frac)
 				if i == away_i and not in_away and u_along > s_len * (1.0 - away_frac) - 1.0:
 					continue   # the segregation gap
-				if tifo and slot[2] == 0 and not in_away:
+				var mosaic := _tifo_kind in MOSAICS
+				if tifo and (slot[2] == 0 or mosaic) and not in_away:
 					basis = Basis(Vector3.UP, atan2(tp.x, tp.y)).scaled(Vector3(2.2, 1.0, 2.2))
-					bucket[1].append(_tifo_color(report.seed, slot[3], s.depth, u_along))
+					if mosaic:
+						# every tier: rows counted from the front of the lower tier to the back of the top one
+						bucket[1].append(_mosaic_color(int(slot[2]) * s.depth + int(slot[3]), u_along))
+					else:
+						bucket[1].append(_tifo_color(report.seed, slot[3], s.depth, u_along))
 					kind = 1.0
 				elif in_away:
 					var ar := rng.randf()
@@ -10643,7 +10651,13 @@ func set_crowd_moment(scarves: float, surge: float, mexican := 0.0) -> void:
 ## Which stand shows a tifo: big, loud matches only; the biggest home end
 ## (terrace / safe standing first), else the biggest stand.
 func tifo_stand(layout: Layout, config: SimConfig, report: MatchdayReport) -> int:
-	if report == null or not report.big_match or report.atmosphere < 40.0:
+	if report == null or not report.home:
+		return -1
+	# the fans' own choice only for big, loud matches; a tifo the player picked
+	# goes up at every lively home match
+	if layout.tifo == "auto" and (not report.big_match or report.atmosphere < 40.0):
+		return -1
+	if layout.tifo != "auto" and report.atmosphere < 15.0:
 		return -1
 	var best := -1
 	var best_score := 0.0
@@ -10652,6 +10666,10 @@ func tifo_stand(layout: Layout, config: SimConfig, report: MatchdayReport) -> in
 		if s.is_corner() or i >= report.stands.size():
 			continue
 		var score := float(s.capacity(config.stand_type(s.type_id))) * (2.0 if s.type_id in ["terrace", "safe_standing"] else 1.0)
+		# kops and curvas are behind the goals
+		var long_x := layout.pitch.size.x >= layout.pitch.size.y
+		if (s.side in ["E", "W"]) == long_x:
+			score *= 1.6
 		if score > best_score:
 			best_score = score
 			best = i
@@ -10661,6 +10679,95 @@ func tifo_stand(layout: Layout, config: SimConfig, report: MatchdayReport) -> in
 ## Card colour at (row v, position along the stand). Pattern picked per match.
 var _tifo_kind := "auto"
 var _tifo_len := 20.0
+var _tifo_rows := 10
+var _tifo_text := ""
+## Card mosaics over every tier of a stand (the others join in with "ground").
+const MOSAICS := ["mosaic_crest", "mosaic_words", "waves", "ground"]
+var _glyph_cache := {}
+
+
+## The card colour in a mosaic at (row from the front over all tiers, metres along).
+## Laid out in metres up the stand (rows rise ~0.55 m on the slope seen from the
+## pitch) so shapes keep their proportions.
+func _mosaic_color(row: int, along: float) -> Color:
+	var home := _club.primary_color
+	var away := _club.secondary_color
+	var white := Color(0.96, 0.96, 0.95)
+	var dark := home.darkened(0.7)
+	var L := _tifo_len
+	var H := _tifo_rows * 0.55
+	var x := along
+	var y := (row + 0.5) * 0.55            # 0 at the front, H at the very back
+	var cx := x - L / 2.0
+	var cy := y - H * 0.5
+	match _tifo_kind:
+		"waves":
+			var w := sin(x / L * TAU * 1.5) * H * 0.18
+			var b := int(floor((y + w) / (H / 5.0)))
+			return [home, white, away, white, home][posmod(b, 5)]
+		"ground":
+			# the rest of the ground: broad diagonal stripes, home and white
+			return home if posmod(int(floor((x + y * 1.2) / 3.0)), 2) == 0 else white
+		"mosaic_words":
+			var bg := home if posmod(int(floor((x - y) / 2.5)), 2) == 0 else home.lightened(0.18)
+			if _glyph_hit(_tifo_text.to_upper(), cx, cy, L * 0.9, H * 0.42):
+				return white
+			if absf(cy) > H * 0.32 and absf(cy) < H * 0.36:
+				return dark                        # a thin rule above and below the words
+			return bg
+	# mosaic_crest: diagonal sash stripes, a shield with the initials, a star over it
+	var r := minf(L * 0.16, H * 0.36)
+	var bg2 := home if posmod(int(floor((x + y * 1.4) / 3.2)), 2) == 0 else white
+	if absf(posmod(x + y * 1.4, 3.2) - 0.05) < 0.22:
+		bg2 = dark                                # dark edges on the stripes
+	# the shield: flat top, sides curving into a point at the bottom
+	var sy := cy + r * 0.1
+	var half := r * (1.0 if sy > 0.0 else sqrt(maxf(0.0, 1.0 + sy / (r * 1.25))))
+	var inside := sy < r * 0.85 and sy > -r * 1.25 and absf(cx) < half
+	if inside:
+		if absf(cx) > half - 0.45 or sy > r * 0.85 - 0.45:
+			return dark                           # the shield's rim
+		var initials := ""
+		for word in _tifo_text.split(" ", false):
+			initials += word.substr(0, 1).to_upper()
+		if _glyph_hit(initials.substr(0, 3), cx, cy + r * 0.12, r * 1.4, r * 0.9):
+			return home
+		return white
+	# a gold star above the shield
+	var star := Vector2(cx, cy - r * 1.0 - 1.4)
+	var ang := atan2(star.y, star.x)
+	var spike := 0.55 + 0.45 * absf(cos(ang * 2.5))
+	if star.length() < 1.3 * spike:
+		return Color(0.98, 0.8, 0.2)
+	return bg2
+
+
+## Is (x, y) (metres from the middle, y up) on a lit pixel of `text` drawn in
+## block letters `w` wide and `h` high?
+func _glyph_hit(text: String, x: float, y: float, w: float, h: float) -> bool:
+	if text == "":
+		return false
+	if not _glyph_cache.has(text):
+		var cols := 0
+		for ch in text:
+			cols += (GLYPHS.get(ch, GLYPHS[" "]) as Array)[0].length() + 1
+		_glyph_cache[text] = cols - 1
+	var cols: int = _glyph_cache[text]
+	# keep letters square-ish: shrink the width to fit the height
+	var px := minf(w / float(cols), h / 7.0)
+	var gx := int(floor((x + cols * px / 2.0) / px))
+	var gy := int(floor((7.0 * px / 2.0 - y) / px))   # glyph row 0 at the top
+	if gx < 0 or gx >= cols or gy < 0 or gy >= 7:
+		return false
+	for ch in text:
+		var g: Array = GLYPHS.get(ch, GLYPHS[" "])
+		var cw := (g[0] as String).length()
+		if gx < cw:
+			return (g[gy] as String)[gx] == "1"
+		gx -= cw + 1
+		if gx < 0:
+			return false
+	return false
 
 
 func _tifo_color(seed: int, v: int, depth: int, along: float) -> Color:

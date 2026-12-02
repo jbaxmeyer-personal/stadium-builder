@@ -1,5 +1,5 @@
 {
-  "build_spend": 31464884.0,
+  "build_spend": 32234540.0,
   "club": {
     "administration": false,
     "badge": {
@@ -16,45 +16,45 @@
     "deals": [
       {
         "clause": "",
-        "fee": 16400.0,
+        "fee": 17100.0,
         "fresh": false,
         "kind": "shirt",
         "left": 3,
         "seasons": 3,
-        "sponsor": "redfern"
+        "sponsor": "pinnacle"
       },
       {
         "clause": "",
-        "fee": 9700.0,
+        "fee": 9600.0,
         "fresh": false,
         "kind": "kit",
-        "left": 2,
-        "seasons": 2,
-        "sponsor": "voltline"
+        "left": 3,
+        "seasons": 3,
+        "sponsor": "skyhaven"
       },
       {
         "clause": "",
-        "fee": 6700.0,
+        "fee": 7000.0,
         "fresh": false,
         "kind": "partners",
-        "left": 1,
-        "seasons": 1,
+        "left": 2,
+        "seasons": 2,
         "sponsor": "oakridge"
       }
     ],
     "division": 3,
-    "fanbase": 78834.8,
+    "fanbase": 75674.6,
     "founded": 1887,
     "loan": 0.0,
     "loan_payment": 0.0,
     "milestones": [],
     "mood": 50.0,
-    "peak_fanbase": 78834.79999999999,
+    "peak_fanbase": 75674.59999999999,
     "prices": {},
     "primary_color": "339edb",
     "recent_results": [],
     "sandbox": false,
-    "season_luck": 0.2134198248386383,
+    "season_luck": 0.233734592795372,
     "season_tickets": 0.0,
     "secondary_color": "fafafa",
     "short_name": "",
@@ -72,14 +72,14 @@
     }
   },
   "continental": {},
-  "demolish_refunds": 2028774.0,
+  "demolish_refunds": 2671350.0,
   "draws": [
     {
       "comp": "National Cup",
-      "division": 1,
+      "division": 3,
       "home": true,
       "neutral": false,
-      "opponent": "Ivybridge Albion",
+      "opponent": "Wexford City",
       "stage": "First round"
     }
   ],
@@ -94,9 +94,9 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hollins Rovers",
-      "opponent_rating": 2.5036463386331196,
-      "opponent_team": 6,
+      "opponent": "Tidewell Wanderers",
+      "opponent_rating": 2.580785537661532,
+      "opponent_team": 7,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 0,
@@ -113,16 +113,16 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hartwell City",
-      "opponent_rating": 2.5335851994915997,
-      "opponent_team": 10,
+      "opponent": "Kingsport Rangers",
+      "opponent_rating": 3.3390089861069314,
+      "opponent_team": 9,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 1,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "rain"
     },
     {
       "big": false,
@@ -132,16 +132,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Westmere Town",
-      "opponent_rating": 2.864825496973017,
-      "opponent_team": 7,
+      "opponent": "Kingsmead Athletic",
+      "opponent_rating": 2.922237890115797,
+      "opponent_team": 6,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 2,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -151,16 +151,16 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Queensbury Town",
-      "opponent_rating": 3.1390987268601056,
-      "opponent_team": 15,
+      "opponent": "Thornbury City",
+      "opponent_rating": 2.5978912811988786,
+      "opponent_team": 8,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 3,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -170,16 +170,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Elmstead Rovers",
-      "opponent_rating": 1.8840826423480306,
-      "opponent_team": 1,
+      "opponent": "Elmfield Albion",
+      "opponent_rating": 2.508231803537204,
+      "opponent_team": 3,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 4,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "rain"
     },
     {
       "big": true,
@@ -189,13 +189,13 @@
       "home": true,
       "knockout": true,
       "neutral": false,
-      "opponent": "Ivybridge Albion",
-      "opponent_rating": 4.025613197463084,
+      "opponent": "Wexford City",
+      "opponent_rating": 6.633617873549881,
       "opponent_team": -1,
       "prize_draw": 0.0,
       "prize_win": 20000.0,
       "round": 0,
-      "seed": "1936634392",
+      "seed": "3768576961",
       "stage": "First round",
       "tv": 0.0,
       "weather": "clear"
@@ -208,31 +208,12 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Fernhill Rangers",
-      "opponent_rating": 3.106361925752381,
-      "opponent_team": 13,
+      "opponent": "Riverbend City",
+      "opponent_rating": 2.987456518810411,
+      "opponent_team": 11,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 5,
-      "seed": "0",
-      "stage": "",
-      "tv": -1.0,
-      "weather": "rain"
-    },
-    {
-      "big": false,
-      "comp_name": "",
-      "competition": "league",
-      "evening": false,
-      "home": true,
-      "knockout": false,
-      "neutral": false,
-      "opponent": "Harbour Rovers",
-      "opponent_rating": 2.110141610256254,
-      "opponent_team": 3,
-      "prize_draw": 0.0,
-      "prize_win": 0.0,
-      "round": 6,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
@@ -243,12 +224,31 @@
       "comp_name": "",
       "competition": "league",
       "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Copperfield County",
+      "opponent_rating": 3.0433902448926564,
+      "opponent_team": 15,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 6,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Ironbridge Town",
-      "opponent_rating": 2.501684620754341,
-      "opponent_team": 4,
+      "opponent": "Yardley Park",
+      "opponent_rating": 2.9960143085831596,
+      "opponent_team": 14,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 7,
@@ -258,16 +258,16 @@
       "weather": "rain"
     },
     {
-      "big": true,
+      "big": false,
       "comp_name": "",
       "competition": "league",
       "evening": true,
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hawkridge County",
-      "opponent_rating": 3.4136667054408982,
-      "opponent_team": 8,
+      "opponent": "Fairhaven Athletic",
+      "opponent_rating": 3.141046076232115,
+      "opponent_team": 13,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 8,
@@ -284,9 +284,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Valemouth Borough",
-      "opponent_rating": 1.9853631455713705,
-      "opponent_team": 2,
+      "opponent": "Deepdale Villa",
+      "opponent_rating": 2.2674050749852452,
+      "opponent_team": 1,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 9,
@@ -296,16 +296,16 @@
       "weather": "clear"
     },
     {
-      "big": false,
+      "big": true,
       "comp_name": "",
       "competition": "league",
-      "evening": false,
+      "evening": true,
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Riverbend City",
-      "opponent_rating": 3.105486077717363,
-      "opponent_team": 18,
+      "opponent": "Whitmore Harriers",
+      "opponent_rating": 3.5438944583400285,
+      "opponent_team": 19,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 10,
@@ -322,16 +322,16 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Granite Bay",
-      "opponent_rating": 2.2296458017343475,
-      "opponent_team": 5,
+      "opponent": "Glenmouth Villa",
+      "opponent_rating": 2.607430559360901,
+      "opponent_team": 4,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 11,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -341,9 +341,9 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Fenwick Rovers",
-      "opponent_rating": 2.7854039263242676,
-      "opponent_team": 14,
+      "opponent": "Brightwater Swifts",
+      "opponent_rating": 2.6468030171110426,
+      "opponent_team": 10,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 12,
@@ -360,28 +360,28 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Yardley Park",
-      "opponent_rating": 3.2653420762731824,
-      "opponent_team": 16,
+      "opponent": "Calder Orient",
+      "opponent_rating": 2.672836644601245,
+      "opponent_team": 5,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 13,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "snow"
     },
     {
-      "big": true,
+      "big": false,
       "comp_name": "",
       "competition": "league",
       "evening": true,
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Edgeley Rangers",
-      "opponent_rating": 3.544617952060123,
-      "opponent_team": 17,
+      "opponent": "Queensbury Town",
+      "opponent_rating": 2.6130403179937796,
+      "opponent_team": 2,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 14,
@@ -398,35 +398,35 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Orchard Albion",
-      "opponent_rating": 3.2062008666137056,
-      "opponent_team": 11,
+      "opponent": "Lindale Swifts",
+      "opponent_rating": 3.007365945628702,
+      "opponent_team": 12,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 15,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "snow"
     },
     {
-      "big": false,
+      "big": true,
       "comp_name": "",
       "competition": "league",
-      "evening": false,
+      "evening": true,
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hollowmere Harriers",
-      "opponent_rating": 3.3145487771942412,
-      "opponent_team": 19,
+      "opponent": "Brackley Orient",
+      "opponent_rating": 3.4417037940536135,
+      "opponent_team": 18,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 16,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -436,16 +436,16 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Tidewell Wanderers",
-      "opponent_rating": 3.34049318348509,
-      "opponent_team": 12,
+      "opponent": "Northgate Wanderers",
+      "opponent_rating": 3.434130039961556,
+      "opponent_team": 16,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 17,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "snow"
     },
     {
       "big": false,
@@ -455,16 +455,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Millhaven Borough",
-      "opponent_rating": 2.8625882307543393,
-      "opponent_team": 9,
+      "opponent": "Bramley Vale",
+      "opponent_rating": 3.213206839960237,
+      "opponent_team": 17,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 18,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "rain"
     },
     {
       "big": false,
@@ -474,9 +474,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hollins Rovers",
-      "opponent_rating": 2.5036463386331196,
-      "opponent_team": 6,
+      "opponent": "Tidewell Wanderers",
+      "opponent_rating": 2.580785537661532,
+      "opponent_team": 7,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 19,
@@ -493,16 +493,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hartwell City",
-      "opponent_rating": 2.5335851994915997,
-      "opponent_team": 10,
+      "opponent": "Kingsport Rangers",
+      "opponent_rating": 3.3390089861069314,
+      "opponent_team": 9,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 20,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "snow"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -512,9 +512,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Westmere Town",
-      "opponent_rating": 2.864825496973017,
-      "opponent_team": 7,
+      "opponent": "Kingsmead Athletic",
+      "opponent_rating": 2.922237890115797,
+      "opponent_team": 6,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 21,
@@ -531,16 +531,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Queensbury Town",
-      "opponent_rating": 3.1390987268601056,
-      "opponent_team": 15,
+      "opponent": "Thornbury City",
+      "opponent_rating": 2.5978912811988786,
+      "opponent_team": 8,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 22,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -550,9 +550,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Elmstead Rovers",
-      "opponent_rating": 1.8840826423480306,
-      "opponent_team": 1,
+      "opponent": "Elmfield Albion",
+      "opponent_rating": 2.508231803537204,
+      "opponent_team": 3,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 23,
@@ -569,16 +569,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Fernhill Rangers",
-      "opponent_rating": 3.106361925752381,
-      "opponent_team": 13,
+      "opponent": "Riverbend City",
+      "opponent_rating": 2.987456518810411,
+      "opponent_team": 11,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 24,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "rain"
     },
     {
       "big": false,
@@ -588,9 +588,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Harbour Rovers",
-      "opponent_rating": 2.110141610256254,
-      "opponent_team": 3,
+      "opponent": "Copperfield County",
+      "opponent_rating": 3.0433902448926564,
+      "opponent_team": 15,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 25,
@@ -607,9 +607,9 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Ironbridge Town",
-      "opponent_rating": 2.501684620754341,
-      "opponent_team": 4,
+      "opponent": "Yardley Park",
+      "opponent_rating": 2.9960143085831596,
+      "opponent_team": 14,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 26,
@@ -626,9 +626,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hawkridge County",
-      "opponent_rating": 3.4136667054408982,
-      "opponent_team": 8,
+      "opponent": "Fairhaven Athletic",
+      "opponent_rating": 3.141046076232115,
+      "opponent_team": 13,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 27,
@@ -645,16 +645,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Valemouth Borough",
-      "opponent_rating": 1.9853631455713705,
-      "opponent_team": 2,
+      "opponent": "Deepdale Villa",
+      "opponent_rating": 2.2674050749852452,
+      "opponent_team": 1,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 28,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -664,9 +664,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Riverbend City",
-      "opponent_rating": 3.105486077717363,
-      "opponent_team": 18,
+      "opponent": "Whitmore Harriers",
+      "opponent_rating": 3.5438944583400285,
+      "opponent_team": 19,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 29,
@@ -683,16 +683,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Granite Bay",
-      "opponent_rating": 2.2296458017343475,
-      "opponent_team": 5,
+      "opponent": "Glenmouth Villa",
+      "opponent_rating": 2.607430559360901,
+      "opponent_team": 4,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 30,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -702,9 +702,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Fenwick Rovers",
-      "opponent_rating": 2.7854039263242676,
-      "opponent_team": 14,
+      "opponent": "Brightwater Swifts",
+      "opponent_rating": 2.6468030171110426,
+      "opponent_team": 10,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 31,
@@ -721,16 +721,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Yardley Park",
-      "opponent_rating": 3.2653420762731824,
-      "opponent_team": 16,
+      "opponent": "Calder Orient",
+      "opponent_rating": 2.672836644601245,
+      "opponent_team": 5,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 32,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "clear"
+      "weather": "rain"
     },
     {
       "big": false,
@@ -740,9 +740,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Edgeley Rangers",
-      "opponent_rating": 3.544617952060123,
-      "opponent_team": 17,
+      "opponent": "Queensbury Town",
+      "opponent_rating": 2.6130403179937796,
+      "opponent_team": 2,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 33,
@@ -759,16 +759,16 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Orchard Albion",
-      "opponent_rating": 3.2062008666137056,
-      "opponent_team": 11,
+      "opponent": "Lindale Swifts",
+      "opponent_rating": 3.007365945628702,
+      "opponent_team": 12,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 34,
       "seed": "0",
       "stage": "",
       "tv": -1.0,
-      "weather": "rain"
+      "weather": "clear"
     },
     {
       "big": false,
@@ -778,9 +778,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Hollowmere Harriers",
-      "opponent_rating": 3.3145487771942412,
-      "opponent_team": 19,
+      "opponent": "Brackley Orient",
+      "opponent_rating": 3.4417037940536135,
+      "opponent_team": 18,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 35,
@@ -797,9 +797,9 @@
       "home": true,
       "knockout": false,
       "neutral": false,
-      "opponent": "Tidewell Wanderers",
-      "opponent_rating": 3.34049318348509,
-      "opponent_team": 12,
+      "opponent": "Northgate Wanderers",
+      "opponent_rating": 3.434130039961556,
+      "opponent_team": 16,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 36,
@@ -816,9 +816,9 @@
       "home": false,
       "knockout": false,
       "neutral": false,
-      "opponent": "Millhaven Borough",
-      "opponent_rating": 2.8625882307543393,
-      "opponent_team": 9,
+      "opponent": "Bramley Vale",
+      "opponent_rating": 3.213206839960237,
+      "opponent_team": 17,
       "prize_draw": 0.0,
       "prize_win": 0.0,
       "round": 37,
@@ -856,8 +856,260 @@
         "rot": 0,
         "style": "",
         "type": "tunnel",
+        "x": 30,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 12
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 14
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 16
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 18
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 21
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 23
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 25
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 27
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
         "x": 14,
-        "y": 20
+        "y": 12
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 14
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 16
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 18
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 21
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 23
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 25
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 27
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 16,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 18,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 21,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 23,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 26,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 28,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 31,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 33,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 36,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 38,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 41,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 43,
+        "y": 29
       },
       {
         "level": 0,
@@ -966,330 +1218,6 @@
         "type": "vomitory",
         "x": 43,
         "y": 10
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 16,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 18,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 21,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 23,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 26,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 28,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 31,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 33,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 36,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 38,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 41,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 43,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 11
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 13
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 14
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 16
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 17
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 19
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 20
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 22
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 23
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 25
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 26
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 14,
-        "y": 28
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 11
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 13
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 14
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 16
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 17
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 19
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 20
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 22
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 23
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 25
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 26
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 45,
-        "y": 28
       },
       {
         "level": 0,
@@ -1298,7 +1226,7 @@
         "style": "",
         "type": "vomitory",
         "x": 13,
-        "y": 7
+        "y": 5
       },
       {
         "level": 0,
@@ -1306,16 +1234,7 @@
         "rot": 0,
         "style": "",
         "type": "vomitory",
-        "x": 10,
-        "y": 10
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 7,
+        "x": 9,
         "y": 9
       },
       {
@@ -1325,7 +1244,7 @@
         "style": "",
         "type": "vomitory",
         "x": 46,
-        "y": 7
+        "y": 5
       },
       {
         "level": 0,
@@ -1333,16 +1252,7 @@
         "rot": 0,
         "style": "",
         "type": "vomitory",
-        "x": 49,
-        "y": 10
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 52,
+        "x": 50,
         "y": 9
       },
       {
@@ -1352,7 +1262,7 @@
         "style": "",
         "type": "vomitory",
         "x": 13,
-        "y": 32
+        "y": 34
       },
       {
         "level": 0,
@@ -1360,16 +1270,7 @@
         "rot": 0,
         "style": "",
         "type": "vomitory",
-        "x": 10,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 7,
+        "x": 9,
         "y": 30
       },
       {
@@ -1379,7 +1280,7 @@
         "style": "",
         "type": "vomitory",
         "x": 46,
-        "y": 32
+        "y": 34
       },
       {
         "level": 0,
@@ -1387,16 +1288,7 @@
         "rot": 0,
         "style": "",
         "type": "vomitory",
-        "x": 49,
-        "y": 29
-      },
-      {
-        "level": 0,
-        "opts": {},
-        "rot": 0,
-        "style": "",
-        "type": "vomitory",
-        "x": 52,
+        "x": 50,
         "y": 30
       },
       {
@@ -1405,8 +1297,8 @@
         "rot": 0,
         "style": "",
         "type": "ribbon_board",
-        "x": 8,
-        "y": 19
+        "x": 29,
+        "y": 35
       },
       {
         "level": 0,
@@ -1414,8 +1306,8 @@
         "rot": 0,
         "style": "",
         "type": "press_box",
-        "x": 6,
-        "y": 19
+        "x": 29,
+        "y": 37
       },
       {
         "level": 0,
@@ -1556,7 +1448,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 30,
+        "length": 18,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1577,7 +1469,7 @@
         "setback": 0,
         "shape": "square",
         "short": 0,
-        "side": "N",
+        "side": "E",
         "sponsor": "",
         "tier_seats": [],
         "tiers": 1,
@@ -1627,7 +1519,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 30,
+        "length": 18,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1648,7 +1540,7 @@
         "setback": 0,
         "shape": "square",
         "short": 0,
-        "side": "S",
+        "side": "W",
         "sponsor": "",
         "tier_seats": [],
         "tiers": 1,
@@ -1661,7 +1553,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 4,
-        "depth": 14,
+        "depth": 12,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -1697,7 +1589,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 18,
+        "length": 30,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1718,7 +1610,7 @@
         "setback": 0,
         "shape": "square",
         "short": 0,
-        "side": "W",
+        "side": "S",
         "sponsor": "",
         "tier_seats": [],
         "tiers": 2,
@@ -1731,7 +1623,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 4,
-        "depth": 14,
+        "depth": 12,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -1774,7 +1666,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 18,
+        "length": 30,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1795,7 +1687,7 @@
         "setback": 0,
         "shape": "square",
         "short": 0,
-        "side": "E",
+        "side": "N",
         "sponsor": "",
         "tier_seats": [],
         "tiers": 2,
@@ -1808,7 +1700,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 0,
-        "depth": 10,
+        "depth": 8,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -1834,13 +1726,12 @@
           },
           "seats": {
             "color2": "f8f8f8",
-            "pattern": "plain",
-            "scale": 1.2
+            "pattern": "stripes"
           }
         },
         "facade": "panels",
         "gates": -1,
-        "length": 10,
+        "length": 8,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1874,7 +1765,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 0,
-        "depth": 10,
+        "depth": 8,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -1906,7 +1797,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 10,
+        "length": 8,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -1940,7 +1831,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 0,
-        "depth": 10,
+        "depth": 8,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -1971,7 +1862,7 @@
         },
         "facade": "panels",
         "gates": -1,
-        "length": 10,
+        "length": 8,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -2005,7 +1896,7 @@
         "bow": 0,
         "concourse_extra": 0,
         "curve": 0,
-        "depth": 10,
+        "depth": 8,
         "extras": {
           "detail": {
             "front_style": "glass",
@@ -2031,12 +1922,13 @@
           },
           "seats": {
             "color2": "f8f8f8",
-            "pattern": "stripes"
+            "pattern": "plain",
+            "scale": 1.2
           }
         },
         "facade": "panels",
         "gates": -1,
-        "length": 10,
+        "length": 8,
         "offset": 0,
         "oval_ends": 0,
         "oval_n": 0.0,
@@ -2069,11 +1961,13 @@
     "surround": "grass",
     "surround_color": "",
     "surroundings": "city",
-    "tifo": "stripes",
+    "tifo": "mosaic_crest",
+    "tifo_ground": true,
+    "tifo_text": "OLYMPIQUE MARSEILLE",
     "video_ring": false
   },
   "league": {
-    "club_luck": 0.2134198248386383,
+    "club_luck": 0.233734592795372,
     "deductions": {},
     "division": 0,
     "results": [],
@@ -2081,253 +1975,169 @@
       [
         [
           0,
+          7
+        ],
+        [
+          9,
+          17
+        ],
+        [
+          16,
           6
         ],
         [
-          10,
-          9
-        ],
-        [
-          12,
-          7
-        ],
-        [
-          15,
-          19
-        ],
-        [
-          11,
-          1
-        ],
-        [
-          13,
-          17
-        ],
-        [
-          16,
-          3
-        ],
-        [
-          4,
-          14
-        ],
-        [
-          5,
-          8
-        ],
-        [
-          2,
+          8,
           18
-        ]
-      ],
-      [
-        [
-          10,
-          0
-        ],
-        [
-          6,
-          7
-        ],
-        [
-          15,
-          9
-        ],
-        [
-          12,
-          1
-        ],
-        [
-          13,
-          19
-        ],
-        [
-          11,
-          3
-        ],
-        [
-          4,
-          17
-        ],
-        [
-          16,
-          8
-        ],
-        [
-          2,
-          14
-        ],
-        [
-          5,
-          18
-        ]
-      ],
-      [
-        [
-          0,
-          7
-        ],
-        [
-          15,
-          10
-        ],
-        [
-          6,
-          1
-        ],
-        [
-          13,
-          9
         ],
         [
           12,
           3
         ],
         [
-          4,
-          19
-        ],
-        [
           11,
-          8
-        ],
-        [
-          2,
-          17
-        ],
-        [
-          16,
-          18
+          2
         ],
         [
           5,
-          14
-        ]
-      ],
-      [
-        [
-          15,
-          0
-        ],
-        [
-          7,
-          1
-        ],
-        [
-          13,
-          10
-        ],
-        [
-          6,
-          3
-        ],
-        [
-          4,
-          9
-        ],
-        [
-          12,
-          8
-        ],
-        [
-          2,
-          19
-        ],
-        [
-          11,
-          18
-        ],
-        [
-          5,
-          17
-        ],
-        [
-          16,
-          14
-        ]
-      ],
-      [
-        [
-          0,
-          1
-        ],
-        [
-          13,
           15
         ],
         [
-          7,
-          3
-        ],
-        [
-          4,
+          14,
           10
         ],
         [
-          6,
-          8
-        ],
-        [
-          2,
-          9
-        ],
-        [
-          12,
-          18
-        ],
-        [
-          5,
-          19
-        ],
-        [
-          11,
-          14
-        ],
-        [
-          16,
-          17
-        ]
-      ],
-      [
-        [
-          13,
-          0
+          4,
+          13
         ],
         [
           1,
-          3
-        ],
+          19
+        ]
+      ],
+      [
         [
-          4,
-          15
+          9,
+          0
         ],
         [
           7,
-          8
+          6
         ],
         [
-          2,
-          10
-        ],
-        [
-          6,
-          18
-        ],
-        [
-          5,
-          9
-        ],
-        [
-          12,
-          14
+          8,
+          17
         ],
         [
           16,
+          3
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          12,
+          15
+        ],
+        [
+          14,
+          2
+        ],
+        [
+          5,
+          13
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          4,
           19
+        ]
+      ],
+      [
+        [
+          0,
+          6
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          7,
+          3
         ],
         [
           11,
           17
+        ],
+        [
+          16,
+          15
+        ],
+        [
+          14,
+          18
+        ],
+        [
+          12,
+          13
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          5,
+          19
+        ],
+        [
+          4,
+          10
+        ]
+      ],
+      [
+        [
+          8,
+          0
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          7,
+          15
+        ],
+        [
+          14,
+          17
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          1,
+          18
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          10
         ]
       ],
       [
@@ -2336,717 +2146,129 @@
           3
         ],
         [
-          4,
+          11,
+          8
+        ],
+        [
+          6,
+          15
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          7,
           13
         ],
         [
           1,
-          8
-        ],
-        [
-          2,
-          15
-        ],
-        [
-          7,
-          18
-        ],
-        [
-          5,
-          10
-        ],
-        [
-          6,
-          14
-        ],
-        [
-          16,
-          9
-        ],
-        [
-          12,
           17
         ],
         [
-          11,
+          16,
           19
-        ]
-      ],
-      [
+        ],
         [
           4,
+          18
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      [
+        [
+          11,
           0
         ],
         [
           3,
+          15
+        ],
+        [
+          14,
           8
         ],
         [
-          2,
+          6,
           13
         ],
         [
           1,
-          18
-        ],
-        [
-          5,
-          15
+          9
         ],
         [
           7,
-          14
+          19
+        ],
+        [
+          4,
+          17
         ],
         [
           16,
           10
         ],
         [
-          6,
-          17
-        ],
-        [
-          11,
-          9
+          5,
+          18
         ],
         [
           12,
-          19
+          2
         ]
       ],
       [
         [
           0,
+          15
+        ],
+        [
+          14,
+          11
+        ],
+        [
+          3,
+          13
+        ],
+        [
+          1,
           8
         ],
         [
-          2,
-          4
+          6,
+          19
         ],
         [
-          3,
+          4,
+          9
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          16,
+          2
+        ],
+        [
+          12,
           18
-        ],
-        [
-          5,
-          13
-        ],
-        [
-          1,
-          14
-        ],
-        [
-          16,
-          15
-        ],
-        [
-          7,
-          17
-        ],
-        [
-          11,
-          10
-        ],
-        [
-          6,
-          19
-        ],
-        [
-          12,
-          9
         ]
       ],
       [
-        [
-          2,
-          0
-        ],
-        [
-          8,
-          18
-        ],
-        [
-          5,
-          4
-        ],
-        [
-          3,
-          14
-        ],
-        [
-          16,
-          13
-        ],
-        [
-          1,
-          17
-        ],
-        [
-          11,
-          15
-        ],
-        [
-          7,
-          19
-        ],
-        [
-          12,
-          10
-        ],
-        [
-          6,
-          9
-        ]
-      ],
-      [
-        [
-          0,
-          18
-        ],
-        [
-          5,
-          2
-        ],
-        [
-          8,
-          14
-        ],
-        [
-          16,
-          4
-        ],
-        [
-          3,
-          17
-        ],
-        [
-          11,
-          13
-        ],
-        [
-          1,
-          19
-        ],
-        [
-          12,
-          15
-        ],
-        [
-          7,
-          9
-        ],
-        [
-          6,
-          10
-        ]
-      ],
-      [
-        [
-          5,
-          0
-        ],
-        [
-          18,
-          14
-        ],
-        [
-          16,
-          2
-        ],
-        [
-          8,
-          17
-        ],
-        [
-          11,
-          4
-        ],
-        [
-          3,
-          19
-        ],
-        [
-          12,
-          13
-        ],
-        [
-          1,
-          9
-        ],
-        [
-          6,
-          15
-        ],
-        [
-          7,
-          10
-        ]
-      ],
-      [
-        [
-          0,
-          14
-        ],
-        [
-          16,
-          5
-        ],
-        [
-          18,
-          17
-        ],
-        [
-          11,
-          2
-        ],
-        [
-          8,
-          19
-        ],
-        [
-          12,
-          4
-        ],
-        [
-          3,
-          9
-        ],
-        [
-          6,
-          13
-        ],
-        [
-          1,
-          10
-        ],
-        [
-          7,
-          15
-        ]
-      ],
-      [
-        [
-          16,
-          0
-        ],
         [
           14,
-          17
-        ],
-        [
-          11,
-          5
-        ],
-        [
-          18,
-          19
-        ],
-        [
-          12,
-          2
-        ],
-        [
-          8,
-          9
-        ],
-        [
-          6,
-          4
-        ],
-        [
-          3,
-          10
-        ],
-        [
-          7,
-          13
-        ],
-        [
-          1,
-          15
-        ]
-      ],
-      [
-        [
-          0,
-          17
-        ],
-        [
-          11,
-          16
-        ],
-        [
-          14,
-          19
-        ],
-        [
-          12,
-          5
-        ],
-        [
-          18,
-          9
-        ],
-        [
-          6,
-          2
-        ],
-        [
-          8,
-          10
-        ],
-        [
-          7,
-          4
-        ],
-        [
-          3,
-          15
-        ],
-        [
-          1,
-          13
-        ]
-      ],
-      [
-        [
-          11,
-          0
-        ],
-        [
-          17,
-          19
-        ],
-        [
-          12,
-          16
-        ],
-        [
-          14,
-          9
-        ],
-        [
-          6,
-          5
-        ],
-        [
-          18,
-          10
-        ],
-        [
-          7,
-          2
-        ],
-        [
-          8,
-          15
-        ],
-        [
-          1,
-          4
-        ],
-        [
-          3,
-          13
-        ]
-      ],
-      [
-        [
-          0,
-          19
-        ],
-        [
-          12,
-          11
-        ],
-        [
-          17,
-          9
-        ],
-        [
-          6,
-          16
-        ],
-        [
-          14,
-          10
-        ],
-        [
-          7,
-          5
-        ],
-        [
-          18,
-          15
-        ],
-        [
-          1,
-          2
-        ],
-        [
-          8,
-          13
-        ],
-        [
-          3,
-          4
-        ]
-      ],
-      [
-        [
-          12,
-          0
-        ],
-        [
-          19,
-          9
-        ],
-        [
-          6,
-          11
-        ],
-        [
-          17,
-          10
-        ],
-        [
-          7,
-          16
-        ],
-        [
-          14,
-          15
-        ],
-        [
-          1,
-          5
-        ],
-        [
-          18,
-          13
-        ],
-        [
-          3,
-          2
-        ],
-        [
-          8,
-          4
-        ]
-      ],
-      [
-        [
-          0,
-          9
-        ],
-        [
-          6,
-          12
-        ],
-        [
-          19,
-          10
-        ],
-        [
-          7,
-          11
-        ],
-        [
-          17,
-          15
-        ],
-        [
-          1,
-          16
-        ],
-        [
-          14,
-          13
-        ],
-        [
-          3,
-          5
-        ],
-        [
-          18,
-          4
-        ],
-        [
-          8,
-          2
-        ]
-      ],
-      [
-        [
-          6,
-          0
-        ],
-        [
-          9,
-          10
-        ],
-        [
-          7,
-          12
-        ],
-        [
-          19,
-          15
-        ],
-        [
-          1,
-          11
-        ],
-        [
-          17,
-          13
-        ],
-        [
-          3,
-          16
-        ],
-        [
-          14,
-          4
-        ],
-        [
-          8,
-          5
-        ],
-        [
-          18,
-          2
-        ]
-      ],
-      [
-        [
-          0,
-          10
-        ],
-        [
-          7,
-          6
-        ],
-        [
-          9,
-          15
-        ],
-        [
-          1,
-          12
-        ],
-        [
-          19,
-          13
-        ],
-        [
-          3,
-          11
-        ],
-        [
-          17,
-          4
-        ],
-        [
-          8,
-          16
-        ],
-        [
-          14,
-          2
-        ],
-        [
-          18,
-          5
-        ]
-      ],
-      [
-        [
-          7,
-          0
-        ],
-        [
-          10,
-          15
-        ],
-        [
-          1,
-          6
-        ],
-        [
-          9,
-          13
-        ],
-        [
-          3,
-          12
-        ],
-        [
-          19,
-          4
-        ],
-        [
-          8,
-          11
-        ],
-        [
-          17,
-          2
-        ],
-        [
-          18,
-          16
-        ],
-        [
-          14,
-          5
-        ]
-      ],
-      [
-        [
-          0,
-          15
-        ],
-        [
-          1,
-          7
-        ],
-        [
-          10,
-          13
-        ],
-        [
-          3,
-          6
-        ],
-        [
-          9,
-          4
-        ],
-        [
-          8,
-          12
-        ],
-        [
-          19,
-          2
-        ],
-        [
-          18,
-          11
-        ],
-        [
-          17,
-          5
-        ],
-        [
-          14,
-          16
-        ]
-      ],
-      [
-        [
-          1,
           0
         ],
         [
@@ -3054,36 +2276,36 @@
           13
         ],
         [
-          3,
-          7
-        ],
-        [
-          10,
-          4
-        ],
-        [
-          8,
-          6
-        ],
-        [
-          9,
-          2
-        ],
-        [
-          18,
-          12
-        ],
-        [
-          19,
-          5
-        ],
-        [
-          14,
+          1,
           11
         ],
         [
-          17,
-          16
+          3,
+          19
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          16,
+          18
         ]
       ],
       [
@@ -3092,460 +2314,880 @@
           13
         ],
         [
-          3,
-          1
+          1,
+          14
         ],
         [
           15,
-          4
+          19
         ],
         [
-          8,
-          7
+          4,
+          11
         ],
         [
-          10,
+          3,
+          10
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
           2
         ],
         [
-          18,
-          6
+          12,
+          9
         ],
         [
-          9,
-          5
+          7,
+          18
         ],
         [
-          14,
-          12
-        ],
-        [
-          19,
-          16
-        ],
-        [
-          17,
-          11
+          16,
+          17
         ]
       ],
       [
         [
-          3,
+          1,
           0
         ],
         [
           13,
-          4
+          19
         ],
         [
-          8,
+          4,
+          14
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          16,
+          9
+        ],
+        [
+          7,
+          17
+        ]
+      ],
+      [
+        [
+          0,
+          19
+        ],
+        [
+          4,
           1
+        ],
+        [
+          13,
+          10
+        ],
+        [
+          5,
+          14
         ],
         [
           15,
           2
         ],
         [
-          18,
-          7
-        ],
-        [
-          10,
-          5
-        ],
-        [
-          14,
-          6
-        ],
-        [
-          9,
-          16
-        ],
-        [
-          17,
-          12
-        ],
-        [
-          19,
+          12,
           11
+        ],
+        [
+          3,
+          18
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          6,
+          17
+        ],
+        [
+          7,
+          9
         ]
       ],
       [
         [
-          0,
-          4
+          4,
+          0
         ],
         [
-          8,
-          3
+          19,
+          10
+        ],
+        [
+          5,
+          1
         ],
         [
           13,
           2
         ],
         [
-          18,
-          1
-        ],
-        [
-          15,
-          5
-        ],
-        [
-          14,
-          7
-        ],
-        [
-          10,
-          16
-        ],
-        [
-          17,
-          6
-        ],
-        [
-          9,
-          11
-        ],
-        [
-          19,
-          12
-        ]
-      ],
-      [
-        [
-          8,
-          0
-        ],
-        [
-          4,
-          2
-        ],
-        [
-          18,
-          3
-        ],
-        [
-          13,
-          5
-        ],
-        [
-          14,
-          1
-        ],
-        [
-          15,
-          16
-        ],
-        [
-          17,
-          7
-        ],
-        [
-          10,
-          11
-        ],
-        [
-          19,
-          6
-        ],
-        [
-          9,
-          12
-        ]
-      ],
-      [
-        [
-          0,
-          2
-        ],
-        [
-          18,
-          8
-        ],
-        [
-          4,
-          5
-        ],
-        [
-          14,
-          3
-        ],
-        [
-          13,
-          16
-        ],
-        [
-          17,
-          1
-        ],
-        [
-          15,
-          11
-        ],
-        [
-          19,
-          7
-        ],
-        [
-          10,
-          12
-        ],
-        [
-          9,
-          6
-        ]
-      ],
-      [
-        [
-          18,
-          0
-        ],
-        [
-          2,
-          5
-        ],
-        [
-          14,
-          8
-        ],
-        [
-          4,
-          16
-        ],
-        [
-          17,
-          3
-        ],
-        [
-          13,
-          11
-        ],
-        [
-          19,
-          1
-        ],
-        [
-          15,
-          12
-        ],
-        [
-          9,
-          7
-        ],
-        [
-          10,
-          6
-        ]
-      ],
-      [
-        [
-          0,
-          5
-        ],
-        [
-          14,
-          18
-        ],
-        [
-          2,
-          16
-        ],
-        [
-          17,
-          8
-        ],
-        [
-          4,
-          11
-        ],
-        [
-          19,
-          3
-        ],
-        [
-          13,
-          12
-        ],
-        [
-          9,
-          1
-        ],
-        [
-          15,
-          6
-        ],
-        [
-          10,
-          7
-        ]
-      ],
-      [
-        [
-          14,
-          0
-        ],
-        [
-          5,
-          16
-        ],
-        [
-          17,
-          18
-        ],
-        [
-          2,
-          11
-        ],
-        [
-          19,
-          8
-        ],
-        [
-          4,
-          12
-        ],
-        [
-          9,
-          3
-        ],
-        [
-          13,
-          6
-        ],
-        [
-          10,
-          1
-        ],
-        [
-          15,
-          7
-        ]
-      ],
-      [
-        [
-          0,
-          16
-        ],
-        [
-          17,
+          12,
           14
         ],
         [
-          5,
-          11
-        ],
-        [
-          19,
-          18
-        ],
-        [
-          2,
-          12
-        ],
-        [
-          9,
-          8
-        ],
-        [
-          4,
-          6
-        ],
-        [
-          10,
-          3
-        ],
-        [
-          13,
-          7
-        ],
-        [
           15,
-          1
-        ]
-      ],
-      [
-        [
-          17,
-          0
+          18
         ],
         [
           16,
           11
         ],
         [
-          19,
-          14
+          3,
+          17
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          6,
+          9
+        ]
+      ],
+      [
+        [
+          0,
+          10
         ],
         [
           5,
-          12
+          4
         ],
         [
-          9,
+          19,
+          2
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          13,
           18
         ],
         [
+          16,
+          14
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          3,
+          9
+        ],
+        [
+          6,
+          8
+        ]
+      ],
+      [
+        [
+          5,
+          0
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          12,
+          4
+        ],
+        [
+          19,
+          18
+        ],
+        [
+          16,
+          1
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          7,
+          14
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          3,
+          8
+        ]
+      ],
+      [
+        [
+          0,
+          2
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          19,
+          17
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          6,
+          14
+        ],
+        [
+          15,
+          8
+        ],
+        [
+          3,
+          11
+        ]
+      ],
+      [
+        [
+          12,
+          0
+        ],
+        [
           2,
-          6
+          18
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          19,
+          9
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          13,
+          8
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          15,
+          11
+        ]
+      ],
+      [
+        [
+          0,
+          18
+        ],
+        [
+          16,
+          12
+        ],
+        [
+          2,
+          17
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          19,
+          8
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          13,
+          11
+        ],
+        [
+          15,
+          14
+        ]
+      ],
+      [
+        [
+          16,
+          0
+        ],
+        [
+          18,
+          17
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          6,
+          5
         ],
         [
           10,
           8
         ],
         [
-          4,
+          3,
+          4
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          13,
+          14
+        ]
+      ],
+      [
+        [
+          0,
+          17
+        ],
+        [
+          7,
+          16
+        ],
+        [
+          18,
+          9
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          15,
+          4
+        ],
+        [
+          19,
+          14
+        ],
+        [
+          13,
+          1
+        ]
+      ],
+      [
+        [
+          7,
+          0
+        ],
+        [
+          17,
+          9
+        ],
+        [
+          6,
+          16
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          2,
+          11
+        ],
+        [
+          15,
+          5
+        ],
+        [
+          10,
+          14
+        ],
+        [
+          13,
+          4
+        ],
+        [
+          19,
+          1
+        ]
+      ],
+      [
+        [
+          0,
+          9
+        ],
+        [
+          6,
           7
+        ],
+        [
+          17,
+          8
+        ],
+        [
+          3,
+          16
+        ],
+        [
+          18,
+          11
+        ],
+        [
+          15,
+          12
+        ],
+        [
+          2,
+          14
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          19,
+          4
+        ]
+      ],
+      [
+        [
+          6,
+          0
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          17,
+          11
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          18,
+          14
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          19,
+          5
+        ],
+        [
+          10,
+          4
+        ]
+      ],
+      [
+        [
+          0,
+          8
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          15,
+          7
+        ],
+        [
+          17,
+          14
+        ],
+        [
+          13,
+          16
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          19,
+          12
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          10,
+          5
+        ]
+      ],
+      [
+        [
+          3,
+          0
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          15,
+          6
+        ],
+        [
+          9,
+          14
+        ],
+        [
+          13,
+          7
+        ],
+        [
+          17,
+          1
+        ],
+        [
+          19,
+          16
+        ],
+        [
+          18,
+          4
+        ],
+        [
+          10,
+          12
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          11
         ],
         [
           15,
           3
         ],
         [
+          8,
+          14
+        ],
+        [
           13,
+          6
+        ],
+        [
+          9,
           1
+        ],
+        [
+          19,
+          7
+        ],
+        [
+          17,
+          4
+        ],
+        [
+          10,
+          16
+        ],
+        [
+          18,
+          5
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      [
+        [
+          15,
+          0
+        ],
+        [
+          11,
+          14
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          19,
+          6
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          17,
+          5
+        ],
+        [
+          2,
+          16
+        ],
+        [
+          18,
+          12
         ]
       ],
       [
         [
           0,
-          11
-        ],
-        [
-          19,
-          17
-        ],
-        [
-          16,
-          12
-        ],
-        [
-          9,
           14
         ],
         [
-          5,
-          6
+          13,
+          15
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          19,
+          3
+        ],
+        [
+          8,
+          4
         ],
         [
           10,
-          18
+          6
+        ],
+        [
+          9,
+          5
         ],
         [
           2,
           7
         ],
         [
-          15,
-          8
+          17,
+          12
         ],
         [
-          4,
+          18,
+          16
+        ]
+      ],
+      [
+        [
+          13,
+          0
+        ],
+        [
+          14,
           1
         ],
         [
-          13,
+          19,
+          15
+        ],
+        [
+          11,
+          4
+        ],
+        [
+          10,
           3
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          18,
+          7
+        ],
+        [
+          17,
+          16
+        ]
+      ],
+      [
+        [
+          0,
+          1
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          11,
+          5
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          18,
+          6
+        ],
+        [
+          9,
+          16
+        ],
+        [
+          17,
+          7
         ]
       ],
       [
@@ -3554,39 +3196,207 @@
           0
         ],
         [
+          1,
+          4
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          2,
+          15
+        ],
+        [
           11,
           12
         ],
         [
-          9,
-          17
+          18,
+          3
         ],
         [
-          16,
+          8,
+          16
+        ],
+        [
+          17,
           6
         ],
         [
-          10,
-          14
-        ],
-        [
-          5,
+          9,
           7
+        ]
+      ],
+      [
+        [
+          0,
+          4
         ],
         [
-          15,
-          18
+          10,
+          19
+        ],
+        [
+          1,
+          5
         ],
         [
           2,
-          1
+          13
         ],
         [
-          13,
-          8
+          14,
+          12
+        ],
+        [
+          18,
+          15
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          17,
+          3
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          6
+        ]
+      ],
+      [
+        [
+          10,
+          0
         ],
         [
           4,
+          5
+        ],
+        [
+          2,
+          19
+        ],
+        [
+          1,
+          12
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          14,
+          16
+        ],
+        [
+          17,
+          15
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          9,
+          3
+        ],
+        [
+          8,
+          6
+        ]
+      ],
+      [
+        [
+          0,
+          5
+        ],
+        [
+          2,
+          10
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          1,
+          16
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          14,
+          7
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          11,
+          6
+        ],
+        [
+          8,
+          3
+        ]
+      ],
+      [
+        [
+          2,
+          0
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          17,
+          19
+        ],
+        [
+          1,
+          7
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          14,
+          6
+        ],
+        [
+          8,
+          15
+        ],
+        [
+          11,
           3
         ]
       ],
@@ -3596,82 +3406,166 @@
           12
         ],
         [
+          18,
+          2
+        ],
+        [
+          5,
+          16
+        ],
+        [
+          17,
+          10
+        ],
+        [
+          4,
+          7
+        ],
+        [
           9,
           19
         ],
         [
-          11,
+          1,
           6
         ],
         [
-          10,
-          17
+          8,
+          13
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          11,
+          15
+        ]
+      ],
+      [
+        [
+          18,
+          0
+        ],
+        [
+          12,
+          16
+        ],
+        [
+          17,
+          2
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          4,
+          6
+        ],
+        [
+          8,
+          19
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          14,
+          15
+        ]
+      ],
+      [
+        [
+          0,
+          16
+        ],
+        [
+          17,
+          18
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          11,
+          19
+        ],
+        [
+          1,
+          15
+        ],
+        [
+          14,
+          13
+        ]
+      ],
+      [
+        [
+          17,
+          0
         ],
         [
           16,
           7
         ],
         [
-          15,
-          14
-        ],
-        [
-          5,
-          1
-        ],
-        [
-          13,
-          18
-        ],
-        [
-          2,
-          3
-        ],
-        [
-          4,
-          8
-        ]
-      ],
-      [
-        [
           9,
-          0
+          18
         ],
         [
           12,
           6
         ],
         [
-          10,
-          19
-        ],
-        [
-          11,
-          7
-        ],
-        [
-          15,
-          17
-        ],
-        [
-          16,
-          1
-        ],
-        [
-          13,
-          14
+          8,
+          2
         ],
         [
           5,
           3
         ],
         [
-          4,
-          18
+          11,
+          10
         ],
         [
-          2,
-          8
+          4,
+          15
+        ],
+        [
+          14,
+          19
+        ],
+        [
+          1,
+          13
         ]
       ]
     ],
@@ -3681,169 +3575,169 @@
         "rating": 0.0
       },
       {
-        "name": "Elmstead Rovers",
-        "rating": 1.8840826423480306
-      },
-      {
-        "name": "Valemouth Borough",
-        "rating": 1.9853631455713705
-      },
-      {
-        "name": "Harbour Rovers",
-        "rating": 2.110141610256254
-      },
-      {
-        "name": "Ironbridge Town",
-        "rating": 2.501684620754341
-      },
-      {
-        "name": "Granite Bay",
-        "rating": 2.2296458017343475
-      },
-      {
-        "name": "Hollins Rovers",
-        "rating": 2.5036463386331196
-      },
-      {
-        "name": "Westmere Town",
-        "rating": 2.864825496973017
-      },
-      {
-        "name": "Hawkridge County",
-        "rating": 3.4136667054408982
-      },
-      {
-        "name": "Millhaven Borough",
-        "rating": 2.8625882307543393
-      },
-      {
-        "name": "Hartwell City",
-        "rating": 2.5335851994915997
-      },
-      {
-        "name": "Orchard Albion",
-        "rating": 3.2062008666137056
-      },
-      {
-        "name": "Tidewell Wanderers",
-        "rating": 3.34049318348509
-      },
-      {
-        "name": "Fernhill Rangers",
-        "rating": 3.106361925752381
-      },
-      {
-        "name": "Fenwick Rovers",
-        "rating": 2.7854039263242676
+        "name": "Deepdale Villa",
+        "rating": 2.2674050749852452
       },
       {
         "name": "Queensbury Town",
-        "rating": 3.1390987268601056
+        "rating": 2.6130403179937796
       },
       {
-        "name": "Yardley Park",
-        "rating": 3.2653420762731824
+        "name": "Elmfield Albion",
+        "rating": 2.508231803537204
       },
       {
-        "name": "Edgeley Rangers",
-        "rating": 3.544617952060123
+        "name": "Glenmouth Villa",
+        "rating": 2.607430559360901
+      },
+      {
+        "name": "Calder Orient",
+        "rating": 2.672836644601245
+      },
+      {
+        "name": "Kingsmead Athletic",
+        "rating": 2.922237890115797
+      },
+      {
+        "name": "Tidewell Wanderers",
+        "rating": 2.580785537661532
+      },
+      {
+        "name": "Thornbury City",
+        "rating": 2.5978912811988786
+      },
+      {
+        "name": "Kingsport Rangers",
+        "rating": 3.3390089861069314
+      },
+      {
+        "name": "Brightwater Swifts",
+        "rating": 2.6468030171110426
       },
       {
         "name": "Riverbend City",
-        "rating": 3.105486077717363
+        "rating": 2.987456518810411
       },
       {
-        "name": "Hollowmere Harriers",
-        "rating": 3.3145487771942412
+        "name": "Lindale Swifts",
+        "rating": 3.007365945628702
+      },
+      {
+        "name": "Fairhaven Athletic",
+        "rating": 3.141046076232115
+      },
+      {
+        "name": "Yardley Park",
+        "rating": 2.9960143085831596
+      },
+      {
+        "name": "Copperfield County",
+        "rating": 3.0433902448926564
+      },
+      {
+        "name": "Northgate Wanderers",
+        "rating": 3.434130039961556
+      },
+      {
+        "name": "Bramley Vale",
+        "rating": 3.213206839960237
+      },
+      {
+        "name": "Brackley Orient",
+        "rating": 3.4417037940536135
+      },
+      {
+        "name": "Whitmore Harriers",
+        "rating": 3.5438944583400285
       }
     ]
   },
   "match_seeds": [
-    2378359434,
-    2991074142,
-    231814353,
-    2466067136,
-    1447243956,
-    2134753945,
-    3731794774,
-    3275786713,
-    1503214215,
-    174499853,
-    3676695203,
-    3812781370,
-    1481518514,
-    464218646,
-    4070520730,
-    2442518666,
-    3444719048,
-    470291701,
-    456559327,
-    4213830641,
-    3841309732,
-    1382697064,
-    121207646,
-    1938815904,
-    4159520231,
-    1010706607,
-    4197185268,
-    4064611350,
-    1389082589,
-    3411657537,
-    889113753,
-    2493506459,
-    3293483962,
-    3990827449,
-    1201095422,
-    2639991474,
-    4111835734,
-    242629330
+    1449194018,
+    2431202834,
+    3978712109,
+    2391417880,
+    2493437106,
+    2986367965,
+    2533285327,
+    1586758977,
+    3082563849,
+    4220077187,
+    3179643013,
+    3817826193,
+    1599141064,
+    2119057848,
+    3517904016,
+    3418547904,
+    998387770,
+    1537026042,
+    3354251702,
+    1815061809,
+    2901814371,
+    1517672543,
+    3767753757,
+    270755650,
+    2237728410,
+    187143979,
+    496883812,
+    1946315034,
+    3090552256,
+    3246279678,
+    3797443985,
+    185334921,
+    2108362975,
+    4082928422,
+    3342094122,
+    891888753,
+    36308456,
+    3568087122
   ],
   "milestone_rewards": 0.0,
   "pitch_damage": 0.0,
   "reports": [],
-  "rng_state": "-3505545167782265529",
+  "rng_state": "-6217961544305214181",
   "round_seeds": [
-    1040208221,
-    527552564,
-    3700021373,
-    585784150,
-    914015174,
-    3292036363,
-    2975275549,
-    2695845834,
-    1844705571,
-    4173870061,
-    3674587195,
-    2397615047,
-    1162684097,
-    2039851106,
-    1528481735,
-    1002760474,
-    3531079810,
-    3681725039,
-    2495579928,
-    392272533,
-    3349305584,
-    502685035,
-    2933753021,
-    1333061012,
-    3099139245,
-    1783567866,
-    2213799740,
-    2487754228,
-    459680214,
-    2631659224,
-    1979068507,
-    83365502,
-    1270685556,
-    4191699991,
-    103276545,
-    2517788351,
-    3063498473,
-    341399427
+    1076551231,
+    416824388,
+    412218174,
+    2683550439,
+    2266514639,
+    2476006812,
+    2001027421,
+    3335119380,
+    3862976645,
+    2384339706,
+    4125454874,
+    3639184562,
+    2865596475,
+    187918932,
+    1537263016,
+    3603976034,
+    969614857,
+    3070873439,
+    3832478466,
+    1849464730,
+    2051622654,
+    2197377531,
+    264612248,
+    350595136,
+    3306110700,
+    1223437296,
+    3778055813,
+    2948575856,
+    2642631365,
+    1537443533,
+    3674223795,
+    1795873544,
+    3424559198,
+    2626131362,
+    3571741273,
+    1837666366,
+    3638079305,
+    3109307454
   ],
   "season_number": 1,
-  "seed": 1796221965,
+  "seed": 1796222193,
   "start_cash": 600000.0,
   "start_fanbase": 3000.0,
   "start_mood": 50.0,

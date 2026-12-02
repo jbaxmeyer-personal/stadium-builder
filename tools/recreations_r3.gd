@@ -229,14 +229,14 @@ func _run() -> void:
 			var ors := { "reach": 1.2, "columns": "none", "fascia_h": 0.25, "back": "drape", "top_truss": "none" }
 			var det := { "seat_style": "bucket", "front_style": "glass" }
 			# the Virages: steep single-tier ends where the ultras stand
-			_stand("N", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
+			_stand("E", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
 				"seats": { "pattern": "text", "text": "MARSEILLE", "color2": "f8f8f8", "scale": 1.2 }, "banners": { "on": true }, "flags": { "on": true } })
-			_stand("S", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
+			_stand("W", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
 				"seats": { "pattern": "stripes", "color2": "f8f8f8" }, "banners": { "on": true }, "flags": { "on": true } })
 			# Jean-Bouin and Ganay: the two-tier sides
-			main_stand = _stand("W", "seated", 14, 2, "cantilever", "f8f8f8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
+			main_stand = _stand("S", "seated", 12, 2, "cantilever", "f8f8f8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
 				"seats": { "pattern": "text", "text": "MASSILIA", "u": 0.3, "color2": "2a9fd8" }, "tier_front": { "style": "led" } })
-			_stand("E", "seated", 14, 2, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
+			_stand("N", "seated", 12, 2, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
 				"seats": { "pattern": "blocks", "color2": "f8f8f8" }, "tier_front": { "style": "led" },
 				"name": { "on": true, "text": "STADE VELODROME", "where": "wall", "color": "2a9fd8", "font": "future", "mount": "letters", "light": "halo" } })
 			_corners("seated", 12, "cantilever", "2a9fd8", { "paint": om, "tiers": 1, "roundness": 1.0, "roof_shape": ors, "facade": "panels", "detail": det, "match": true })
@@ -250,7 +250,10 @@ func _run() -> void:
 			g.set_sky("clear")
 			g.set_pitch_pattern("stripes")
 			g.set_crowd_culture("ultras")
-			g.layout.tifo = "stripes"
+			# the big card mosaic: crest and star on the Virage, the whole ground in stripes
+			g.layout.tifo = "mosaic_crest"
+			g.layout.tifo_text = "OLYMPIQUE MARSEILLE"
+			g.layout.tifo_ground = true
 			g.layout.pyro_color = "ff3a1a"
 			_voms_and_tunnel(main_stand)
 			_bowl("ribbon_board", main_stand, 6)
@@ -265,11 +268,11 @@ func _run() -> void:
 			var srs := { "reach": 1.15, "columns": "none", "fascia_h": 0.5, "back": "closed", "ends": "closed" }
 			var det := { "seat_style": "bucket", "front_style": "wall", "rail": "e8eaec" }
 			var up := { "on": true, "color": "ff1a2a", "spacing": 3.0 }
-			main_stand = _stand("W", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
+			main_stand = _stand("N", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 				"seats": { "pattern": "text", "text": "ATHLETIC", "color2": "f6f6f6", "u": 0.28 }, "tier_front": { "style": "led" } })
-			_stand("E", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
+			_stand("S", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 				"seats": { "pattern": "stripes", "color2": "f6f6f6" }, "tier_front": { "style": "led" } })
-			for side in ["N", "S"]:
+			for side in ["E", "W"]:
 				_stand(side, "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 					"seats": { "pattern": "text" if side == "S" else "plain", "text": "LEHOIAK", "color2": "f6f6f6" } })
 			_corners("seated", 5, "cantilever", "c8102e", { "paint": sm, "tiers": 3, "overhang": 1, "roundness": 0.5, "roof_shape": srs, "facade": "panels", "detail": det, "uplight": up, "match": true })
@@ -312,6 +315,13 @@ func _run() -> void:
 	main.hover = Vector2i(-99, -99)
 	main.ui.visible = false
 	var ms: Stand = g.layout.stands[main_stand]
+	if shot == "tifo":
+		# look at the stand holding up the cards
+		var ti: int = main.renderer.tifo_stand(g.layout, main.config, main.last_report)
+		print("  tifo stand ", ti, " kind ", g.layout.tifo)
+		if ti >= 0:
+			ms = g.layout.stands[ti]
+		shot = "inside"
 	match shot:
 		"aerial":
 			_cam(35, -36, 115, c)
@@ -328,5 +338,5 @@ func _run() -> void:
 	await process_frame
 	for st in g.layout.stands: print("  stand ", st.side, " roof ", st.roof, " tiers ", st.tiers)
 	print("  cam at ", main.camera.global_position, " target ", main.camera.target, " pitch centre ", c, " main stand ", ms.side, " aabb ", main.renderer.stand_aabb(ms, p))
-	await _shot("R3_%s_%s" % [which, shot])
+	await _shot("R3_%s_%s" % [which, "tifo" if OS.get_cmdline_user_args().has("--shot=tifo") else shot])
 	quit(0)

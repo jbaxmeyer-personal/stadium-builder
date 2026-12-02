@@ -1282,6 +1282,35 @@ func match_corner(index: int) -> String:
 	return e
 
 
+## Join up the bowl: every corner the player has built turns rounded (a full
+## quarter circle) and takes on the stands beside it, and the roofs join into
+## one ring, so stands and corners run round as one. Builds nothing new.
+## Returns { error, corners, missing } (missing: corners not built yet).
+func join_bowl() -> Dictionary:
+	var have := {}
+	var n := 0
+	for i in layout.stands.size():
+		var st := layout.stands[i]
+		if not st.is_corner():
+			continue
+		have[st.side] = true
+		var e := set_corner_shape(i, "rounded")
+		if e == "":
+			e = set_corner_roundness(i, 1.0)
+		if e == "":
+			e = match_corner(i)
+		if e != "" and not e.begins_with("no stand beside"):
+			return { "error": e, "corners": n, "missing": [] }
+		n += 1
+	if n > 0:
+		layout.roof_ring = true
+	var missing: Array = []
+	for c in Stand.CORNERS:
+		if not have.has(c):
+			missing.append(c)
+	return { "error": "", "corners": n, "missing": missing }
+
+
 ## Turnstile entrances on a stand (each one costs money; more gets fans in faster).
 func set_gates(index: int, gates: int) -> String:
 	if index < 0 or index >= layout.stands.size():

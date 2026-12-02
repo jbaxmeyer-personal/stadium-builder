@@ -737,7 +737,7 @@ func _looks_tray() -> void:
 				m.game.layout.roof_ring = v != "separate"
 				m.game.layout.roof_shell = v == "shell", "shell" if m.game.layout.roof_shell else ("ring" if m.game.layout.roof_ring else "separate"),
 			{ "separate": "Each its own", "ring": "One ring", "shell": "One smooth shell" }, "roofline_"],
-		["TIFO", ["auto", "bands", "stripes", "sash", "band", "checks", "crest"], func(v: String): m.game.layout.tifo = v, m.game.layout.tifo, { "auto": "Fans choose", "bands": "Bands", "stripes": "Stripes", "sash": "Sash", "band": "One band", "checks": "Checks", "crest": "Big disc" }, "tifo_"],
+		["TIFO", ["auto", "bands", "stripes", "sash", "band", "checks", "crest", "mosaic_crest", "mosaic_words", "waves"], func(v: String): m.game.layout.tifo = v, m.game.layout.tifo, { "auto": "Fans choose", "bands": "Bands", "stripes": "Stripes", "sash": "Sash", "band": "One band", "checks": "Checks", "crest": "Big disc", "mosaic_crest": "Crest mosaic", "mosaic_words": "Words", "waves": "Waves" }, "tifo_"],
 		["CROWD", Layout.CROWD_CULTURES, func(v: String): m.game.set_crowd_culture(v), m.game.layout.crowd_culture,
 			{ "british": "British", "ultras": "Ultras", "latin": "South American", "german": "German", "asian": "Japanese / Korean" }, "crowd_"],
 		["PITCH", Layout.PITCH_PATTERNS, func(v: String): m.game.set_pitch_pattern(v), m.game.layout.pitch_pattern,
@@ -866,6 +866,38 @@ func _looks_tray() -> void:
 			oh.custom_minimum_size = Vector2(300, 0)
 			ob.add_child(oh)
 			flow.add_child(ob)
+		if gr[0] == "BOWL SHAPE" and not bool(lay.oval["on"]):
+			var jb := Button.new()
+			jb.text = "Join up the bowl"
+			jb.tooltip_text = "Round every corner you've built, match it to the stands beside it and join the roofs into one ring, so the bowl runs round without steps"
+			jb.pressed.connect(func():
+				var r: Dictionary = m.game.join_bowl()
+				m._report_err(String(r["error"]))
+				if String(r["error"]) == "":
+					var miss: Array = r["missing"]
+					m._say("Joined %d corner%s.%s" % [int(r["corners"]), "" if int(r["corners"]) == 1 else "s",
+						(" Build the %s corner%s to close the bowl." % [", ".join(miss), "" if miss.size() == 1 else "s"]) if not miss.is_empty() else ""])
+				m._world_sig = 0
+				m._refresh())
+			flow.add_child(jb)
+		if gr[0] == "TIFO" and lay.tifo != "auto":
+			var tb := VBoxContainer.new()
+			tb.add_child(_chips("Who joins in", ["end", "ground"], { "end": "The home end", "ground": "The whole ground" }, "ground" if lay.tifo_ground else "end", func(v: String):
+				lay.tifo_ground = v == "ground"
+				m._world_sig = 0
+				m._refresh()))
+			if lay.tifo in ["mosaic_words", "mosaic_crest"]:
+				var te := LineEdit.new()
+				te.text = lay.tifo_text
+				te.placeholder_text = "(the club's name)"
+				te.max_length = 16
+				te.tooltip_text = "The words in cards (a crest mosaic uses their first letters)"
+				te.text_submitted.connect(func(t: String):
+					lay.tifo_text = t.strip_edges()
+					m._world_sig = 0
+					m._refresh())
+				tb.add_child(te)
+			flow.add_child(tb)
 		if gr[0] == "ROOF LINE" and lay.roof_shell:
 			# the shell's own shape and look
 			var sb := VBoxContainer.new()

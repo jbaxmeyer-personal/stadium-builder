@@ -50,6 +50,8 @@ var mow_stripes: int = 12                # cosmetic: mown stripes across the pit
 var mow_contrast: float = 1.0            # cosmetic: how strongly they show
 var net_depth: float = 1.0               # cosmetic: how far the nets run back (x the style's depth)
 var net_sag: float = 0.3                 # cosmetic: 0 = taut, 1 = baggy
+var tifo_text: String = ""            # cosmetic: words for the words mosaic ("" = the club's name)
+var tifo_ground: bool = false          # cosmetic: the whole ground joins in (the other stands in stripes)
 var tifo: String = "auto"               # cosmetic: the big-match card display: auto, bands, stripes, sash, band, checks, crest
 var pitch_care: String = "none"         # between matches: none, sprinklers, lights (grow lights), covers; improves the pitch, costs per match
 var heating: bool = false               # undersoil heating keeps snow off the pitch (costs per match, more in snow)
@@ -865,7 +867,7 @@ func to_dict() -> Dictionary:
 	var f := []
 	for fa in facilities:
 		f.append(fa.to_dict())
-	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "placed_voms": placed_voms, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "roof_shell": roof_shell, "shell": shell.duplicate(), "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
+	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "placed_voms": placed_voms, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "tifo_text": tifo_text, "tifo_ground": tifo_ground, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "roof_shell": roof_shell, "shell": shell.duplicate(), "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
 
 
 func _site_list() -> Array:
@@ -907,6 +909,8 @@ static func from_dict(d: Dictionary, config: SimConfig) -> Layout:
 	l.heating = bool(d.get("heating", false))
 	l.pitch_care = String(d.get("pitch_care", "none"))
 	l.tifo = String(d.get("tifo", "auto"))
+	l.tifo_text = String(d.get("tifo_text", ""))
+	l.tifo_ground = bool(d.get("tifo_ground", false))
 	l.mow_stripes = int(d.get("mow_stripes", 12))
 	l.line_width = float(d.get("line_width", 1.0))
 	l.paving_tint = String(d.get("paving_tint", ""))

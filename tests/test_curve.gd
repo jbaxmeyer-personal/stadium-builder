@@ -105,3 +105,22 @@ func test_shell_settings_save_and_old_saves_get_defaults() -> void:
 	assert_eq(float(t.layout.shell["wave"]), 6.0)
 	assert_eq(String(t.layout.shell["name"]), "VELODROME")
 	assert_true(bool(t.layout.shell["arches"]), "defaults filled in")
+
+
+func test_join_bowl_rounds_and_matches_corners_but_builds_none() -> void:
+	var s := _season()
+	for side in ["N", "E"]:
+		for k in 3:
+			s.buy_land(side)
+	assert_eq(s.build_stand(Stand.make("E", "seated", 0, Stand.side_length("E", s.layout.pitch), 10)), "")
+	assert_eq(s.build_stand(Stand.make_corner("NE", "seated", 3)), "")
+	var n := s.layout.stands.size()
+	var r := s.join_bowl()
+	assert_eq(String(r["error"]), "")
+	assert_eq(int(r["corners"]), 1)
+	assert_eq((r["missing"] as Array).size(), 3)
+	assert_eq(s.layout.stands.size(), n, "nothing new built")
+	var c := s.layout.stands[n - 1]
+	assert_eq(c.shape, "rounded")
+	assert_eq(c.depth, 10)
+	assert_true(s.layout.roof_ring)
