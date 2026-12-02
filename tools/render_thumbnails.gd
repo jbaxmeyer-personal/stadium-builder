@@ -56,6 +56,19 @@ func _run() -> void:
 		await _missing(club)
 		quit(0)
 		return
+	if "--facades" in OS.get_cmdline_user_args():
+		# every outside-wall style, seen from outside the ground
+		for fc in Stand.FACADES:
+			var lf := Layout.create(config, "thumb")
+			lf.placed_gates = true   # no automatic entrances in the way
+			var st := Stand.make("S", "seated", 6, 16, 4)
+			st.facade = fc
+			st.roof = "cantilever"
+			lf.stands.append(st)
+			var fb := StadiumRenderer.stand_aabb(st, lf.pitch)
+			await _shoot(lf, club, "facade_" + fc, Vector3(fb.get_center().x, fb.size.y * 0.45, fb.end.z), 17.0, false, false, 25.0)
+		quit(0)
+		return
 	# every roof style on the same stand (for the roof dropdown); --roofs for only these
 	for rs in Stand.ROOF_STYLES:
 		var lr := Layout.create(config, "thumb")

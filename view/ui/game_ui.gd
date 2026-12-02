@@ -1663,16 +1663,17 @@ func _stand_card(i: int) -> void:
 			m._report_err(m.game.set_roof_lights(i, on))
 			m._refresh())
 		card_body.add_child(rl)
-	card_body.add_child(_label("WALLS & SEATS", 11, C_MUTED))
-	var looks := HBoxContainer.new()
-	for f in Stand.FACADES:
-		var ff: String = f
-		var col: Color = m.game.club.primary_color if ff == "club" else FACADE_COLORS[ff]
-		looks.add_child(_swatch(col, FACADE_NAMES[ff] + " walls", ff == s.facade, func():
-			m._report_err(m.game.set_facade(i, ff))
-			m._refresh()))
-	looks.add_child(_picker("Seat colour", m.renderer.seat_color(s), func(c: Color): m._restyle("", c.to_html(false)), Vector2(40, 30)))
-	card_body.add_child(looks)
+	card_body.add_child(_label("OUTSIDE WALLS & SEATS", 11, C_MUTED))
+	# the outside wall's style, each with a picture
+	card_body.add_child(_chips("Wall style", Stand.FACADES, FACADE_NAMES, s.facade, func(v: String):
+		m._report_err(m.game.set_facade(i, v))
+		m._refresh(), "facade_"))
+	var seat_row := HBoxContainer.new()
+	var sl0 := _label("Seat colour", 11, C_MUTED)
+	sl0.custom_minimum_size = Vector2(ROW_LABEL_W, 0)
+	seat_row.add_child(sl0)
+	seat_row.add_child(_picker("Seat colour", m.renderer.seat_color(s), func(c: Color): m._restyle("", c.to_html(false)), Vector2(40, 26)))
+	card_body.add_child(seat_row)
 	# seats, aisles and the stand's small parts
 	var dt := s.extra("detail")
 	var set_dt := func(d: Dictionary) -> void:
@@ -1694,7 +1695,7 @@ func _stand_card(i: int) -> void:
 		var L: int = s.length
 		var cur_aisles: int = StadiumRendererRef.aisle_count(s, float(L))
 		card_body.add_child(_slider("Aisles", 0, 8, 1, cur_aisles, func(v: float): set_dt.call({ "aisles": int(v) })))
-		if s.depth >= 8 and not s.is_corner():
+		if s.depth >= 8 and not s.is_corner() and not g.layout.placed_voms:
 			var cur_v: int = StadiumRendererRef.vom_centres(s, float(L)).size()
 			card_body.add_child(_slider("Tunnels", 0, 8, 1, cur_v, func(v: float): set_dt.call({ "voms": int(v) })))
 	var drow := HFlowContainer.new()
@@ -1750,7 +1751,8 @@ func _stand_card(i: int) -> void:
 		m._report_err(g.set_stand_extra(i, "entrances", d))
 		m._refresh()
 	var enr := HFlowContainer.new()
-	enr.add_child(_chips("Entrances", ["auto", "gatehouse", "doors"], { "auto": "By size", "gatehouse": "Gatehouses", "doors": "Plain doors" }, String(en["style"]), func(v: String): set_en.call({ "style": v })))
+	if not g.layout.placed_gates:   # placed gates choose their own look
+		enr.add_child(_chips("Entrances", ["auto", "gatehouse", "doors"], { "auto": "By size", "gatehouse": "Gatehouses", "doors": "Plain doors" }, String(en["style"]), func(v: String): set_en.call({ "style": v })))
 	var enc: Color = Color.html(en["color"]) if String(en["color"]) != "" else g.club.primary_color
 	enr.add_child(_picker("Entrance colour", enc, func(c: Color): set_en.call({ "color": c.to_html(false) }), Vector2(40, 26)))
 	card_body.add_child(enr)
@@ -1799,6 +1801,10 @@ func _stand_card(i: int) -> void:
 	card_body.add_child(wr)
 	# every part of the stand: its finish (material) and colour
 	card_body.add_child(_label("MATERIALS & COLOURS", 11, C_MUTED))
+	var mhelp := _label("Each part of the stand: what it's made of, and its colour.", 11, C_MUTED)
+	mhelp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mhelp.custom_minimum_size = Vector2(300, 0)
+	card_body.add_child(mhelp)
 	var pnt := s.extra("paint")
 	var club: ClubState = m.game.club
 	var parts := [["wall", "Walls"], ["trim", "Ends & trim"], ["band", "Band"], ["front", "Front wall"]]
@@ -1833,19 +1839,28 @@ func _stand_card(i: int) -> void:
 		ob.item_selected.connect(func(k: int): set_p.call({ key + "_mat": ids[k] }))
 		row.add_child(ob)
 		var cur: Color = Color.html(pnt[key]) if String(pnt[key]) != "" else Color(0.85, 0.85, 0.85)
-		row.add_child(_picker(String(pd[1]) + " colour", cur, func(col: Color): set_p.call({ key: col.to_html(false) }), Vector2(36, 24)))
+		# a named colour (with a swatch) or your own from the picker
+		var cob := OptionButton.new()
+		cob.add_theme_font_size_override("font_size", 11)
+		cob.fit_to_longest_item = false
+		cob.custom_minimum_size = Vector2(96, 0)
+		var sel := -1
+		for k in presets.size():
+			var pr: Array = presets[k]
+			cob.add_icon_item(_colour_icon(pr[2]), String(pr[1]), k)
+			if String(pnt[key]) == String(pr[0]):
+				sel = k
+		if sel < 0:
+			cob.add_icon_item(_colour_icon(cur), "Your own", presets.size())
+			sel = presets.size()
+		cob.select(sel)
+		cob.tooltip_text = "%s colour" % String(pd[1])
+		cob.item_selected.connect(func(k: int):
+			if k < presets.size():
+				set_p.call({ key: String((presets[k] as Array)[0]) }))
+		row.add_child(cob)
+		row.add_child(_picker(String(pd[1]) + " colour (any)", cur, func(col: Color): set_p.call({ key: col.to_html(false) }), Vector2(28, 24)))
 		card_body.add_child(row)
-		var sw := HFlowContainer.new()
-		sw.add_theme_constant_override("h_separation", 2)
-		var pad := Control.new()
-		pad.custom_minimum_size = Vector2(72, 0)
-		sw.add_child(pad)
-		for pr in presets:
-			var hx: String = pr[0]
-			var b := _swatch(pr[2], "%s %s" % [pd[1], pr[1]], String(pnt[key]) == hx, func(): set_p.call({ key: hx }), "N" if hx == "" else "")
-			b.custom_minimum_size = Vector2(20, 18)
-			sw.add_child(b)
-		card_body.add_child(sw)
 	card_body = _tab_boxes["signs"]
 	_extras_section(i, s)
 	if s.tiers > 1:
@@ -2190,6 +2205,13 @@ func _served_lines(i: int, f: Facility, ft: FacilityType) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, 0)
 	card_body.add_child(l)
+
+
+## A small square of one colour, for colour dropdowns.
+func _colour_icon(c: Color) -> Texture2D:
+	var img := Image.create(14, 14, false, Image.FORMAT_RGBA8)
+	img.fill(c)
+	return ImageTexture.create_from_image(img)
 
 
 func _facility_card(i: int) -> void:
