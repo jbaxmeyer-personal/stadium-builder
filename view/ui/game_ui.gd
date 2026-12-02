@@ -1953,6 +1953,14 @@ func _stand_card(i: int) -> void:
 			card_body.add_child(_slider("Roundness", 0.15, 1.0, 0.05, s.roundness, func(v: float):
 				m._report_err(m.game.set_corner_roundness(i, v))
 				m._refresh()))
+		var mt := Button.new()
+		mt.text = "Match the stands beside it"
+		mt.add_theme_font_size_override("font_size", 12)
+		mt.tooltip_text = "Give this corner the depth, tiers, overhang, distance from the pitch and look of the stands either side, so the bowl runs round at one height"
+		mt.pressed.connect(func():
+			m._report_err(m.game.match_corner(i))
+			m._refresh())
+		card_body.add_child(mt)
 	# mounted gear
 	var gear := VBoxContainer.new()
 	var stand_tiles: Dictionary = g.layout.stand_tile_map()

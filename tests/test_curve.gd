@@ -64,3 +64,21 @@ func test_curve_limits_and_saves() -> void:
 	var old := s.to_save()
 	(old["layout"]["stands"][0] as Dictionary).erase("curve")
 	assert_eq(Season.from_save(config, JSON.parse_string(JSON.stringify(old))).layout.stands[0].curve, 0, "old saves: straight")
+
+
+func test_a_corner_matches_its_neighbours() -> void:
+	var s := _season()
+	for side in ["N", "E"]:
+		for k in 3:
+			s.buy_land(side)
+	assert_eq(s.build_stand(Stand.make("E", "seated", 0, Stand.side_length("E", s.layout.pitch), 10)), "")
+	assert_eq(s.set_curve(0, 4), "")
+	var cs := Stand.make_corner("NE", "seated", 3)
+	assert_eq(s.build_stand(cs), "")
+	var ci := s.layout.stands.size() - 1
+	assert_eq(s.restyle_stand(0, "cantilever", "123456"), "")
+	assert_eq(s.match_corner(ci), "")
+	var c := s.layout.stands[ci]
+	assert_eq(c.depth, 6, "as deep as the curved stand's end (10 - 4)")
+	assert_eq(c.roof, "cantilever", "and its look")
+	assert_ne(s.match_corner(0), "", "side stands don't")

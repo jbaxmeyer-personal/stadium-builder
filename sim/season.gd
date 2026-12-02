@@ -1240,6 +1240,48 @@ func set_curve(index: int, tiles: int) -> String:
 			layout.facilities.assign(old_facilities))
 
 
+## A corner takes on the stands beside it: their depth at the ends nearest it
+## (a curved stand is shallower there), tiers, overhang, distance from the
+## pitch and look, so the bowl runs on round at one height. "" or the first problem.
+func match_corner(index: int) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	var c := layout.stands[index]
+	if not c.is_corner():
+		return "only corners match their neighbours"
+	var nb: Array[int] = []
+	for j in layout.stands.size():
+		var o := layout.stands[j]
+		if not o.is_corner() and o.side in [c.side.substr(0, 1), c.side.substr(1, 1)]:
+			nb.append(j)
+	if nb.is_empty():
+		return "no stand beside this corner yet"
+	var depth := 999
+	var tiers := 9
+	var overhang := 99
+	var setback := 99
+	for j in nb:
+		var o := layout.stands[j]
+		depth = mini(depth, mini(o.depth_at(0), o.depth_at(o.length - 1)))
+		tiers = mini(tiers, o.tiers)
+		overhang = mini(overhang, o.overhang)
+		setback = mini(setback, o.setback)
+	var e := ""
+	if c.tiers > tiers:
+		e = set_tiers(index, tiers)   # fewer tiers first, so the new depth fits
+	if e == "" and c.depth != depth:
+		e = resize_stand(index, 0, depth, depth)
+	if e == "" and c.setback != setback:
+		e = set_setback(index, setback)
+	if e == "" and c.tiers != tiers:
+		e = set_tiers(index, tiers)
+	if e == "" and c.overhang != overhang and tiers > 1:
+		e = set_overhang(index, mini(overhang, maxi(0, c.depth / 2 - 1)))
+	if e == "":
+		e = copy_stand_look(nb[0], index)
+	return e
+
+
 ## Turnstile entrances on a stand (each one costs money; more gets fans in faster).
 func set_gates(index: int, gates: int) -> String:
 	if index < 0 or index >= layout.stands.size():
