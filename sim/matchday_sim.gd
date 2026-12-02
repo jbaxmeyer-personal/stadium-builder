@@ -254,10 +254,14 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 			cap_by_type[pool] = cap_by_type.get(pool, 0) + s.tier_places(k, t0)
 	var out: Array[Dictionary] = []
 	var gates := layout.gate_counts(config)
+	var voms := layout.vom_counts(config)
+	var lost := layout.seats_taken(config)
 	for si in layout.stands.size():
 		var s := layout.stands[si]
 		var t0 := config.stand_type(s.type_id)
-		var cap := s.capacity(t0)
+		var full := s.capacity(t0)
+		var cap := maxi(0, full - lost[si])
+		var keep := float(cap) / maxf(1.0, float(full))   # places left once vomitories, tunnel and press box are cut in
 		var price_mult := 1.0 + s.price_adj
 		var view := view_quality(config, s)
 		# each tier sells its own seating's tickets; a stand with a poor view
@@ -269,11 +273,13 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 		for k in s.tiers:
 			var id := s.tier_type(k)
 			var tk := config.stand_type(id)
-			var ck := s.tier_places(k, t0)
+			var ck := roundi(s.tier_places(k, t0) * keep) if k == 0 else s.tier_places(k, t0)
+			if k == 0 and s.tiers > 1:
+				ck = maxi(0, s.tier_places(0, t0) - lost[si])
 			var share := float(ck) / float(maxi(1, cap_by_type[tk.demand_pool]))
 			var ak: int = mini(ck, roundi(demand.get(tk.demand_pool, 0) * share * view * pow(price_mult, tk.elasticity)))
-			if gates[si] <= 0:
-				ak = 0   # no gates, no way in
+			if gates[si] <= 0 or voms[si] == 0:
+				ak = 0   # no gates (or no way from the concourse to the seats), no way in
 			att += ak
 			noise += tk.noise * ck
 			var j := ids.find(id)
@@ -297,6 +303,8 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 			entry["mix"] = mix
 		if gates[si] <= 0:
 			entry["no_gates"] = true   # tiers with different seating, for the ticket money
+		if voms[si] == 0:
+			entry["no_voms"] = true
 		out.append(entry)
 	return out
 
@@ -329,6 +337,11 @@ static func steepness(config: SimConfig, s: Stand) -> float:
 ## stairs (built-in ones plus any stairways, ramps, escalators and lifts on its
 ## concourse). Whatever can't get through by kick-off arrives late.
 ## Returns { stands: [{late, wait, gate_rate, climb_rate}], late, late_share, wait }.
+## Fans a minute one vomitory moves between the concourse and the seats.
+static func _vom_rate(config: SimConfig) -> float:
+	return config.facility_type("vomitory").capacity if config.facility_types.has("vomitory") else 50.0
+
+
 static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Dictionary], stewards := 1.0) -> Dictionary:
 	var per_tiles := config.integer("ingress/gates_per_tiles")
 	var per_gate := config.num("ingress/fans_per_gate_per_min")   # every gate the same: more gates, faster in
@@ -355,6 +368,8 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 	if layout.placed_gates:
 		access = layout.gate_access(config)
 	var speed := config.num("halftime/walk_tiles_per_minute")
+	var voms := layout.vom_counts(config)
+	var vom_per := _vom_rate(config)
 	var gate_load := {}            # gate -> fans in the rush
 	var use := []                  # stand -> { gate: fans }
 	if layout.placed_gates:
@@ -409,7 +424,12 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 		var late_gate := maxf(0.0, rush - gate_rate * maxf(0.0, window - walk_min)) if late_gate_placed < 0.0 else late_gate_placed
 		var rush_up := upper * late_share
 		var late_up := maxf(0.0, rush_up - climb_rate * window) if s.tiers > 1 else 0.0
-		var late := int(minf(float(att), late_gate + late_up))
+		# then through the vomitories into the bowl (placed ones only)
+		var late_vom := 0.0
+		if voms[i] > 0:
+			var vom_rate := voms[i] * vom_per
+			late_vom = maxf(0.0, rush - vom_rate * window)
+		var late := int(minf(float(att), maxf(late_gate, late_vom) + late_up))
 		# average queue: half the time it takes to clear the rush at the slowest point
 		var wait := 0.0
 		if att > 0:
@@ -562,8 +582,17 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 	for kind in kind_list:
 		buy[kind] = pow(float(prices.get(kind, 1.0)), config.num("concessions/elasticity"))
 
+	# fans get out to the concourse and back through the vomitories: too few,
+	# and some never make it to a kiosk or the toilets
+	var voms := layout.vom_counts(config)
+	var share_sum := 0.0
+	for kind in kind_list:
+		share_sum += config.num("halftime/share/" + kind) * float(buy[kind])
 	for si in layout.stands.size():
 		var att: int = stands[si]["attendance"]
+		var out_frac := 1.0
+		if si < voms.size() and voms[si] > 0:
+			out_frac = clampf(voms[si] * _vom_rate(config) * window / maxf(1.0, att * share_sum * 2.0), 0.0, 1.0)
 		var sections := layout.stands[si].sections(layout.pitch, section_len, Layout.internal_concourse(layout.stands[si], config),
 			config.integer("layout/concourse_depth"))
 		var assigned := 0
@@ -586,6 +615,11 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 				for kind in kind_list:
 					var wanting := roundi(tier_fans * config.num("halftime/share/" + kind) * float(buy[kind]))
 					kinds[kind]["wanting"] += wanting
+					var stuck := wanting - roundi(wanting * out_frac)
+					if stuck > 0:
+						kinds[kind]["unreachable"] += stuck
+						kinds[kind]["lost"] += stuck
+						wanting -= stuck
 					if not sec_out["kinds"].has(kind):
 						sec_out["kinds"][kind] = []
 					var sk: Array = sec_out["kinds"][kind]
@@ -599,6 +633,8 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 						if d < best_d:
 							best_d = d
 							best = fi
+					if stuck > 0:
+						sk.append([stuck, -1])   # couldn't get out through the vomitories
 					sk.append([wanting, best])
 					if best == -1:
 						kinds[kind]["unreachable"] += wanting
@@ -841,6 +877,10 @@ static func crowd_served(config: SimConfig, ft: FacilityType, stewards := 1.0) -
 			return { "fans": roundi(per * window / late), "what": "fans through by kick-off" }
 		"circulation":
 			return { "fans": roundi(ft.capacity * window / late), "what": "fans up to an upper tier by kick-off" }
+		"vom":
+			return { "fans": roundi(ft.capacity * window / late), "what": "fans from the concourse to their seats by kick-off" }
+		"tunnel":
+			return { "fans": 0, "what": "" }
 	if ft.service_rate_per_min > 0.0:
 		var served := ft.service_rate_per_min * config.num("halftime/window_minutes")
 		var share := float((config.value("halftime/share") as Dictionary).get(ft.kind, 0.0))

@@ -32,6 +32,7 @@ func _init() -> void:
 	config = SimConfig.load_default()
 	var lay := Layout.create(config, "Autoplay")
 	lay.placed_gates = true   # like a player in a new game: the bot puts its own gates down
+	lay.placed_voms = true    # and its own vomitories and tunnel
 	game = Season.create(config, lay, seed)
 	set_squad()
 	print("strategy: ", strategy)
@@ -71,6 +72,7 @@ func _init() -> void:
 
 func invest() -> void:
 	sign_naming()
+	ensure_voms()
 	ensure_gates()
 	fix_queues()
 	# floodlights once the ground has a stand and there's money to spare
@@ -79,7 +81,8 @@ func invest() -> void:
 	for _i in 20:  # a few actions per match at most
 		if not (grow_transport() or grow_facilities() or grow_stands()):
 			return
-		ensure_gates()   # a new or bigger stand gets its gates straight away
+		ensure_voms()
+		ensure_gates()   # a new or bigger stand gets its gates and vomitories straight away
 
 
 ## Like a player reading the match report: fans late for kick-off? More gates,
@@ -285,6 +288,35 @@ func meet_grading() -> void:
 		var s := game.layout.stands[i]
 		if s.type_id == "terrace" and not game.grading_ok(game.club.division + 1):
 			game.set_seating(i, 0, "seated")
+
+
+## Like a player: a vomitory for every ~1,500 places along each stand's front
+## rows, spread out, and the players' tunnel in the first side stand.
+func ensure_voms() -> void:
+	var lay := game.layout
+	var counts := lay.vom_counts(config)
+	var st_map := lay.stand_tile_map()
+	for i in lay.stands.size():
+		var s := lay.stands[i]
+		var want := maxi(1, ceili(s.capacity(config.stand_type(s.type_id)) / 1500.0))
+		if counts[i] >= want:
+			continue
+		var tiles: Array[Vector2i] = s.tiles(lay.pitch)
+		var n := tiles.size()
+		for k in want:
+			if counts[i] >= want:
+				break
+			var t: Vector2i = tiles[clampi(roundi((k + 0.5) / want * n), 0, n - 1)]
+			if game.build_facility(Facility.make("vomitory", t)) == "":
+				counts[i] += 1
+	if lay.tunnel(config) == null:
+		for i in lay.stands.size():
+			var s2 := lay.stands[i]
+			if s2.is_corner():
+				continue
+			var tl: Array[Vector2i] = s2.tiles(lay.pitch)
+			if game.build_facility(Facility.make("tunnel", tl[tl.size() / 2 + 1])) == "":
+				break
 
 
 ## Squad budget for the new season, within what the board allows: the

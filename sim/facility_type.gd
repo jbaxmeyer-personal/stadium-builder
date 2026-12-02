@@ -31,6 +31,10 @@ var water: float = 0.0
 var income_per_match: float = 0.0       # museums, hotels
 var box_price: float = 0.0              # executive boxes: per box per match when sold
 var requires_tiers: int = 1             # bowl items that need an upper tier
+var seats_taken: int = 0                # bowl items that take seats out of the stand (vomitories, tunnel, press box)
+var many_per_stand := false             # bowl items a stand can have several of (vomitories)
+var per_ground := false                 # only one in the whole ground (tunnel, ribbon ring)
+var side_only := false                  # bowl items only for a side stand, not a corner (tunnel)
 
 
 static func from_dict(type_id: String, d: Dictionary) -> FacilityType:
@@ -58,4 +62,8 @@ static func from_dict(type_id: String, d: Dictionary) -> FacilityType:
 	t.income_per_match = float(d.get("income_per_match", 0))
 	t.box_price = float(d.get("box_price", 0))
 	t.requires_tiers = int(d.get("requires_tiers", 1))
+	t.seats_taken = int(d.get("seats_taken", 0))
+	t.many_per_stand = bool(d.get("many_per_stand", false))
+	t.per_ground = bool(d.get("per_ground", false))
+	t.side_only = bool(d.get("side_only", false))
 	return t

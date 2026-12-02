@@ -9700,7 +9700,7 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 		for i in layout.stands.size():
 			var s := layout.stands[i]
 			var t := config.stand_type(s.type_id)
-			if i >= report.stands.size() or report.stands[i]["capacity"] != s.capacity(t):
+			if i >= report.stands.size() or report.stands[i]["capacity"] != layout.stand_capacity(i, config):
 				continue
 			var lower_r := tiles_xz(s.lower_tiles(layout.pitch))
 			var s_len := lower_r.size.x if s.side in ["N", "S"] else lower_r.size.y

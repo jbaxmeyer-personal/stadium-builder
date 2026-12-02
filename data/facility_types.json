@@ -132,7 +132,9 @@
     "upkeep_per_match": 400,
     "atmosphere_bonus": 1,
     "sponsor_per_match": 4000,
-    "power": 5
+    "power": 5,
+    "per_ground": true,
+    "requires_tiers": 2
   },
   "scoreboard": {
     "name": "Scoreboard",
@@ -193,7 +195,8 @@
     "styles": [
       "glass",
       "classic"
-    ]
+    ],
+    "seats_taken": 40
   },
   "directors_box": {
     "name": "Directors' box",
@@ -915,5 +918,27 @@
       "glass_pavilion",
       "lift_tower"
     ]
+  },
+  "vomitory": {
+    "name": "Vomitory",
+    "kind": "vom",
+    "layer": "bowl",
+    "build_cost": 8000,
+    "upkeep_per_match": 10,
+    "capacity": 50,
+    "seats_taken": 24,
+    "many_per_stand": true,
+    "tip": "A tunnel from the concourse into the seats. Each moves about 50 fans a minute; too few and fans are late and can't get out at half-time. Takes the seats it cuts through."
+  },
+  "tunnel": {
+    "name": "Players' tunnel",
+    "kind": "tunnel",
+    "layer": "bowl",
+    "build_cost": 60000,
+    "upkeep_per_match": 50,
+    "seats_taken": 60,
+    "per_ground": true,
+    "side_only": true,
+    "tip": "Where the teams walk out, through the front of a side stand. Every ground needs one. Takes the seats above it."
   }
 }

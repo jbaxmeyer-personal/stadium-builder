@@ -25,7 +25,7 @@ const C_BAD := Color(1.0, 0.5, 0.42)
 ## Build categories per layer: [id, label, icon, [item ids]]
 const DOCK := {
 	"stadium": [
-		["stands", "Stands", "stands_cat", ["pitch", "stand", "gate", "floodlight"]],
+		["stands", "Stands", "stands_cat", ["pitch", "stand", "vomitory", "tunnel", "gate", "floodlight"]],
 		["bowl", "In the bowl", "bowl_cat", ["video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_poured", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],

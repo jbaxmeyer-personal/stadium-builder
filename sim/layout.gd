@@ -31,6 +31,7 @@ var height: int:
 var pitch: Rect2i
 var pitch_placed := true   # a new game starts with an empty plot (false) until the pitch goes down
 var placed_gates := false               # true: fans only get in through gates the player placed (new games); false: automatic gates (old saves)
+var placed_voms := false                # true: fans reach their seats only through vomitories the player placed (new games); false: automatic (old saves)
 var floodlights: String = "none"         # a bought set of lights ("none" = only the masts placed by hand)
 var pitch_pattern: String = "plain"      # cosmetic
 var surroundings: String = "town"        # cosmetic: what's around the ground
@@ -175,9 +176,51 @@ func blocked_tiles(config: SimConfig) -> Dictionary:
 
 func capacity_total(config: SimConfig) -> int:
 	var c := 0
-	for s in stands:
-		c += s.capacity(config.stand_type(s.type_id))
+	var taken := seats_taken(config)
+	for i in stands.size():
+		c += maxi(0, stands[i].capacity(config.stand_type(stands[i].type_id)) - taken[i])
 	return c
+
+
+## Places each stand loses to what's built into its seating (vomitories, the
+## players' tunnel, a press box).
+func seats_taken(config: SimConfig) -> Array[int]:
+	var out: Array[int] = []
+	out.resize(stands.size())
+	out.fill(0)
+	var st := stand_tile_map()
+	for f in facilities:
+		var ft := config.facility_type(f.type_id)
+		if ft.seats_taken > 0 and ft.layer == "bowl" and st.has(f.pos):
+			out[int(st[f.pos])] += ft.seats_taken
+	return out
+
+
+## A stand's places once what's built into its seating is taken out.
+func stand_capacity(i: int, config: SimConfig) -> int:
+	return maxi(0, stands[i].capacity(config.stand_type(stands[i].type_id)) - seats_taken(config)[i])
+
+
+## Vomitories placed in each stand (new games); -1 each for automatic ones (old saves).
+func vom_counts(config: SimConfig) -> Array[int]:
+	var out: Array[int] = []
+	out.resize(stands.size())
+	out.fill(0 if placed_voms else -1)
+	if not placed_voms:
+		return out
+	var st := stand_tile_map()
+	for f in facilities:
+		if config.facility_type(f.type_id).kind == "vom" and st.has(f.pos):
+			out[int(st[f.pos])] += 1
+	return out
+
+
+## The players' tunnel, or null.
+func tunnel(config: SimConfig) -> Facility:
+	for f in facilities:
+		if config.facility_type(f.type_id).kind == "tunnel":
+			return f
+	return null
 
 
 ## Build cost of one stand: upper tiers cost more per place than the first.
@@ -365,9 +408,15 @@ func facility_error(f: Facility, config: SimConfig, ctx: Dictionary) -> String:
 			return "%s: must be placed on a stand" % f.label()
 		if stands[stand_tiles[f.pos]].tiers < t.requires_tiers:
 			return "%s: needs a stand with %d tiers" % [f.label(), t.requires_tiers]
+		if t.side_only and stands[stand_tiles[f.pos]].is_corner():
+			return "%s: goes in a side stand, not a corner" % f.label()
 		var key := "%s#%d" % [t.id, stand_tiles[f.pos]]
+		if t.per_ground:
+			key = "%s#ground" % t.id
+		elif t.many_per_stand:
+			key = "%s@%d,%d" % [t.id, f.pos.x, f.pos.y]
 		if taken.has(key):
-			return "%s: that stand already has one" % f.label()
+			return ("%s: the ground already has one" if t.per_ground else ("%s: there's one there already" if t.many_per_stand else "%s: that stand already has one")) % f.label()
 		taken[key] = true
 		return ""
 	for tile in f.tiles(t):
@@ -809,7 +858,7 @@ func to_dict() -> Dictionary:
 	var f := []
 	for fa in facilities:
 		f.append(fa.to_dict())
-	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
+	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "placed_voms": placed_voms, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
 
 
 func _site_list() -> Array:
@@ -833,6 +882,7 @@ static func from_dict(d: Dictionary, config: SimConfig) -> Layout:
 		l.pitch.position = Vector2i(int(at[0]), int(at[1]))
 	l.pitch_placed = bool(d.get("pitch_placed", true))
 	l.placed_gates = bool(d.get("placed_gates", false))
+	l.placed_voms = bool(d.get("placed_voms", false))
 	l.floodlights = d.get("floodlights", "pylons")
 	l.pitch_pattern = d.get("pitch_pattern", "stripes")
 	l.surroundings = d.get("surroundings", "town")

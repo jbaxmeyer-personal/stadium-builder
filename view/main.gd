@@ -61,6 +61,7 @@ func _ready() -> void:
 func _new_game() -> Season:
 	var l := Layout.create(config, "My Stadium")   # the pitch starts in the middle; it can be moved
 	l.placed_gates = true   # fans get in through the gates the player puts down
+	l.placed_voms = true    # and reach their seats through the vomitories the player cuts in
 	return Season.create(config, l, int(Time.get_unix_time_from_system()))
 
 
@@ -1793,6 +1794,14 @@ func _facility_blurb(f: FacilityType) -> String:
 		bits.append("Corporate boxes along the stand, ~%s each when sold." % Season.money(f.box_price))
 	if f.kind == "lighting":
 		bits.append("Lights the ground: put up %d or more and evening games are played under lights (without, they move to a weekday afternoon and fewer can come)." % config.integer("floodlights/min_masts"))
+	if f.seats_taken > 0:
+		bits.append("Takes %d seats." % f.seats_taken)
+	if f.kind == "tunnel":
+		bits.append("Where the teams walk out: every ground needs one, in a side stand.")
+	if f.kind == "vom":
+		bits.append("Click a stand to cut one in; a stand with none gets nobody in.")
+	if f.per_ground and f.kind != "tunnel":
+		bits.append("One for the whole ground.")
 	if f.requires_tiers > 1:
 		bits.append("Needs a stand with %d tiers." % f.requires_tiers)
 	if f.mood_bonus > 0:
