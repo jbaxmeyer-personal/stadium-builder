@@ -1326,7 +1326,7 @@ const HELP := {
 	"Stripes": "How the pitch is mown",
 	"Truss depth": "How deep the steelwork on the roof is",
 	"Uplights": "Lights shining up the outside wall at night",
-	"Vomitories": "Tunnels from the concourse up into the seats, spread evenly: about one per 1,500 places",
+	"Vomitories": "Tunnels from the concourse up into the seats, spread evenly: about one per 3,500 places",
 	"Wall": "The finish of the back wall",
 	"Wall style": "The design of the outside wall",
 	"Wave": "How much higher the shell rises over the sides than behind the goals",
@@ -1879,7 +1879,7 @@ func _stand_card(i: int) -> void:
 		var vs := _slider("Vomitories", 0, m.config.integer("layout/max_voms_per_stand"), 1, vc[i], func(v: float):
 			m._report_err(g.spread_voms(i, int(v)))
 			m._refresh())
-		vs.tooltip_text = "Tunnels from the concourse up into the seats, spread evenly. About one per 1,500 places."
+		vs.tooltip_text = "Tunnels from the concourse up into the seats, spread evenly. About one per 3,500 places."
 		card_body.add_child(vs)
 	var drow := HFlowContainer.new()
 	var parts2 := [["steps", "Steps", Color(0.86, 0.86, 0.84)], ["nosing", "Nosing", Color(0.95, 0.78, 0.12)], ["rail", "Handrails", Color(0.42, 0.44, 0.47)]]

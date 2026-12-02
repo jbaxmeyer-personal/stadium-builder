@@ -138,7 +138,7 @@ static func ground_tips(g: Season, config: SimConfig, cash: float) -> Array[Dict
 		var vc := lay.vom_counts(config)
 		for i in lay.stands.size():
 			if vc[i] == 0:
-				out.append({ "text": "The %s has no vomitories, so fans can't get from the concourse to their seats. Cut one in (Stands > Vomitory), about one per 1,500 places." % _side(lay, i), "need": "", "stand": i, "weight": 790000 })
+				out.append({ "text": "The %s has no vomitories, so fans can't get from the concourse to their seats. Cut one in (Stands > Vomitory), about one per 3,500 places." % _side(lay, i), "need": "", "stand": i, "weight": 790000 })
 		if lay.tunnel(config) == null and not lay.stands.is_empty():
 			out.append({ "text": "No players' tunnel yet: place one in a side stand (Stands > Players' tunnel).", "need": "", "stand": -1, "weight": 600000 })
 	var have := {}

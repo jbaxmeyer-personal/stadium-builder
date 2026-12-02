@@ -111,8 +111,7 @@ func _voms_and_tunnel(tunnel_stand: int) -> void:
 	_err(g.build_facility(Facility.make("tunnel", t)), "tunnel")
 	for i in lay.stands.size():
 		var s := lay.stands[i]
-		var want := clampi(ceili(s.capacity(cfg.stand_type(s.type_id)) / 1200.0), 2, 12)
-		_err(g.spread_voms(i, want), "voms " + s.side)
+		_err(g.spread_voms(i, g.voms_wanted(i)), "voms " + s.side)
 
 
 ## A bowl piece on a stand (video board, ribbon, press box...): first tile that takes it.

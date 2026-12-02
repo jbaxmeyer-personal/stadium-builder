@@ -3612,6 +3612,30 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			else:
 				_tunnel_at[st] = Vector2(f.pos) + Vector2(0.5, 0.5)
 				_tunnel_u[st] = u
+	# every vomitory sits right beside an aisle: snap each to the nearest free slot
+	for st in _vom_u:
+		var stand: Stand = st
+		var low := tiles_xz(stand.lower_tiles(layout.pitch))
+		var tp2 := to_pitch(stand.side).normalized()
+		var slots := stand.vom_slots(low.size.x if absf(tp2.y) > 0.5 else low.size.y)
+		if slots.is_empty():
+			continue
+		var raw: Array = _vom_u[st]
+		raw.sort()
+		var used := {}
+		var snapped: Array = []
+		for u in raw:
+			var best := -1
+			for k in slots.size():
+				if used.has(k):
+					continue
+				if best < 0 or absf(slots[k] - float(u)) < absf(slots[best] - float(u)):
+					best = k
+			if best < 0:
+				break   # more vomitories than slots: the rest aren't drawn
+			used[best] = true
+			snapped.append(slots[best])
+		_vom_u[st] = snapped
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var root := Node3D.new()
@@ -6503,13 +6527,17 @@ static func _split_along(r: Rect2, along_x: bool, cuts: Array[Vector2], inside :
 
 
 static func vom_rows(s: Stand) -> Vector2i:
-	var v0 := s.depth / 2 - 1
-	return Vector2i(v0, v0 + 1)
+	var v0 := maxi(1, s.depth / 2 - 1)
+	return Vector2i(v0, v0)   # one block of rows: a slot about three seats deep
+
+
+## Where the aisles run (distance along the stand).
+static func aisle_us(s: Stand, L: float) -> Array[float]:
+	return s.aisle_us(L)
 
 
 static func aisle_count(s: Stand, L: float) -> int:
-	var a := int(s.extra("detail")["aisles"])
-	return a if a >= 0 else maxi(1, int(L / 7.0))
+	return s.aisle_count(L)
 
 
 func _dc(s: Stand, key: String, default: Color) -> Color:
@@ -6519,12 +6547,12 @@ func _dc(s: Stand, key: String, default: Color) -> Color:
 
 func _gangways(fr: Node3D, s: Stand, L: float, D: float) -> void:
 	_vomitories(fr, s, L, D)
-	var n := aisle_count(s, L)
+	var aus := aisle_us(s, L)
 	var step_m := mat(_dc(s, "steps", Color(0.86, 0.86, 0.84)), 0.8)
 	var rail := mat(_dc(s, "rail", Color(0.42, 0.44, 0.47)), 0.35, 0.8)
 	var nosing := mat(_dc(s, "nosing", Color(0.95, 0.78, 0.12)), 0.6)
-	for g in n:
-		var x := -L / 2.0 + (g + 0.5) * L / n
+	for au in aus:
+		var x := -L / 2.0 + au
 		for v in s.depth:
 			var zf := D / 2.0 - v
 			var y := row_height(v, s)
@@ -6569,16 +6597,44 @@ func _vomitories(fr: Node3D, s: Stand, L: float, D: float) -> void:
 		# the floor of the slot, level with the row in front
 		lbox(fr, Vector3(x, y_lo + 0.02, (z_front + z_back) / 2.0), Vector3(VOM_HALF * 2.0, 0.04, z_front - z_back), floor_m)
 		# the tunnel mouth: a dark opening in the face of the row behind, with a lintel
-		var mouth := maxf(0.4, y_behind - y_lo - 0.12)
+		var mouth := clampf(y_behind - y_lo - 0.12, 0.4, 1.0)   # about a person's height
 		lbox(fr, Vector3(x, y_lo + mouth / 2.0, z_back + 0.02), Vector3(VOM_HALF * 2.0 - 0.1, mouth, 0.04), dark)
 		lbox(fr, Vector3(x, y_lo + mouth + 0.06, z_back + 0.04), Vector3(VOM_HALF * 2.0 + 0.1, 0.12, 0.08), wall)
-		# side walls lining the cut faces, stepping down with the rows
+		# low side walls whose tops follow the rake (a thin wedge each side),
+		# with a sloping handrail along them, like a real vomitory
+		var top_f := y_lo + 0.12
+		var top_b := y_hi + 0.12
 		for e in [-1.0, 1.0]:
-			lbox(fr, Vector3(x + e * (VOM_HALF + 0.05), (y_lo + y_hi) / 2.0 + 0.12, (z_front + z_back) / 2.0), Vector3(0.1, y_hi - y_lo + 0.25, z_front - z_back), wall)
-		# a handrail round the top of the opening
-		lbox(fr, Vector3(x, y_hi + 0.55, z_back + 0.06), Vector3(1.44, 0.03, 0.03), rail)
-		for e in [-1.0, 1.0]:
-			lbox(fr, Vector3(x + e * 0.66, y_hi + 0.55, (z_front + z_back) / 2.0), Vector3(0.03, 0.03, z_front - z_back), rail)
+			var wx: float = x + e * (VOM_HALF + 0.04)
+			_wedge_wall(fr, wx, 0.08, z_front, z_back, y_lo - 0.02, top_f, top_b, wall)
+			_beam(fr, Vector3(wx, top_f + 0.45, z_front), Vector3(wx, top_b + 0.45, z_back), 0.04, rail)
+			for t in [0.0, 0.5, 1.0]:
+				var pz := lerpf(z_front, z_back, t)
+				var py := lerpf(top_f, top_b, t)
+				lbox(fr, Vector3(wx, py + 0.22, pz), Vector3(0.03, 0.45, 0.03), rail)
+		# a rail across the back, over the tunnel mouth (the drop from the rows
+		# behind); the front stays open for the fans coming out
+		lbox(fr, Vector3(x, top_b + 0.45, z_back + 0.02), Vector3(VOM_HALF * 2.0 + 0.16, 0.04, 0.04), rail)
+
+
+## A thin wall in a stand's frame whose top slopes from (z_front, top_f) to
+## (z_back, top_b), standing on `bottom`: the side of a vomitory.
+func _wedge_wall(fr: Node3D, x: float, th: float, z_front: float, z_back: float, bottom: float, top_f: float, top_b: float, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h := th / 2.0
+	var pts := func(dx: float) -> Array:
+		return [Vector3(x + dx, bottom, z_front), Vector3(x + dx, bottom, z_back), Vector3(x + dx, top_b, z_back), Vector3(x + dx, top_f, z_front)]
+	var a: Array = pts.call(-h)
+	var b: Array = pts.call(h)
+	for face in [[a[0], a[1], a[2], a[3]], [b[0], b[3], b[2], b[1]], [a[3], a[2], b[2], b[3]], [a[0], a[3], b[3], b[0]], [a[1], b[1], b[2], a[2]]]:
+		for i in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(face[i])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	fr.add_child(mi)
 
 
 ## Modern roof on columns at the back, pitched gently backwards so rain runs
@@ -10235,9 +10291,7 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 	var vr := vom_rows(s)
 	if not s.is_corner():
 		var L := lower.size.x if tp.x == 0.0 else lower.size.y
-		var n := aisle_count(s, L)
-		for g in n:
-			aisles.append((g + 0.5) * L / n)
+		aisles.assign(aisle_us(s, L))
 		voms = vom_centres(s, L)
 	if s.is_corner() and s.shape == "rounded":
 		return _arc_slots(layout, s, per_tile, lines)
@@ -10280,7 +10334,7 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 						var uv := (pos - origin).dot(along_abs)
 						var in_vom := false
 						for vc in voms:
-							if absf(uv - vc) < 0.75:
+							if absf(uv - vc) < VOM_HALF + 0.12:   # the seat's width clear of the slot
 								in_vom = true
 						if in_vom:
 							continue

@@ -296,26 +296,11 @@ func meet_grading() -> void:
 			game.set_seating(i, 0, "seated")
 
 
-## Like a player: a vomitory for every ~1,500 places along each stand's front
-## rows, spread out, and the players' tunnel in the first side stand.
+## Like a player: every stand gets the vomitories its size wants (the game
+## cuts them in beside the aisles; this tops up any it couldn't afford before).
 func ensure_voms() -> void:
-	var lay := game.layout
-	var counts := lay.vom_counts(config)
-	var st_map := lay.stand_tile_map()
-	for i in lay.stands.size():
-		var s := lay.stands[i]
-		var want := maxi(1, ceili(s.capacity(config.stand_type(s.type_id)) / 1500.0))
-		if counts[i] >= want:
-			continue
-		# spread along the stand's front row (corners: any of their tiles)
-		var tiles: Array[Vector2i] = s.tiles(lay.pitch) if s.is_corner() else s.row_tiles(lay.pitch, 0)
-		var n := tiles.size()
-		for k in want:
-			if counts[i] >= want:
-				break
-			var t: Vector2i = tiles[clampi(roundi((k + 0.5) / want * n), 0, n - 1)]
-			if game.build_facility(Facility.make("vomitory", t)) == "":
-				counts[i] += 1
+	for i in game.layout.stands.size():
+		game.auto_voms(i)
 
 
 

@@ -109,6 +109,63 @@ var roundness: float = 1.0    # rounded corners: 1 = a quarter circle, towards 0
 var extras: Dictionary = {}   # cosmetic add-ons, only what differs from EXTRAS defaults
 
 
+## Aisles and vomitories (shared by the sim and the renderer so they agree).
+## An aisle is a strip of steps up the stand; a vomitory is a slot cut into
+## the seating right beside one, so fans come out of the tunnel onto the stairs.
+const AISLE_HALF := 0.21
+const VOM_HALF := 0.6
+
+
+## How many aisles: the player's number, or one every 7 m.
+func aisle_count(L: float) -> int:
+	var a := int(extra("detail")["aisles"])
+	return a if a >= 0 else maxi(1, int(L / 7.0))
+
+
+## Where the aisles run: distances along the stand, evenly spaced.
+func aisle_us(L: float) -> Array[float]:
+	var out: Array[float] = []
+	var n := aisle_count(L)
+	for g in n:
+		out.append((g + 0.5) * L / n)
+	return out
+
+
+## Where a vomitory may sit: just to either side of each aisle (distances
+## along the stand, in order).
+func vom_slots(L: float) -> Array[float]:
+	var out: Array[float] = []
+	for u in aisle_us(L):
+		for e in [-1.0, 1.0]:
+			var c: float = u + e * (AISLE_HALF + VOM_HALF + 0.02)
+			if c >= VOM_HALF and c <= L - VOM_HALF:
+				out.append(c)
+	out.sort()
+	return out
+
+
+## The spots automatic placement uses first: one beside each aisle (on
+## alternate sides, so neighbours don't bunch up); then the other sides.
+func vom_slots_preferred(L: float) -> Array[float]:
+	var first: Array[float] = []
+	var rest: Array[float] = []
+	var aus := aisle_us(L)
+	var d := AISLE_HALF + VOM_HALF + 0.02
+	for g in aus.size():
+		var pref := 1.0 if g % 2 == 0 else -1.0
+		var a := aus[g] + pref * d
+		var b := aus[g] - pref * d
+		var a_ok := a >= VOM_HALF and a <= L - VOM_HALF
+		var b_ok := b >= VOM_HALF and b <= L - VOM_HALF
+		if a_ok:
+			first.append(a)
+			if b_ok:
+				rest.append(b)
+		elif b_ok:
+			first.append(b)
+	return first + rest
+
+
 ## The wall signs on this stand, defaults filled in.
 func signs() -> Array:
 	var out := []

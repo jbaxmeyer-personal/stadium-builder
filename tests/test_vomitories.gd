@@ -115,3 +115,24 @@ func test_late_fans_say_what_held_them_up() -> void:
 	for st in r["stands"]:
 		if int(st["late"]) > 0:
 			assert_true(String(st["cause"]) in ["gates", "voms", "stairs"])
+
+
+func test_a_new_stand_gets_its_vomitories_beside_its_aisles() -> void:
+	var s := Season.create(config, Layout.create(config, "v"), 1)
+	s.club.cash = 1e9
+	s.club.peak_fanbase = 1e9
+	s.layout.placed_voms = true
+	assert_eq(s.build_stand(Stand.make("N", "seated", 0, Stand.side_length("N", s.layout.pitch), 8)), "")
+	var st := s.layout.stands[0]
+	var want := s.voms_wanted(0)
+	assert_eq(s.layout.vom_counts(config)[0], want, "cut in automatically, about one per 1,500 places")
+	# each sits in a tile that holds an aisle-side spot
+	var tiles: Array[Vector2i] = st.row_tiles(s.layout.pitch, 0)
+	var ok_tiles := {}
+	for u in st.vom_slots(float(tiles.size())):
+		ok_tiles[tiles[clampi(int(u), 0, tiles.size() - 1)]] = true
+	var st_map := s.layout.stand_tile_map()
+	for f in s.layout.facilities:
+		if config.facility_type(f.type_id).kind == "vom" and int(st_map.get(f.pos, -1)) == 0:
+			assert_true(ok_tiles.has(f.pos), "beside an aisle")
+	assert_ne(s.spread_voms(0, 999), "", "no more than the aisles have sides")

@@ -26,7 +26,8 @@
     "concourse_extra_max": 4,
     "max_voms_per_stand": 16,
     "build_matches_per_1000": 1.0,
-    "build_matches_max": 6
+    "build_matches_max": 6,
+    "vom_places": 3500
   },
   "midweek": {
     "night_demand": 1.08,

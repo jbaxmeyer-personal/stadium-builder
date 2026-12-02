@@ -786,7 +786,37 @@ func build_stand(stand: Stand) -> String:
 	var e := _modify(func(): layout.stands.append(stand), func(): layout.stands.erase(stand))
 	if e == "" and layout.build_time:
 		stand.building = build_matches(stand)
+	if e == "":
+		auto_voms(layout.stands.size() - 1)
 	return e
+
+
+## Vomitories a stand of this size wants: about one per vom_places places.
+func voms_wanted(index: int) -> int:
+	var st := layout.stands[index]
+	return maxi(1, ceili(st.capacity(config.stand_type(st.type_id)) / config.num("layout/vom_places")))
+
+
+## A new or bigger stand gets its vomitories cut in (placed beside its aisles),
+## up to what its size wants; ones the player already has stay where they are.
+## Silently does nothing it can't afford or fit (the advisor says so).
+func auto_voms(index: int) -> void:
+	if not layout.placed_voms or index < 0 or index >= layout.stands.size():
+		return
+	var have := layout.vom_counts(config)[index]
+	var want := voms_wanted(index)
+	if have >= want:
+		return
+	if have == 0:
+		spread_voms(index, want)
+		return
+	var st := layout.stands[index]
+	var tiles: Array[Vector2i] = st.tiles(layout.pitch) if st.is_corner() else st.row_tiles(layout.pitch, 0)
+	var free: Array = st.vom_slots_preferred(float(tiles.size())) if not st.is_corner() else []
+	for u in free:
+		if layout.vom_counts(config)[index] >= want:
+			break
+		build_facility(Facility.make("vomitory", tiles[clampi(int(u), 0, tiles.size() - 1)]))
 
 
 ## Home matches a new stand takes to build (with build time on): a match per
@@ -840,7 +870,7 @@ func resize_stand(index: int, offset: int, length: int, depth: int) -> String:
 	var s := layout.stands[index]
 	var old := [s.offset, s.length, s.depth]
 	var old_facilities := layout.facilities.duplicate()
-	return _modify(
+	var e := _modify(
 		func():
 			s.offset = 0 if s.is_corner() else offset
 			s.length = depth if s.is_corner() else length
@@ -851,6 +881,9 @@ func resize_stand(index: int, offset: int, length: int, depth: int) -> String:
 			s.length = old[1]
 			s.depth = old[2]
 			layout.facilities.assign(old_facilities))
+	if e == "":
+		auto_voms(index)   # a bigger stand gets the vomitories its size wants
+	return e
 
 
 ## Rows of seats (one real row each, ROWS_PER_TILE to a tile of ground): the
@@ -1379,12 +1412,15 @@ func set_tiers(index: int, tiers: int) -> String:
 			return locked
 	var old := s.tiers
 	var old_facilities := layout.facilities.duplicate()
-	return _modify(func():
+	var e := _modify(func():
 			s.tiers = tiers
 			_drop_orphan_facilities(),
 		func():
 			s.tiers = old
 			layout.facilities.assign(old_facilities))
+	if e == "":
+		auto_voms(index)
+	return e
 
 
 func tier_cost(index: int, tiers: int) -> float:
@@ -1674,6 +1710,32 @@ func spread_voms(index: int, n: int) -> String:
 				return e
 	var cnt := tiles.size()
 	var placed := 0
+	# side stands: spread over the spots beside the aisles (tile under each)
+	if not s.is_corner():
+		# a big stand needs more aisles than one every 7 m: give it one per
+		# vomitory (unless the player set the aisles themselves)
+		if n > s.aisle_count(float(cnt)) and int(s.extra("detail")["aisles"]) < 0:
+			var dt: Dictionary = s.extras.get("detail", {})
+			dt["aisles"] = mini(n, 8)
+			s.extras["detail"] = dt
+		var pref := s.vom_slots_preferred(float(cnt))
+		var asked := n
+		n = mini(n, pref.size())   # as many as fit beside the aisles
+		# one beside each aisle first (spread evenly over them); the other sides only when more are needed
+		var aisles := mini(s.aisle_count(float(cnt)), pref.size())
+		var use: Array[float] = []
+		if n <= aisles:
+			for k in n:
+				use.append(pref[clampi(roundi((k + 0.5) / n * aisles - 0.5), 0, aisles - 1)])
+		else:
+			use = pref.slice(0, n)
+		for u in use:
+			var ti := clampi(int(u), 0, cnt - 1)
+			if build_facility(Facility.make("vomitory", tiles[ti])) == "":
+				placed += 1
+		if placed < asked:
+			return "room for only %d vomitories (one each side of an aisle); add aisles for more" % placed
+		return ""
 	for k in n:
 		# the evenly spaced spot, or the nearest free tile to it
 		var want := clampi(roundi((k + 0.5) / n * cnt - 0.5), 0, cnt - 1)
