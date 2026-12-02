@@ -59,7 +59,7 @@ func test_more_vomitories_mean_fewer_late_fans() -> void:
 	var full := func(l: Layout) -> Array[Dictionary]:
 		var out: Array[Dictionary] = []
 		for i in l.stands.size():
-			var c := l.stand_capacity(i, config)
+			var c := l.stand_capacity(i, config) * 3   # a crowd big enough to swamp one vomitory
 			out.append({ "attendance": c, "capacity": c })
 		return out
 	var a: Dictionary = MatchdaySim.simulate_ingress(config, one.layout, full.call(one.layout))

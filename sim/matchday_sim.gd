@@ -592,7 +592,8 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 		var att: int = stands[si]["attendance"]
 		var out_frac := 1.0
 		if si < voms.size() and voms[si] > 0:
-			out_frac = clampf(voms[si] * _vom_rate(config) * window / maxf(1.0, att * share_sum * 2.0), 0.0, 1.0)
+			# both ways through it over the interval, each fan who leaves their seat counted once
+			out_frac = clampf(voms[si] * _vom_rate(config) * window * 2.0 / maxf(1.0, att * minf(1.0, share_sum)), 0.0, 1.0)
 		var sections := layout.stands[si].sections(layout.pitch, section_len, Layout.internal_concourse(layout.stands[si], config),
 			config.integer("layout/concourse_depth"))
 		var assigned := 0

@@ -73,6 +73,8 @@ func _init() -> void:
 func invest() -> void:
 	sign_naming()
 	ensure_voms()
+	ensure_basics()
+	ensure_tunnel()
 	ensure_gates()
 	fix_queues()
 	# floodlights once the ground has a stand and there's money to spare
@@ -310,7 +312,13 @@ func ensure_voms() -> void:
 			var t: Vector2i = tiles[clampi(roundi((k + 0.5) / want * n), 0, n - 1)]
 			if game.build_facility(Facility.make("vomitory", t)) == "":
 				counts[i] += 1
-	if lay.tunnel(config) == null:
+
+
+
+## The players' tunnel, once the basics are in.
+func ensure_tunnel() -> void:
+	var lay := game.layout
+	if lay.tunnel(config) == null and game.club.cash > config.facility_type("tunnel").build_cost + RESERVE:
 		for i in lay.stands.size():
 			var s2 := lay.stands[i]
 			if s2.is_corner():
@@ -338,6 +346,23 @@ func sign_naming() -> void:
 		if float(offers[k]["fee"]) > float(offers[best]["fee"]):
 			best = k
 	game.sign_naming(best)
+
+
+## Like a player: toilets, a food kiosk and a bar before anything fancy, even
+## when money's tight (fans without them sour fast).
+func ensure_basics() -> void:
+	if game.layout.stands.is_empty():
+		return
+	for f_id in ["restroom", "kiosk", "bar"]:
+		var have := false
+		for f in game.layout.facilities:
+			if f.type_id == f_id:
+				have = true
+		if have or not game.is_unlocked(f_id) or config.facility_type(f_id).build_cost > game.club.cash:
+			continue
+		var tile := free_concourse_tile()
+		if tile != Vector2i(-1, -1):
+			game.build_facility(Facility.make(f_id, tile))
 
 
 func grow_facilities() -> bool:

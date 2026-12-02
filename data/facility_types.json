@@ -925,17 +925,17 @@
     "layer": "bowl",
     "build_cost": 8000,
     "upkeep_per_match": 10,
-    "capacity": 50,
+    "capacity": 80,
     "seats_taken": 24,
     "many_per_stand": true,
-    "tip": "A tunnel from the concourse into the seats. Each moves about 50 fans a minute; too few and fans are late and can't get out at half-time. Takes the seats it cuts through."
+    "tip": "A tunnel from the concourse into the seats. Each moves about 80 fans a minute; too few and fans are late and can't get out at half-time. Takes the seats it cuts through."
   },
   "tunnel": {
     "name": "Players' tunnel",
     "kind": "tunnel",
     "layer": "bowl",
-    "build_cost": 60000,
-    "upkeep_per_match": 50,
+    "build_cost": 20000,
+    "upkeep_per_match": 20,
     "seats_taken": 60,
     "per_ground": true,
     "side_only": true,

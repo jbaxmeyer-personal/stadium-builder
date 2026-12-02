@@ -153,6 +153,12 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
 - **Concourse paving:** Roads & paths has a **Concourse** path (poured concrete, like the
   concourses) to lead fans from the gates. Looks > Concourse paving picks what every
   concourse is paved with (any path surface); a stand's Look tab can override it.
+- **Vomitories and the tunnel** (Stands menu): fans get from the concourse to their
+  seats only through vomitories you cut into a stand (about 80 fans a minute each; a
+  stand with none gets nobody, too few means late fans and fewer half-time trips). Every
+  ground needs one players' tunnel, in a side stand. Both take the seats they cut through,
+  as does a press box. The ribbon board is one ring round the whole ground and needs an
+  upper tier.
 - **Gates:** Stands > Turnstile gate (gatehouse, modern, doors or an old brick hut),
   against a stand's outside wall or out on concourse paving or a path; each gets about
   3,000 fans in by kick-off. Gates serve the
