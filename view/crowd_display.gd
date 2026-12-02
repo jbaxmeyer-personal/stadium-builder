@@ -39,6 +39,9 @@ func clear() -> void:
 
 func build(layout: Layout, config: SimConfig, report: MatchdayReport, club: ClubState, live: bool) -> void:
 	clear()
+	_layout_ref = layout
+	_config_ref = config
+	_leave_n = clampi(report.attendance / 80, 0, 500) if report else 0
 	if report == null or club == null:
 		return
 	var rng := RandomNumberGenerator.new()
@@ -355,6 +358,34 @@ func _queues(layout: Layout, config: SimConfig, report: MatchdayReport, rng: Ran
 			tf.append(Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), Vector3(p.x, y, p.y)))
 			cols.append(club.primary_color if rng.randf() < 0.6 else (club.secondary_color if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
 			custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.4 else 0.0))
+	# the turnstiles: a line outside each gate, as long as the crowd it took in
+	var per_gate: Dictionary = report.ingress.get("gates", {})
+	var st_map := layout.stand_tile_map()
+	for gi in layout.facilities.size():
+		var f := layout.facilities[gi]
+		var ft := config.facility_type(f.type_id)
+		if ft.kind != "gate":
+			continue
+		var fans := int(per_gate.get(str(gi), 0))
+		var n := clampi(fans / 250, 2 if fans > 0 else 0, 16)
+		if n == 0:
+			continue
+		var sz := f.size(ft)
+		var mid := Vector2(f.pos) + Vector2(sz) / 2.0
+		# out from the stand the gate stands against
+		var dir := Vector2.ZERO
+		for t in f.tiles(ft):
+			for dd in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				if st_map.has(t + dd):
+					dir -= Vector2(dd)
+		dir = dir.normalized() if dir.length() > 0.01 else Vector2(0, 1)
+		for lane in 2:
+			var side := Vector2(-dir.y, dir.x) * (lane - 0.5) * 0.4
+			for k in n / 2 + lane * (n % 2):
+				var p := mid + dir * (0.6 + k * 0.34) + side + Vector2(-dir.y, dir.x) * (0.05 * sin(k * 2.1 + lane))
+				tf.append(Transform3D(Basis(Vector3.UP, atan2(-dir.x, -dir.y)), Vector3(p.x, 0.04, p.y)))
+				cols.append(club.primary_color if rng.randf() < 0.6 else (club.secondary_color if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
+				custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.4 else 0.0))
 	if tf.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -598,11 +629,86 @@ func second_half() -> void:
 		_staff.visible = false
 
 
-## Full time: the players shake hands and walk off.
+## Full time: the players shake hands and walk off, and the crowd streams out
+## of every stand towards the car parks, stops and stations (or off into town).
 func full_time() -> void:
 	_walkout = 99.0
 	_phase = "off"
 	_phase_t = 0.0
+	_stream_out()
+
+
+var _leave_n := 0
+var _leavers: MultiMeshInstance3D
+var _leave_data: Array = []   # [from, to, speed, start time]
+
+
+func _stream_out() -> void:
+	if _layout_ref == null or _leave_n <= 0 or r._club == null:
+		return
+	var layout := _layout_ref
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var outs: Array[Vector2] = []
+	for f in layout.facilities:
+		var ft := _config_ref.facility_type(f.type_id)
+		if ft.layer == "outside" and ft.capacity > 0.0:
+			outs.append(Vector2(f.pos) + Vector2(f.size(ft)) / 2.0)
+	var pl := Rect2(layout.plot)
+	var c := Vector2(layout.pitch.get_center())
+	var starts: Array[Vector2] = []
+	for st in layout.stands:
+		var foot := StadiumRenderer.tiles_xz(st.tiles(layout.pitch))
+		var tp := StadiumRenderer.to_pitch(st.side).normalized()
+		starts.append(foot.get_center() - tp * (maxf(foot.size.x, foot.size.y) * 0.0 + (foot.size.y if absf(tp.y) > 0.5 else foot.size.x) / 2.0 + 0.8))
+	if starts.is_empty():
+		return
+	_leave_data.clear()
+	var cols: Array[Color] = []
+	var custom: Array[Color] = []
+	for i in _leave_n:
+		var a: Vector2 = starts[i % starts.size()] + Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0))
+		var out := (a - c).normalized()
+		var b: Vector2
+		if not outs.is_empty() and rng.randf() < 0.6:
+			b = outs[rng.randi_range(0, outs.size() - 1)] + Vector2(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
+		else:
+			b = a + out.rotated(rng.randf_range(-0.6, 0.6)) * rng.randf_range(14.0, 30.0)
+		b = b.clamp(pl.position + Vector2(0.5, 0.5), pl.end - Vector2(0.5, 0.5))
+		_leave_data.append([a, b, rng.randf_range(0.9, 1.4), _clock + rng.randf_range(0.0, 6.0)])
+		cols.append(r._club.primary_color if rng.randf() < 0.6 else (r._club.secondary_color if rng.randf() < 0.5 else Color.from_hsv(rng.randf(), 0.4, rng.randf_range(0.2, 0.7))))
+		custom.append(Color(rng.randf(), 0.0, rng.randf(), 0.5 if rng.randf() < 0.4 else 0.0))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = r._fan_mesh(false)
+	mm.instance_count = _leave_data.size()
+	for i in _leave_data.size():
+		mm.set_instance_color(i, cols[i])
+		mm.set_instance_custom_data(i, custom[i])
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3.ZERO))
+	if _leavers and is_instance_valid(_leavers):
+		_leavers.queue_free()
+	_leavers = MultiMeshInstance3D.new()
+	_leavers.multimesh = mm
+	_leavers.material_override = _walk_mat
+	add_child(_leavers)
+
+
+func _update_leavers() -> void:
+	var mm := _leavers.multimesh
+	for i in _leave_data.size():
+		var d: Array = _leave_data[i]
+		var a: Vector2 = d[0]
+		var b: Vector2 = d[1]
+		var t := (_clock - float(d[3])) * float(d[2]) / maxf(1.0, a.distance_to(b))
+		if t < 0.0 or t > 1.0:
+			mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), Vector3(a.x, 0.0, a.y)))
+			continue
+		var p := a.lerp(b, t)
+		var dir := (b - a).normalized()
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)), Vector3(p.x, 0.04 + absf(sin(_clock * 9.0 + i)) * 0.03, p.y)))
 
 
 func _update_phase(dt: float) -> bool:
@@ -788,6 +894,10 @@ func _process(delta: float) -> void:
 		_update_walkers(_clock)
 	if _players and is_instance_valid(_players):
 		_update_match(minf(delta, 0.1))
+	if _leavers and is_instance_valid(_leavers):
+		if not (_walkers and is_instance_valid(_walkers)):
+			_clock += delta
+		_update_leavers()
 
 
 ## Ping-pong each walker between its two points, facing the way it goes,

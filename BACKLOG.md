@@ -176,10 +176,10 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 160. [x] Ground decals: puddles, oil stains, worn grass by paths
 
 ## 6. Life on matchday
-161. [~] Fans walk along paths and queue at turnstiles
+161. [x] Fans walk along paths and queue at turnstiles
 162. [x] Queues at kiosks and toilets at half-time
 163. [x] Buses arrive at bus stops and leave
-164. [~] Car parks fill up on matchdays and empty after (no driving in yet)
+164. [x] Car parks fill up on matchdays and empty after (no driving in yet)
 165. [x] Trains arrive at the station
 166. [x] Away fans in their own colours in their own section
 167. [x] Away fans escorted by police from the station
@@ -193,10 +193,10 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 175. [x] Crowd colours mix (not everyone in a shirt)
 176. [x] Empty seats show where the stand isn't full (sections fill unevenly)
 177. [x] Crowd stands up on chances
-178. [ ] Players and ball move more naturally; goals visible
+178. [x] Players and ball move more naturally; goals visible
 179. [x] Ball boys, stewards facing the crowd (done), physios
-180. [ ] Half-time: players leave, groundstaff fork the pitch
-181. [ ] Full-time: crowd streams out to transport
+180. [x] Half-time: players leave, groundstaff fork the pitch
+181. [x] Full-time: crowd streams out to transport
 182. [x] Light snow or rain falling on the crowd; umbrellas
 183. [x] Night matches: phone torches in the crowd
 184. [x] Tifo display choices: player designs (stripes, crest, text)
@@ -246,7 +246,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 224. [x] Measurements while dragging (length x rows, places, cost; stands snap to the pitch sides)
 225. [x] Cost floating at the cursor while placing (partly)
 226. [x] Notifications above buildings (no road, long walk, overflowing kiosks)
-227. [ ] Matchday summary with heatmaps of where fans struggled
+227. [x] Matchday summary with heatmaps of where fans struggled
 228. [x] Finance window: weekly breakdown, loans
 229. [x] Bank loans (borrow to build, pay interest) instead of only overdraft
 230. [x] Keyboard shortcuts list and rebindable keys
@@ -273,7 +273,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 249. [ ] (later) Stand construction takes time (built over matchdays, scaffolding shown)
 250. [x] Stand maintenance: ageing, refurbish to restore
 251. [x] Pitch quality affects results slightly
-252. [~] Weather events: snow freezes a pitch without undersoil heating (no postponements yet)
+252. [~] Weather events: snow freezes a pitch without undersoil heating (no postponements yet). Postponing a frozen home game needs the league to replay a single round later: still to do
 253. [x] Cup competition with big draws
 254. [x] Board objectives each season
 255. [x] Sponsor deals for boards, kit, stand names
