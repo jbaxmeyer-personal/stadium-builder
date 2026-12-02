@@ -882,6 +882,16 @@ func _looks_tray() -> void:
 			flow.add_child(jb)
 		if gr[0] == "TIFO" and lay.tifo != "auto":
 			var tb := VBoxContainer.new()
+			var sides := [""]
+			var snames := { "": "Biggest end" }
+			for st in lay.stands:
+				if not st.is_corner() and not sides.has(st.side):
+					sides.append(st.side)
+					snames[st.side] = { "N": "North", "S": "South", "E": "East", "W": "West" }[st.side]
+			tb.add_child(_chips("Which stand", sides, snames, lay.tifo_side, func(v: String):
+				lay.tifo_side = v
+				m._world_sig = 0
+				m._refresh()))
 			tb.add_child(_chips("Who joins in", ["end", "ground"], { "end": "The home end", "ground": "The whole ground" }, "ground" if lay.tifo_ground else "end", func(v: String):
 				lay.tifo_ground = v == "ground"
 				m._world_sig = 0

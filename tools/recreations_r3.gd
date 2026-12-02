@@ -14,6 +14,7 @@ func _init() -> void:
 
 
 var _cam_args: Array = []
+var _tifo_close := false
 
 
 func _cam(yaw: float, pitch: float, dist: float, target: Vector3) -> void:
@@ -150,6 +151,7 @@ func _full_house() -> void:
 	g.club.division = main.config.divisions.size() - 1   # top flight: no division cap on the crowd
 	g.club.fanbase = 2e6
 	main.config.tuning["transport"]["walk_pool"] = 1e7   # transport isn't what these shots are about
+	main.config.tuning["transport"]["switch_share"] = 1.0
 	var r: MatchdayReport = g.play_next()
 	while not r.home:
 		r = g.play_next()
@@ -254,6 +256,7 @@ func _run() -> void:
 			g.layout.tifo = "mosaic_crest"
 			g.layout.tifo_text = "OLYMPIQUE MARSEILLE"
 			g.layout.tifo_ground = true
+			g.layout.tifo_side = "W"   # the Virage Sud
 			g.layout.pyro_color = "ff3a1a"
 			_voms_and_tunnel(main_stand)
 			_bowl("ribbon_board", main_stand, 6)
@@ -322,6 +325,7 @@ func _run() -> void:
 		if ti >= 0:
 			ms = g.layout.stands[ti]
 		shot = "inside"
+		_tifo_close = true
 	match shot:
 		"aerial":
 			_cam(35, -36, 115, c)
@@ -331,7 +335,7 @@ func _run() -> void:
 			var opp := { "S": "N", "N": "S", "E": "W", "W": "E" }
 			var dir := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(float(yaw_of[ms.side])))
 			var half := p.size.y / 2.0 if ms.side in ["N", "S"] else p.size.x / 2.0
-			_cam(float(yaw_of[opp[ms.side]]) + 12.0, -9, half * 2.0 + 1.0, c + dir * (half - 2.0) + Vector3(0, 4, 0))
+			_cam(float(yaw_of[opp[ms.side]]) + (4.0 if _tifo_close else 12.0), -9 if not _tifo_close else -20, (half * 2.0 + 1.0) * (0.85 if _tifo_close else 1.0), c + dir * (half - 2.0) + Vector3(0, 4, 0))
 		"outside", "night":
 			var ext := { "N": 180.0, "S": 0.0, "E": 90.0, "W": 270.0 }
 			_cam(float(ext.get(ms.side, 0.0)) + 20.0, -9, 95, c + Vector3(0, 6, 0))

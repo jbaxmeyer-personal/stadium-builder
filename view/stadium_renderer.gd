@@ -3803,6 +3803,8 @@ func set_layer(name: String, lv := 0) -> void:
 	_crowd.visible = st and not cutaway
 	if _crowd_standing:
 		_crowd_standing.visible = st and not cutaway
+	if _card_node and is_instance_valid(_card_node):
+		_card_node.visible = st and not cutaway
 	if _seat_node:
 		_seat_node.visible = st and not cutaway
 	if _display:
@@ -4177,7 +4179,7 @@ func _shell_steel(node: Node3D, grid: Array, N: int) -> void:
 		if ln < 0.01:
 			return
 		var up := Vector3.UP if absf(d.normalized().y) < 0.99 else Vector3.RIGHT
-		var bs := Basis.looking_at(d / ln, up).scaled(Vector3(th, th, ln))
+		var bs := Basis.looking_at(d / ln, up) * Basis.from_scale(Vector3(th, th, ln))
 		xf.append(Transform3D(bs, (a + b) / 2.0))
 	var rows: int = (grid[0] as Array).size()
 	var step := maxi(2, N / 48)
@@ -10369,6 +10371,7 @@ var _crowd_mat_standing: ShaderMaterial
 
 var _pitch_centre := Vector2.ZERO
 var _umbrella_node: MultiMeshInstance3D
+var _card_node: MultiMeshInstance3D   # a mosaic tifo: a card held up over every seat
 
 
 func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
@@ -10381,6 +10384,8 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 		_crowd_mat_standing.shader = _crowd_mat.shader
 	var sets := { true: [[], [], []], false: [[], [], []] }   # seated? -> [transforms, colours, customs]
 	var umbrellas: Array[Transform3D] = []
+	var cards: Array[Transform3D] = []
+	var card_c: Array[Color] = []
 	var umb_c: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1234
@@ -10423,6 +10428,8 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 			for sl in _stand_slots(layout, s, stand_per):
 				if not tier_seated(s, int(sl[2])):
 					all_slots.append(sl)
+			if tifo and (_tifo_kind in MOSAICS):
+				_tifo_cards(layout, s, i == away_i, away_frac, s_len, origin, all_slots, cards, card_c)
 			for slot in all_slots:
 				# a part-full stand fills the middle and the front first: the ends
 				# and the back rows are where the empty seats show
@@ -10471,6 +10478,26 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 	if _umbrella_node and is_instance_valid(_umbrella_node):
 		_umbrella_node.queue_free()
 		_umbrella_node = null
+	if _card_node and is_instance_valid(_card_node):
+		_card_node.queue_free()
+		_card_node = null
+	if not cards.is_empty():
+		var cm := MultiMesh.new()
+		cm.transform_format = MultiMesh.TRANSFORM_3D
+		cm.use_colors = true
+		cm.mesh = BoxMesh.new()
+		cm.instance_count = cards.size()
+		for ci in cards.size():
+			cm.set_instance_transform(ci, cards[ci])
+			cm.set_instance_color(ci, card_c[ci])
+		_card_node = MultiMeshInstance3D.new()
+		_card_node.multimesh = cm
+		_card_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cmat := StandardMaterial3D.new()
+		cmat.vertex_color_use_as_albedo = true
+		cmat.roughness = 0.85
+		_card_node.material_override = cmat
+		_crowd.get_parent().add_child(_card_node)
 	if not umbrellas.is_empty():
 		var um := MultiMesh.new()
 		um.transform_format = MultiMesh.TRANSFORM_3D
@@ -10648,6 +10675,43 @@ func set_crowd_moment(scarves: float, surge: float, mexican := 0.0) -> void:
 			(m as ShaderMaterial).set_shader_parameter("ground_centre", _pitch_centre)
 
 
+## The cards of a mosaic tifo. A side stand gets an even grid over all its
+## seating, held right across the aisles and vomitories so the picture has no
+## holes; corners and curved stands hold one card over each seat.
+func _tifo_cards(layout: Layout, s: Stand, is_away: bool, away_frac: float, s_len: float, origin: Vector2, slots: Array, cards: Array[Transform3D], card_c: Array[Color]) -> void:
+	# left to right as seen from the pitch (as seat lettering reads), so words aren't mirrored
+	var view_x := func(pos: Vector2, along: Vector2) -> float:
+		var x := -(pos - origin).dot(along)
+		return x + (s_len if along.x + along.y > 0.0 else 0.0)
+	var add := func(pos: Vector2, y: float, tp: Vector2, row: int, ua: float, w: float, h: float, vx: float) -> void:
+		if is_away and ua > s_len * (1.0 - away_frac) - 1.0:
+			return
+		var bs := Basis(Vector3.UP, atan2(tp.x, tp.y)) * Basis(Vector3.RIGHT, -0.95)
+		cards.append(Transform3D(bs * Basis.from_scale(Vector3(w, h, 0.02)), Vector3(pos.x, y + 1.05, pos.y)))   # scaled in the card's own axes
+		card_c.append(_mosaic_color(row, vx))
+	if s.is_corner() or s.bow > 0 or s.is_oval():
+		for slot in slots:
+			var pp: Vector2 = slot[0]
+			var ua0 := (pp - origin).dot((slot[5] as Vector2).abs())
+			add.call(pp, float(slot[1]), slot[4], int(slot[2]) * s.depth + int(slot[3]), ua0, 0.34, 1.0 / float(SEAT_LINES) * 1.25, ua0 if s.is_corner() else float(view_x.call(pp, slot[5])))
+		return
+	var tp := Vector2(to_pitch(s.side)).normalized()
+	var along := Vector2(-tp.y, tp.x)
+	var across := 3
+	for tier in s.tiers:
+		var tb := tier_base(s, tier)
+		for v in s.depth:
+			var tiles: Array[Vector2i] = s.row_tiles(layout.pitch, v) if tier == 0 else s.tier_row_tiles(layout.pitch, tier, v)
+			for t in tiles:
+				var centre := Vector2(t) + Vector2(0.5, 0.5)
+				for li in SEAT_LINES:
+					var frac := (li + 0.5) / float(SEAT_LINES)
+					var y := tb + riser_y(v, frac, s)
+					for k in across:
+						var pos := centre + along * ((k + 0.5) / across - 0.5) + tp * (0.5 - frac)
+						add.call(pos, y, tp, tier * s.depth + v, (pos - origin).dot(along.abs()), 1.0 / across + 0.04, 1.0 / float(SEAT_LINES) * 1.3, float(view_x.call(pos, along)))
+
+
 ## Which stand shows a tifo: big, loud matches only; the biggest home end
 ## (terrace / safe standing first), else the biggest stand.
 func tifo_stand(layout: Layout, config: SimConfig, report: MatchdayReport) -> int:
@@ -10659,6 +10723,14 @@ func tifo_stand(layout: Layout, config: SimConfig, report: MatchdayReport) -> in
 		return -1
 	if layout.tifo != "auto" and report.atmosphere < 15.0:
 		return -1
+	if layout.tifo_side != "":
+		var pick := -1
+		for i in mini(layout.stands.size(), report.stands.size()):
+			var st := layout.stands[i]
+			if st.side == layout.tifo_side and (pick < 0 or st.capacity(config.stand_type(st.type_id)) > layout.stands[pick].capacity(config.stand_type(layout.stands[pick].type_id))):
+				pick = i
+		if pick >= 0:
+			return pick
 	var best := -1
 	var best_score := 0.0
 	for i in layout.stands.size():
@@ -10699,7 +10771,7 @@ func _mosaic_color(row: int, along: float) -> Color:
 	var x := along
 	var y := (row + 0.5) * 0.55            # 0 at the front, H at the very back
 	var cx := x - L / 2.0
-	var cy := y - H * 0.5
+	var cy := y - H * 0.44   # a little below the middle, so a star over the crest clears the back
 	match _tifo_kind:
 		"waves":
 			var w := sin(x / L * TAU * 1.5) * H * 0.18
@@ -10716,7 +10788,7 @@ func _mosaic_color(row: int, along: float) -> Color:
 				return dark                        # a thin rule above and below the words
 			return bg
 	# mosaic_crest: diagonal sash stripes, a shield with the initials, a star over it
-	var r := minf(L * 0.16, H * 0.36)
+	var r := minf(L * 0.24, H * 0.42)
 	var bg2 := home if posmod(int(floor((x + y * 1.4) / 3.2)), 2) == 0 else white
 	if absf(posmod(x + y * 1.4, 3.2) - 0.05) < 0.22:
 		bg2 = dark                                # dark edges on the stripes
@@ -10734,10 +10806,10 @@ func _mosaic_color(row: int, along: float) -> Color:
 			return home
 		return white
 	# a gold star above the shield
-	var star := Vector2(cx, cy - r * 1.0 - 1.4)
+	var star := Vector2(cx, cy - r * 1.0 - maxf(1.4, r * 0.35))
 	var ang := atan2(star.y, star.x)
 	var spike := 0.55 + 0.45 * absf(cos(ang * 2.5))
-	if star.length() < 1.3 * spike:
+	if star.length() < maxf(1.3, r * 0.3) * spike:
 		return Color(0.98, 0.8, 0.2)
 	return bg2
 
