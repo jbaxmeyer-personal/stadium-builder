@@ -1499,8 +1499,10 @@ func set_photo_mode(on: bool) -> void:
 		renderer.show_stand_labels = bool(_photo_saved.get("labels", false))
 		renderer.show_problems = bool(_photo_saved.get("problems", false))
 		ui.visible = true
+	renderer.photo = on
 	_world_sig = 0
 	_refresh()
+	_show_plan()
 
 
 func _update_hover() -> void:

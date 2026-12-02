@@ -1537,6 +1537,13 @@ func _stand_card(i: int) -> void:
 			m._refresh())
 		bw.tooltip_text = "The middle bows back from the pitch, the ends stay put. With rounded corners at the same From pitch, the bowl becomes an oval."
 		card_body.add_child(bw)
+		if s.depth >= 4:
+			# the back sweeps round, the front stays square to the pitch
+			var cv := _slider("Back curve", 0, maxi(0, s.depth - 2), 1, s.curve, func(v: float):
+				m._report_err(m.game.set_curve(i, int(v)))
+				m._refresh())
+			cv.tooltip_text = "Fewer rows towards the ends: the back wall curves round (an oval from outside) and the ends sit lower, while the seats stay square to the pitch."
+			card_body.add_child(cv)
 	if s.tiers > 1 and s.depth >= 4:
 		card_body.add_child(_slider("Overhang", 0, maxi(1, s.depth / 2 - 1), 1, s.overhang, func(v: float):
 			m._report_err(m.game.set_overhang(i, int(v)))

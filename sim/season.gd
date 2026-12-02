@@ -1201,6 +1201,8 @@ func set_bow(index: int, rows: int) -> String:
 	var mx := config.integer("layout/max_bow")
 	if rows < 0 or rows > mx:
 		return "curve: 0..%d rows" % mx
+	if rows > 0 and s.curve > 0:
+		return "a stand with a curved back can't bow as well: set its back curve to 0 first"
 	var old := s.bow
 	var old_facilities := layout.facilities.duplicate()
 	return _modify(
@@ -1209,6 +1211,32 @@ func set_bow(index: int, rows: int) -> String:
 			_drop_orphan_facilities(),
 		func():
 			s.bow = old
+			layout.facilities.assign(old_facilities))
+
+
+## Curve a side stand's back: it keeps its front square to the pitch but loses
+## `tiles` of depth towards each end, so the back wall sweeps round (an oval
+## from outside) and the ends sit lower. Fewer places; nothing to pay.
+func set_curve(index: int, tiles: int) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	var s := layout.stands[index]
+	if s.is_corner():
+		return "corners are rounded with their own setting"
+	if s.is_oval():
+		return "the oval sets the shape (Looks > Bowl)"
+	if tiles < 0 or tiles > maxi(0, s.depth - 2):
+		return "back curve: 0..%d" % maxi(0, s.depth - 2)
+	if tiles > 0 and s.bow > 0:
+		return "a bowed stand can't curve its back as well: straighten it first"
+	var old := s.curve
+	var old_facilities := layout.facilities.duplicate()
+	return _modify(
+		func():
+			s.curve = tiles
+			_drop_orphan_facilities(),
+		func():
+			s.curve = old
 			layout.facilities.assign(old_facilities))
 
 

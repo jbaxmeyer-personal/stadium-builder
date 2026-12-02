@@ -3440,7 +3440,8 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 					_build_facility(f, ft, y)
 					_tint_last(_level_node(f.level), f)
 	_build_landscape(layout, config)
-	_problem_markers(layout, config, report)
+	if not photo:
+		_problem_markers(layout, config, report)
 	_bowl_lid(layout)
 	_light_dome(layout, config)
 	if not matchday_live:
@@ -4035,6 +4036,9 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 				_mm(fr, efins, facade_mat(s))
 	# upper tiers: stepped slabs further back and higher, with a club-coloured
 	# fascia along the front, end walls and a full-height back wall
+	var rows_node := Node3D.new()   # upper-tier rows: already the right length, never warped
+	rows_node.set_meta("no_curve", true)
+	fr.add_child(rows_node)
 	for k in range(1, s.tiers):
 		var base := tier_base(s, k)
 		var tf := tier_front(s, k)
@@ -4042,12 +4046,22 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		var tt := s.tier_type(k)
 		for i in s.depth:
 			var zf := D / 2.0 - tf - i
+			var Li := L
+			if s.curve > 0:
+				# a curved stand's row is shorter: only the columns deep enough to have it
+				var cols := 0
+				for c in s.length:
+					if i < s.depth_at(c):
+						cols += 1
+				Li = float(cols)
+				if cols <= 0:
+					continue
 			for sk in SUB_ROWS:
 				var y := base + sub_height(i, sk, s)
 				var zc := zf - (sk + 0.5) / SUB_ROWS
-				lbox(fr, Vector3(0, y - 0.3, zc), Vector3(L, 0.6, 1.0 / SUB_ROWS), concrete)
+				lbox(rows_node, Vector3(0, y - 0.3, zc), Vector3(Li, 0.6, 1.0 / SUB_ROWS), concrete)
 				if has_riser(i, sk, s):
-					lbox(fr, Vector3(0, y + 0.015, zc), Vector3(L - 0.06, 0.03, 0.8 / SUB_ROWS), seat_k)
+					lbox(rows_node, Vector3(0, y + 0.015, zc), Vector3(Li - 0.06, 0.03, 0.8 / SUB_ROWS), seat_k)
 			if tt == "safe_standing" or (tt == "terrace" and i % 2 == 1):
 				lbox(fr, Vector3(0, base + sub_height(i, 0, s) + 0.15, zf - 0.05), Vector3(L - 0.06, 0.3, 0.05), rail)
 		var front_z := D / 2.0 - tf
@@ -4189,6 +4203,8 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		_roof_edges[s] = [fr.transform * Vector3(roof.position.x - L / 2.0, name_y, fz), fr.transform * Vector3(roof.position.x + L / 2.0, name_y, fz)]
 	_stand_extras(s, is_main, fr, roof, L, D, name_y, name_z)
 	L = full_L
+	if s.curve > 0:
+		_curve_warp(fr, s, L, D - extra, top)
 	# floating label
 	var l := Label3D.new()
 	l.text = label["text"]
@@ -5111,6 +5127,7 @@ func show_grid(on: bool, plot: Rect2i) -> void:
 ## Little warning signs floating over pieces with a problem, SimCity style:
 ## transport with no road to the street, kiosks whose queues were too long.
 var show_problems := false   # queue markers in the world, shown from the match report
+var photo := false           # photo mode: no warning signs or plan marks
 
 
 func _problem_markers(layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
@@ -9296,7 +9313,7 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 				for ab in s._corner_cells(s.setback + tf + v, 1):
 					row_tiles.append(Stand.corner_to_grid(s.side, layout.pitch, ab.x, ab.y))
 			else:
-				row_tiles = s._band(layout.pitch, s.setback + tf + v, 1)
+				row_tiles = s.tier_row_tiles(layout.pitch, tier, v)
 			var tb := tier_base(s, tier)
 			var cfr := corner_frame(s.side, layout.pitch) if s.is_corner() else {}
 			for tile in row_tiles:
@@ -9497,6 +9514,106 @@ func _bend_multimesh(mmi: MultiMeshInstance3D, s: Stand, bf: Dictionary) -> void
 		var ang := a.angle_to(tang)
 		t = Transform3D(Basis(Vector3.UP, -ang) * t.basis, t.origin + Vector3(o.x, 0, o.y) * sh.x)
 		mm.set_instance_transform(k, inv * t)
+
+
+## A curved stand (Stand.curve): built straight at full depth, then the back
+## folds in to the curve and everything above the seats comes down with the
+## shorter rows, so the back wall sweeps round and the roof waves. The rows
+## themselves are built at their real lengths and aren't touched.
+func _curve_warp(fr: Node3D, s: Stand, L: float, D0: float, top: float) -> void:
+	var stack: Array = fr.get_children()
+	var to_fr := fr.global_transform.affine_inverse()
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.has_meta("no_curve"):
+			continue
+		stack.append_array(n.get_children())
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			var mesh := mi.mesh
+			if mesh == null:
+				continue
+			if mesh is BoxMesh:
+				var bm: BoxMesh = (mesh as BoxMesh).duplicate()
+				var gs := mi.global_transform.basis.get_scale()
+				bm.subdivide_width = clampi(int(bm.size.x * absf(gs.x) / 0.8), 0, 64)
+				bm.subdivide_depth = clampi(int(bm.size.z * absf(gs.z) / 0.8), 0, 64)
+				bm.subdivide_height = clampi(int(bm.size.y * absf(gs.y) / 1.2), 0, 24)
+				mesh = bm
+			elif mesh is PlaneMesh:
+				var pm: PlaneMesh = (mesh as PlaneMesh).duplicate()
+				pm.subdivide_width = clampi(int(pm.size.x / 0.8), 0, 64)
+				pm.subdivide_depth = clampi(int(pm.size.y / 0.8), 0, 64)
+				mesh = pm
+			var xf := to_fr * mi.global_transform
+			var inv := xf.affine_inverse()
+			var out := ArrayMesh.new()
+			for si in mesh.get_surface_count():
+				var arrays := mesh.surface_get_arrays(si)
+				var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				for k in verts.size():
+					verts[k] = inv * _curve_point(s, xf * verts[k], L, D0, top)
+				arrays[Mesh.ARRAY_VERTEX] = verts
+				arrays[Mesh.ARRAY_TANGENT] = null
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				var sm: Material = mesh.surface_get_material(si)
+				if sm == null and mesh is PrimitiveMesh:
+					sm = (mesh as PrimitiveMesh).material
+				if sm:
+					out.surface_set_material(si, sm)
+			mi.mesh = out
+		elif n is MultiMeshInstance3D:
+			var mmi := n as MultiMeshInstance3D
+			var mm := mmi.multimesh
+			if mm == null or mm.transform_format != MultiMesh.TRANSFORM_3D:
+				continue
+			var xf := to_fr * mmi.global_transform
+			var inv := xf.affine_inverse()
+			for k in mm.instance_count:
+				var t := xf * mm.get_instance_transform(k)
+				var p2 := _curve_point(s, t.origin, L, D0, top)
+				# stretch upright pieces (fins, mullions) with the wall they stand on
+				var lo := _curve_point(s, t.origin - t.basis.y * 0.5, L, D0, top)
+				var hi := _curve_point(s, t.origin + t.basis.y * 0.5, L, D0, top)
+				var sy := (hi.y - lo.y) / maxf(0.0001, t.basis.y.y) if absf(t.basis.y.y) > 0.01 else 1.0
+				var b := t.basis
+				b.y *= clampf(sy, 0.05, 1.0)
+				mm.set_instance_transform(k, inv * Transform3D(b, p2))
+		elif (n is Light3D or n is Label3D or n is GPUParticles3D) and n is Node3D:
+			var nd := n as Node3D
+			var lp := to_fr * nd.global_position
+			nd.global_position = fr.global_transform * _curve_point(s, lp, L, D0, top)
+
+
+## Where a point of a straight-built curved stand goes (frame coordinates:
+## +Z to the pitch, the lower tier's back at -D0/2).
+func _curve_point(s: Stand, p: Vector3, L: float, D0: float, top: float) -> Vector3:
+	var cs := s.curve_at(p.x / maxf(1.0, L) + 0.5)
+	if cs <= 0.001:
+		return p
+	var zb := -D0 / 2.0
+	var back := p.z < zb + cs - 0.001
+	var z := p.z
+	if p.z < zb:
+		z = p.z + cs              # behind the lower tier (upper tiers' back, the wall): moves in
+	elif p.z < zb + cs:
+		z = zb + cs               # over back rows this part of the stand doesn't have: folds onto the new back
+	# the stand's top here: the height of its last remaining row
+	var hv := float(s.depth) - 1.0 - cs
+	var v0 := clampi(floori(hv), 0, s.depth - 1)
+	var v1 := clampi(v0 + 1, 0, s.depth - 1)
+	var h_here := lerpf(sub_height(v0, SUB_ROWS - 1, s), sub_height(v1, SUB_ROWS - 1, s), hv - floorf(hv))
+	var top_x := top - (sub_height(s.depth - 1, SUB_ROWS - 1, s) - h_here)
+	var T := top + 1.1
+	var Tx := top_x + 1.1
+	var y := p.y
+	if y > T:
+		y -= T - Tx               # roofs and all above: down with the stand
+	elif back:
+		y *= Tx / T               # the back wall: shorter, its facade with it
+	elif y > top_x:
+		y = top_x + (y - top_x) * (Tx - top_x) / maxf(0.01, T - top_x)
+	return Vector3(p.x, y, z)
 
 
 ## Slots (seats and fans) on a bowed stand: placed as if straight, then moved
@@ -9993,6 +10110,8 @@ func show_plan_marks(added: Array, removed: Array) -> void:
 		add_child(_plan_node)
 	for c in _plan_node.get_children():
 		c.free()
+	if photo:
+		return
 	var blue := StandardMaterial3D.new()
 	blue.albedo_color = Color(0.3, 0.6, 1.0, 0.28)
 	blue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

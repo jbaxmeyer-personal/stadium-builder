@@ -99,6 +99,7 @@ var oval_sides := 0          # rows from the touchlines to the oval's front, at 
 var oval_pitch := Vector2i.ZERO   # the pitch's size (an oval stand counts its places from its real tiles)
 var _oval_cache := {}
 var bow: int = 0              # side stands: rows the middle bows back from the pitch (0 = straight), for ovals
+var curve: int = 0            # side stands: tiles of depth lost towards each end, so the back curves round (oval outside, square inside) and the ends are lower
 var wear: int = 0             # seasons since built or refurbished: older stands cost more to keep up
 var away: bool = false       # set aside for visiting fans (they fill its empty places)
 var price_adj: float = 0.0    # this stand's tickets vs its type's price: -0.5 = half price, +0.5 = 50% dearer
@@ -207,7 +208,7 @@ func concourse_tiles(pitch: Rect2i, concourse_depth: int, internal := false) -> 
 		rows = maxi(rows, setback + footprint_depth() - start) + concourse_extra
 	if is_corner():
 		return _corner_band(pitch, start, rows)
-	return _band(pitch, start, rows)
+	return _band(pitch, start, rows, true)
 
 
 ## Corner tiles whose row lies in [r_start, r_start + rows).
@@ -254,13 +255,60 @@ func row_tiles(pitch: Rect2i, v: int) -> Array[Vector2i]:
 	return _band(pitch, setback + v, 1)
 
 
-func _band(pitch: Rect2i, v_start: int, rows: int) -> Array[Vector2i]:
+## Tiles in rows [v_start, v_start + rows) from the pitch. A curved stand
+## (curve > 0) is shallower towards its ends: in each column the lower tier's
+## back rows are gone and everything behind them (upper tiers' ground, the
+## concourse) moves in to meet the curve. `behind` bands (the concourse) move
+## in whole.
+func _band(pitch: Rect2i, v_start: int, rows: int, behind := false) -> Array[Vector2i]:
 	if is_oval():
 		return _oval_band(pitch, v_start, rows)
 	var out: Array[Vector2i] = []
 	for v in range(v_start, v_start + rows):
 		for u in range(offset, offset + length):
-			out.append(local_to_grid(side, pitch, u, v + bow_shift(u - offset)))
+			var vv := v
+			if curve > 0:
+				var cs := curve_shift(u - offset)
+				var back := setback + depth
+				if behind:
+					vv = v - cs
+				elif v >= back:
+					vv = v - cs              # upper tiers' ground: moves in with the back
+				elif v >= back - cs:
+					continue                 # a back row this column doesn't have
+			out.append(local_to_grid(side, pitch, u, vv + bow_shift(u - offset)))
+	return out
+
+
+## Tiles of depth column c (0 .. length-1) loses to the curve: none in the
+## middle, `curve` at the very ends.
+func curve_shift(c: int) -> int:
+	if curve <= 0 or is_corner():
+		return 0
+	var x := 2.0 * (c + 0.5) / float(maxi(1, length)) - 1.0
+	return mini(depth - 1, roundi(curve * x * x))
+
+
+## The same, smooth: tiles lost at fraction t (0..1) along the stand.
+func curve_at(t: float) -> float:
+	if curve <= 0 or is_corner():
+		return 0.0
+	var x := 2.0 * clampf(t, 0.0, 1.0) - 1.0
+	return minf(depth - 1.0, curve * x * x)
+
+
+## Rows of ground (tiles) in column c of each tier.
+func depth_at(c: int) -> int:
+	return depth - curve_shift(c)
+
+
+## Row v of tier k: the tiles under it (a curved stand's row is shorter).
+func tier_row_tiles(pitch: Rect2i, k: int, v: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var vv := setback + tier_front(k) + v
+	for u in range(offset, offset + length):
+		if v < depth_at(u - offset):
+			out.append(local_to_grid(side, pitch, u, vv + bow_shift(u - offset)))
 	return out
 
 
@@ -375,6 +423,10 @@ func rows() -> int:
 ## Places in one tier (the back tile counts only the rows it holds).
 func tier_capacity(t: StandType) -> int:
 	var tiles := length * depth
+	if curve > 0 and not is_corner():
+		tiles = 0
+		for c in length:
+			tiles += depth_at(c)
 	if is_oval() and oval_pitch.x > 0:
 		tiles = _oval_band(Rect2i(Vector2i.ZERO, oval_pitch), setback, depth).size()
 	elif is_corner():
@@ -442,7 +494,7 @@ func sections(pitch: Rect2i, section_length: int, internal := false, concourse_d
 		var n: int = min(section_length, offset + length - u)
 		var mid := u + floori(n / 2.0)
 		out.append({
-			"source": local_to_grid(side, pitch, mid, row),
+			"source": local_to_grid(side, pitch, mid, row - curve_shift(mid - offset)),
 			"weight": float(n) / float(length),
 		})
 		u += n
@@ -453,7 +505,7 @@ func to_dict() -> Dictionary:
 	return {
 		"side": side, "type": type_id, "offset": offset,
 		"length": length, "depth": depth, "setback": setback,
-		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
+		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "curve": curve, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
 		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang, "short": short, "tier_seats": tier_seats.duplicate(), "roof_lights": roof_lights, "paving": paving,
 		"extras": extras.duplicate(true), "v": 2,
 	}
@@ -478,6 +530,7 @@ static func from_dict(d: Dictionary) -> Stand:
 	if ts is Array:
 		s.tier_seats = (ts as Array).duplicate()
 	s.bow = int(d.get("bow", 0))
+	s.curve = int(d.get("curve", 0))
 	s.oval_n = float(d.get("oval_n", 0.0))
 	s.oval_ends = int(d.get("oval_ends", 0))
 	s.oval_sides = int(d.get("oval_sides", 0))
