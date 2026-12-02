@@ -3845,6 +3845,15 @@ func _seat_color_raw(s: Stand) -> Color:
 
 
 ## Cladding for a stand's outer walls. `trim` = the end walls.
+## How high a stand's back wall goes: to the top of the stand, or right up to
+## the roof when the player closed the roof's back (the facade goes all the way).
+func _wall_h(s: Stand, top: float) -> float:
+	var h := top + 1.1
+	if s.roof in ["cantilever", "mast", "translucent", "solar", "barrel", "truss"] and String(_rs.get("back", "open")) == "closed":
+		h = maxf(h, maxf(top, _ring_top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
+	return h
+
+
 ## The finish for a stand's end walls and the clad back of its roof: the
 ## wall's own style, unless the player painted the trim on purpose.
 func _ends_mat(s: Stand) -> StandardMaterial3D:
@@ -3958,9 +3967,10 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	if stacked and s.tiers <= 1:
 		_stacked_back(fr, s, L, -D / 2.0, top + 1.1)
 	else:
-		lbox(fr, Vector3(0, (top + 1.1) / 2.0, -D / 2.0 + 0.03), Vector3(L, top + 1.1, 0.06), wall_m)   # thin, so the back row fits
+		var wh := _wall_h(s, top)
+		lbox(fr, Vector3(0, wh / 2.0, -D / 2.0 + 0.03), Vector3(L, wh, 0.06), wall_m)   # thin, so the back row fits
 	if s.tiers <= 1 and not stacked:
-		_facade_detail(fr, s, L, -D / 2.0, top + 1.1, is_main)
+		_facade_detail(fr, s, L, -D / 2.0, _wall_h(s, top), is_main)
 	_gangways(fr, s, L, D)
 	# front parapet along the touchline edge (stood just proud of the first
 	# row's front face: sharing the plane made the two flicker)
@@ -4058,8 +4068,9 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		if stacked:
 			_stacked_back(fr, s, L, bz - 0.07, top + 1.1)
 		else:
-			lbox(fr, Vector3(0, (top + 1.1) / 2.0, bz), Vector3(L, top + 1.1, 0.14), wall_m)
-			_facade_detail(fr, s, L, bz - 0.07, top + 1.1, is_main)
+			var wh := _wall_h(s, top)
+			lbox(fr, Vector3(0, wh / 2.0, bz), Vector3(L, wh, 0.14), wall_m)
+			_facade_detail(fr, s, L, bz - 0.07, wh, is_main)
 		for e in [-1, 1]:
 			if int(open_end.get(e, 0)) >= s.tiers or stacked:
 				continue
@@ -4168,7 +4179,8 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			# a skin that bulges out from the ground and curves back in over the
 			# top to meet the roof, in the wall's finish (Allianz Arena)
 			_tyre_skin(roof, s, L, -D / 2.0, by)
-		elif gap > 0.1:
+		elif gap > 0.1 and (String(_rs["back"]) != "closed" or s.facade == "stacked"):
+			# a closed back is the wall itself, built up to the roof with its facade
 			var bm: Material = _ends_mat(s) if String(_rs["back"]) == "closed" else mat(Color(0.6, 0.72, 0.8), 0.05, 0.3, 0.0, 0.45)
 			lbox(roof, Vector3(0, top + 1.1 + gap / 2.0, -D / 2.0 + 0.08), Vector3(L, gap, 0.1), bm)
 	# remember the roof's front edge (for lamps fitted along it)
@@ -5239,6 +5251,30 @@ func _stacked_back(fr: Node3D, s: Stand, L: float, z: float, h: float) -> void:
 	lbox(fr, Vector3(0, 0.45, z + 0.12), Vector3(L, 0.9, 0.24), conc)
 
 
+## One storey of arched windows across a heritage frontage: a tall pane with
+## a half-round head and a stone sill in each bay.
+func _heritage_row(fr: Node3D, bays: int, bw: float, L: float, wy: float, wh: float, out: float, stone: Material, glass: Material) -> void:
+	if wh < 0.5:
+		return
+	var ww := bw * 0.5
+	for k in bays:
+		var x := -L / 2.0 + (k + 0.5) * bw
+		lbox(fr, Vector3(x, wy, out - 0.03), Vector3(ww, wh, 0.04), glass)
+		lbox(fr, Vector3(x, wy - wh / 2.0 - 0.06, out - 0.06), Vector3(ww + 0.2, 0.08, 0.14), stone)
+		for part in [[ww / 2.0 + 0.06, 0.08, stone, 0.07], [ww / 2.0, 0.09, glass, 0.075]]:
+			var mi := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = float(part[0])
+			cyl.bottom_radius = float(part[0])
+			cyl.height = float(part[1])
+			cyl.radial_segments = 14
+			mi.mesh = cyl
+			mi.material_override = part[2]
+			mi.rotation.x = PI / 2.0
+			mi.position = Vector3(x, wy + wh / 2.0, out - float(part[3]))
+			fr.add_child(mi)
+
+
 func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main := false) -> void:
 	if String(_paint.get("wall_mat", "")) == "etfe":
 		return   # the cushions are the whole facade: no plinth, fins or bands over them
@@ -5279,38 +5315,17 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 			var glass := mat(Color(0.16, 0.2, 0.24), 0.12, 0.5)
 			var bays := maxi(3, int(L / 1.6))
 			var bw := L / bays
-			var wy := clampf(h * 0.55, 1.8, h - 0.9)
-			for k in bays:
-				var x := -L / 2.0 + (k + 0.5) * bw
-				# pilaster between the bays
-				lbox(fr, Vector3(x - bw / 2.0, (h + 1.2) / 2.0, out - 0.04), Vector3(0.16, h - 1.2, 0.12), stone)
-				# the arched window: a tall pane with a half-round head
-				var ww := bw * 0.5
-				var wh := minf(1.4, h - 2.2)
-				lbox(fr, Vector3(x, wy, out - 0.03), Vector3(ww, wh, 0.04), glass)
-				lbox(fr, Vector3(x, wy - wh / 2.0 - 0.06, out - 0.06), Vector3(ww + 0.2, 0.08, 0.14), stone)
-				var arch := MeshInstance3D.new()
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = ww / 2.0 + 0.06
-				cyl.bottom_radius = ww / 2.0 + 0.06
-				cyl.height = 0.08
-				cyl.radial_segments = 14
-				arch.mesh = cyl
-				arch.material_override = stone
-				arch.rotation.x = PI / 2.0
-				arch.position = Vector3(x, wy + wh / 2.0, out - 0.07)
-				fr.add_child(arch)
-				var pane := MeshInstance3D.new()
-				var pc := CylinderMesh.new()
-				pc.top_radius = ww / 2.0
-				pc.bottom_radius = ww / 2.0
-				pc.height = 0.09
-				pc.radial_segments = 14
-				pane.mesh = pc
-				pane.material_override = glass
-				pane.rotation.x = PI / 2.0
-				pane.position = Vector3(x, wy + wh / 2.0, out - 0.075)
-				fr.add_child(pane)
+			# one row of arched windows per storey, so a tall wall is windowed all the way up
+			var storeys := maxi(1, int((h - 1.4) / 2.8))
+			var sh := (h - 1.4) / storeys
+			for r in storeys:
+				var wy := clampf(1.3 + sh * (r + 0.45), 1.8, h - 0.9) if storeys > 1 else clampf(h * 0.55, 1.8, h - 0.9)
+				if r > 0:
+					lbox(fr, Vector3(0, 1.3 + sh * r, out - 0.07), Vector3(L + 0.06, 0.12, 0.18), stone)   # a string course between storeys
+				_heritage_row(fr, bays, bw, L, wy, minf(1.4, sh - 1.0) if storeys > 1 else minf(1.4, h - 2.2), out, stone, glass)
+			for k in bays + 1:
+				var x := -L / 2.0 + k * bw
+				lbox(fr, Vector3(x, (h + 1.2) / 2.0, out - 0.04), Vector3(0.16, h - 1.2, 0.12), stone)
 			# cornice and a pediment over the middle
 			lbox(fr, Vector3(0, h - 0.2, out - 0.08), Vector3(L + 0.1, 0.18, 0.24), stone)
 			var pw := minf(L * 0.35, 8.0)
