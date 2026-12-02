@@ -278,8 +278,8 @@ static func compute_attendance(config: SimConfig, layout: Layout, demand: Dictio
 				ck = maxi(0, s.tier_places(0, t0) - lost[si])
 			var share := float(ck) / float(maxi(1, cap_by_type[tk.demand_pool]))
 			var ak: int = mini(ck, roundi(demand.get(tk.demand_pool, 0) * share * view * pow(price_mult, tk.elasticity)))
-			if gates[si] <= 0 or voms[si] == 0:
-				ak = 0   # no gates (or no way from the concourse to the seats), no way in
+			if gates[si] <= 0 or voms[si] == 0 or s.building > 0:
+				ak = 0   # no gates (or no way to the seats, or still being built), no way in
 			att += ak
 			noise += tk.noise * ck
 			var j := ids.find(id)

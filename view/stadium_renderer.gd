@@ -487,7 +487,51 @@ func _pitch_fuzz(r: Rect2) -> void:
 
 
 ## Pitch looks that change cheaply: grass type, mowing pattern, goals and nets.
+## A sunken pitch: the pitch and everything on it drop below the ground, with
+## a retaining wall round the edge down to the surround (the stands' fronts
+## stand on top of it). Cosmetic.
+var _sunk_wall: Node3D
+
+
+func _apply_sunken(layout: Layout) -> void:
+	var dz := -layout.sunken
+	_pitch_node.position.y = dz
+	if _sunk_wall and is_instance_valid(_sunk_wall):
+		_sunk_wall.queue_free()
+		_sunk_wall = null
+	if _terrain_mat:
+		_terrain_mat.set_shader_parameter("hole", Vector4.ZERO)
+	if layout.sunken <= 0.01 or not layout.pitch_placed:
+		return
+	_sunk_wall = Node3D.new()
+	add_child(_sunk_wall)
+	# the hole: out to where the surround ends (the stands' fronts)
+	var r := Rect2(layout.pitch)
+	var gw := { "N": 2.0, "S": 2.0, "E": 2.0, "W": 2.0 }
+	for st in layout.stands:
+		if not st.is_corner():
+			gw[st.side] = maxf(float(gw[st.side]) - 2.0, float(st.setback)) + 2.0
+	r = r.grow_individual(float(gw["W"]) - 1.0, float(gw["N"]) - 1.0, float(gw["E"]) - 1.0, float(gw["S"]) - 1.0)
+	if _terrain_mat:
+		_terrain_mat.set_shader_parameter("hole", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	var wm := tex_mat("rough_concrete", Color(0.6, 0.6, 0.58), 2.0, true)
+	var t := 0.25
+	box(_sunk_wall, Vector3(r.position.x - t, dz, r.position.y - t), Vector3(r.end.x + t, 0.03, r.position.y), wm, false)
+	box(_sunk_wall, Vector3(r.position.x - t, dz, r.end.y), Vector3(r.end.x + t, 0.03, r.end.y + t), wm, false)
+	box(_sunk_wall, Vector3(r.position.x - t, dz, r.position.y), Vector3(r.position.x, 0.03, r.end.y), wm, false)
+	box(_sunk_wall, Vector3(r.end.x, dz, r.position.y), Vector3(r.end.x + t, 0.03, r.end.y), wm, false)
+	# a club-coloured capping rail along the top
+	var cap := mat(_club.primary_color if _club else Color.RED, 0.5)
+	box(_sunk_wall, Vector3(r.position.x - t, 0.03, r.position.y - t), Vector3(r.end.x + t, 0.1, r.position.y), cap, false)
+	box(_sunk_wall, Vector3(r.position.x - t, 0.03, r.end.y), Vector3(r.end.x + t, 0.1, r.end.y + t), cap, false)
+	box(_sunk_wall, Vector3(r.position.x - t, 0.03, r.position.y), Vector3(r.position.x, 0.1, r.end.y), cap, false)
+	box(_sunk_wall, Vector3(r.end.x, 0.03, r.position.y), Vector3(r.end.x + t, 0.1, r.end.y), cap, false)
+	# the ground the stands stand on doesn't show through: a dark floor under the hole's sides
+	box(_sunk_wall, Vector3(r.position.x, dz - 0.05, r.position.y), Vector3(r.end.x, dz - 0.01, r.end.y), mat(Color(0.2, 0.22, 0.18), 0.9), false)
+
+
 func apply_pitch_look(layout: Layout) -> void:
+	_apply_sunken(layout)
 	if _pitch_mat:
 		var g: Array = GRASS.get(layout.pitch_grass, GRASS["classic"])
 		_pitch_mat.set_shader_parameter("green_a", g[0])
@@ -1001,24 +1045,35 @@ func _build_pitchside(layout: Layout) -> void:
 	# touchlines (leave the halfway line clear on the dugout side)
 	var seg_len := 4.5
 	var x := x0 + 0.6
-	while x + seg_len <= x1 - 0.6:
-		segs.append([Vector3(x + seg_len / 2.0, 0, z0), seg_len, 0.0])
-		if absf(x + seg_len / 2.0 - (x0 + x1) / 2.0) > 3.5:
-			segs.append([Vector3(x + seg_len / 2.0, 0, z1), seg_len, PI])
-		x += seg_len + 0.15
+	var runs := layout.ad_runs
+	if runs != "goals":
+		while x + seg_len <= x1 - 0.6:
+			segs.append([Vector3(x + seg_len / 2.0, 0, z0), seg_len, 0.0])
+			if absf(x + seg_len / 2.0 - (x0 + x1) / 2.0) > 3.5:
+				segs.append([Vector3(x + seg_len / 2.0, 0, z1), seg_len, PI])
+			x += seg_len + 0.15
 	if layout.ad_boards == "none":
 		segs.clear()
-	# byelines, either side of the goal
-	for gx in ([] if layout.ad_boards == "none" else [x0, x1]):
-		for zz in [z0 + 2.3, z1 - 2.3]:
-			segs.append([Vector3(gx, 0, zz), 4.0, PI / 2.0 if gx == x0 else -PI / 2.0])
+	# behind the goals: either side of the goal (all), or full runs (goals only)
+	if layout.ad_boards != "none" and runs != "touchlines":
+		for gx in [x0, x1]:
+			if runs == "goals":
+				var zz := z0 + 0.5
+				while zz + 3.2 <= z1 - 0.5:
+					if absf(zz + 1.6 - (z0 + z1) / 2.0) > 2.2:   # leave the goal clear
+						segs.append([Vector3(gx, 0, zz + 1.6), 3.2, PI / 2.0 if gx == x0 else -PI / 2.0])
+					zz += 3.35
+			else:
+				for zz in [z0 + 2.3, z1 - 2.3]:
+					segs.append([Vector3(gx, 0, zz), 4.0, PI / 2.0 if gx == x0 else -PI / 2.0])
+	var hm := clampf(layout.ad_height, 0.6, 2.5)
 	for sgm in segs:
 		var g := Node3D.new()
 		g.position = sgm[0]
 		g.rotation.y = sgm[2]
 		_side_node.add_child(g)
 		var L: float = sgm[1]
-		lbox(g, Vector3(0, 0.16, 0), Vector3(L, 0.32, 0.06), mat(Color(0.05, 0.05, 0.06), 0.4))
+		lbox(g, Vector3(0, 0.16 * hm, 0), Vector3(L, 0.32 * hm, 0.06), mat(Color(0.05, 0.05, 0.06), 0.4))
 		var col := Color.from_hsv(float(k % 7) / 7.0, 0.55, 0.7)
 		var txt_col := Color(1, 1, 1)
 		var brands: Array = layout.ad_texts if not layout.ad_texts.is_empty() else AD_BRANDS
@@ -1045,15 +1100,15 @@ func _build_pitchside(layout: Layout) -> void:
 			lm.emission_energy_multiplier = 0.8
 			lm.roughness = 0.25
 			face_m = lm
-		var face := lbox(g, Vector3(0, 0.17, 0.035), Vector3(L - 0.08, 0.26, 0.01), face_m)
+		var face := lbox(g, Vector3(0, 0.17 * hm, 0.035), Vector3(L - 0.08, 0.26 * hm, 0.01), face_m)
 		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lab := Label3D.new()
 		lab.text = brand
 		lab.font_size = 48
-		lab.pixel_size = 0.0042
+		lab.pixel_size = 0.0042 * minf(hm, 1.6)
 		lab.outline_size = 0
 		lab.modulate = txt_col
-		lab.position = Vector3(0, 0.17, 0.045)
+		lab.position = Vector3(0, 0.17 * hm, 0.045)
 		g.add_child(lab)
 		if layout.ad_boards == "led":
 			_led_boards.append([face_m, weakref(lab), k])
@@ -3382,6 +3437,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	_placed_gates = layout.placed_gates
 	_layout_ref = layout
 	_roof_edges = {}
+	_sign_spots.clear()
 	_dug_col = layout.dugout_color
 	if _pitch_mat:
 		_pitch_mat.set_shader_parameter("season_wear", clampf(season_t * 1.2, 0.0, 1.0))
@@ -3477,6 +3533,8 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			_cur_bend = {}
 		else:
 			_build_stand(root, s, layout.pitch, i == selected, _stand_label(s, i, config, report), i == main_stand)
+		if s.building > 0:
+			_scaffold(root, s, layout.pitch)
 		var top := stand_top(s) + 0.6
 		if s.shape == "rounded":
 			sector(_ghosts, corner_frame(s.side, layout.pitch), 0.0, float(s.depth), 0.0, top, ghost_m)
@@ -4810,6 +4868,88 @@ func _wall_signs(s: Stand, fr: Node3D, L: float, D: float, top: float, open_end:
 		node.rotation.y = yaw
 		fr.add_child(node)
 		_wall_sign(node, o, scale, span, h)
+		_note_sign(s, list.find(o), node)
+
+
+## A stand still being built: scaffolding round it, a crane, a site fence and
+## a sign saying how many home matches until it opens.
+func _scaffold(root: Node3D, s: Stand, pitch: Rect2i) -> void:
+	var bb := stand_aabb(s, pitch)
+	var h := bb.size.y + 1.5
+	var pipe := mat(Color(0.62, 0.64, 0.66), 0.5, 0.7)
+	var board := mat(Color(0.55, 0.42, 0.26), 0.9)
+	var xf: Array[Transform3D] = []
+	var planks: Array[Transform3D] = []
+	var x0 := bb.position.x - 0.4
+	var x1 := bb.end.x + 0.4
+	var z0 := bb.position.z - 0.4
+	var z1 := bb.end.z + 0.4
+	# uprights every 2 m round the outside, ledgers every 1.8 m up
+	var edges := [[Vector2(x0, z0), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x1, z1)], [Vector2(x1, z1), Vector2(x0, z1)], [Vector2(x0, z1), Vector2(x0, z0)]]
+	for e in edges:
+		var a: Vector2 = e[0]
+		var b: Vector2 = e[1]
+		var n := maxi(1, int(a.distance_to(b) / 2.0))
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			xf.append(Transform3D(Basis().scaled(Vector3(0.06, h, 0.06)), Vector3(p.x, h / 2.0, p.y)))
+		var along_x := absf(b.x - a.x) > absf(b.y - a.y)
+		var y := 1.8
+		while y < h:
+			var mid := (a + b) / 2.0
+			var ln := a.distance_to(b)
+			xf.append(Transform3D(Basis().scaled(Vector3(ln if along_x else 0.05, 0.05, 0.05 if along_x else ln)), Vector3(mid.x, y, mid.y)))
+			planks.append(Transform3D(Basis().scaled(Vector3(ln if along_x else 0.5, 0.04, 0.5 if along_x else ln)), Vector3(mid.x, y - 0.03, mid.y)))
+			y += 1.8
+	_mm(root, xf, pipe)
+	_mm(root, planks, board)
+	# a tower crane beside it
+	var cx := x1 + 2.0
+	var cz := (z0 + z1) / 2.0
+	var crane := mat(Color(0.95, 0.75, 0.1), 0.5, 0.4)
+	var ch := h + 8.0
+	box(root, Vector3(cx - 0.3, 0, cz - 0.3), Vector3(cx + 0.3, ch, cz + 0.3), crane)
+	box(root, Vector3(cx - (x1 - x0) * 0.6, ch, cz - 0.2), Vector3(cx + 4.0, ch + 0.5, cz + 0.2), crane)
+	box(root, Vector3(cx + 3.0, ch - 1.0, cz - 0.6), Vector3(cx + 4.0, ch, cz + 0.6), mat(Color(0.4, 0.4, 0.42), 0.8))
+	var l := Label3D.new()
+	l.text = "OPENS IN %d HOME MATCH%s" % [s.building, "" if s.building == 1 else "ES"]
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size = 40
+	l.pixel_size = 0.02
+	l.outline_size = 10
+	l.modulate = Color(1.0, 0.85, 0.2)
+	l.position = Vector3(bb.get_center().x, h + 2.0, bb.get_center().z)
+	root.add_child(l)
+
+
+## Where each wall sign ended up, so the player can click it: [stand, sign
+## index, node]. The world position is read when picking (after any bend).
+var _sign_spots: Array = []
+
+
+func _note_sign(s: Stand, k: int, node: Node3D) -> void:
+	_sign_spots.append([s, k, node])
+
+
+## The sign under a screen ray, if any: { stand, sign } (or {}).
+func sign_at(from: Vector3, dir: Vector3, layout: Layout) -> Dictionary:
+	var best := {}
+	var best_d := 2.2   # metres off the ray still counts (signs are big and flat)
+	for e in _sign_spots:
+		var nd: Node3D = e[2]
+		if not is_instance_valid(nd) or not nd.is_inside_tree():
+			continue
+		var p := nd.global_position + Vector3(0, 1.0, 0)
+		var t := (p - from).dot(dir)
+		if t <= 0.0:
+			continue
+		var d := (from + dir * t).distance_to(p)
+		if d < best_d:
+			var si := layout.stands.find(e[0])
+			if si >= 0:
+				best_d = d
+				best = { "stand": si, "sign": int(e[1]) }
+	return best
 
 
 ## Wall signs on a corner stand: on its outer wall (u runs round from one

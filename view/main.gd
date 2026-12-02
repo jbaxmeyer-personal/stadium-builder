@@ -785,6 +785,13 @@ func _click(tile: Vector2i) -> void:
 			_move_pitch(at)
 		"select":
 			var pick := _pick_at(tile)
+			# a sign or crest on a wall under the mouse: open its stand's Signs tab on it
+			var mp := get_viewport().get_mouse_position()
+			var sg: Dictionary = renderer.sign_at(camera.project_ray_origin(mp), camera.project_ray_normal(mp), game.layout) if layer == "stadium" else {}
+			if not sg.is_empty():
+				pick = { "stand": int(sg["stand"]) }
+				ui.card_tab = "signs"
+				ui.sign_open = int(sg["sign"])
 			selected_fac = int(pick.get("fac", -1))
 			selected = int(pick.get("stand", -1))
 			if selected >= 0:

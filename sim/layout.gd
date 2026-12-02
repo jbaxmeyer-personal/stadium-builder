@@ -64,6 +64,8 @@ var centre_crest: bool = false           # cosmetic: the club crest painted in t
 var ad_texts: Array = []                 # cosmetic: the player's own words for the ad boards (empty = made-up sponsors)
 var net_pattern: String = "none"         # cosmetic ("none" = goals without nets)
 var ad_boards: String = "none"           # cosmetic: pitchside boards
+var ad_height := 1.0                     # cosmetic: board height (x the standard 0.9 m)
+var ad_runs: String = "all"              # cosmetic: where they run: all, touchlines, behind goals
 var dugout: String = "none"              # cosmetic
 var surround: String = "grass"           # cosmetic: ground between pitch and stands
 var crowd_culture: String = "british"   # cosmetic: how the fans support (flags, flares, streamers, giant flags)
@@ -71,6 +73,8 @@ var dugout_side: String = "S"            # cosmetic: which touchline the dugouts
 var dugout_gap: int = 2                  # cosmetic: tiles from halfway to each dugout
 var post_scoreboard: bool = false        # cosmetic: a scoreboard on posts behind a goal
 var roof_ring: bool = false              # cosmetic: every roof at one height, one continuous ring
+var sunken := 0.0                      # cosmetic: metres the pitch sits below the ground round it
+var build_time: bool = false            # stands take a few home matches to build (scaffolding, no fans till they open)
 var roof_shell: bool = false             # cosmetic: one smooth shell over the whole ground (an oval roof that drapes down outside)
 ## The shell's settings (cosmetic): squareness of its oval, how much higher it
 ## rises over the sides than the ends (metres), how far down the outside the
@@ -868,7 +872,7 @@ func to_dict() -> Dictionary:
 	var f := []
 	for fa in facilities:
 		f.append(fa.to_dict())
-	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "placed_voms": placed_voms, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "tifo_text": tifo_text, "tifo_ground": tifo_ground, "tifo_side": tifo_side, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "roof_shell": roof_shell, "shell": shell.duplicate(), "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
+	return { "name": name, "plot": [width, height], "pitch_at": [pitch.position.x, pitch.position.y], "pitch_placed": pitch_placed, "placed_gates": placed_gates, "placed_voms": placed_voms, "land": land.duplicate(), "floodlights": floodlights, "pitch_pattern": pitch_pattern, "surroundings": surroundings, "sky": sky, "pitch_grass": pitch_grass, "goal_style": goal_style, "net_color": net_color, "goal_color": goal_color, "line_color": line_color, "centre_crest": centre_crest, "pyro_color": pyro_color, "dugout_color": dugout_color, "surround_color": surround_color, "barrier_color": barrier_color, "heating": heating, "pitch_care": pitch_care, "tifo": tifo, "tifo_text": tifo_text, "tifo_ground": tifo_ground, "tifo_side": tifo_side, "mow_stripes": mow_stripes, "line_width": line_width, "paving_tint": paving_tint, "concourse_paving": concourse_paving, "kerb_style": kerb_style, "oval": oval.duplicate(), "mow_contrast": mow_contrast, "net_depth": net_depth, "net_sag": net_sag, "ad_texts": ad_texts.duplicate(), "net_pattern": net_pattern, "ad_boards": ad_boards, "ad_height": ad_height, "ad_runs": ad_runs, "dugout": dugout, "surround": surround, "barrier": barrier, "roof_ring": roof_ring, "roof_shell": roof_shell, "sunken": sunken, "build_time": build_time, "shell": shell.duplicate(), "ring_reach": ring_reach, "roof_lid": roof_lid, "video_ring": video_ring, "dugout_side": dugout_side, "dugout_gap": dugout_gap, "post_scoreboard": post_scoreboard, "crowd_culture": crowd_culture, "corner_flags": corner_flags.duplicate(), "flood": flood.duplicate(), "site": _site_list(), "stands": s, "facilities": f }
 
 
 func _site_list() -> Array:
@@ -938,6 +942,10 @@ static func from_dict(d: Dictionary, config: SimConfig) -> Layout:
 	l.barrier = d.get("barrier", "none")
 	l.roof_ring = bool(d.get("roof_ring", false))
 	l.roof_shell = bool(d.get("roof_shell", false))
+	l.build_time = bool(d.get("build_time", false))
+	l.ad_height = clampf(float(d.get("ad_height", 1.0)), 0.6, 2.5)
+	l.ad_runs = String(d.get("ad_runs", "all"))
+	l.sunken = clampf(float(d.get("sunken", 0.0)), 0.0, 4.0)
 	l.shell = SHELL_DEFAULTS.duplicate()
 	var sh: Variant = d.get("shell", {})
 	if sh is Dictionary:

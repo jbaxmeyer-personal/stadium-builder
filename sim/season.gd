@@ -261,6 +261,9 @@ func play_next() -> MatchdayReport:
 	var report := MatchdaySim.run(config, layout, club, fx, match_seeds[fx.round] if fx.is_league() else fx.seed, pitch_damage)
 	if fx.home:
 		pitch_damage = 0.0   # the groundstaff have had a match to put it right
+		for st in layout.stands:
+			if st.building > 0:
+				st.building -= 1   # a match's worth of work done on it
 	if fx.knockout and report.result == "D":
 		# level after extra time: penalties, a little in favour of the better side
 		var pr := RandomNumberGenerator.new()
@@ -780,7 +783,17 @@ func build_stand(stand: Stand) -> String:
 	_apply_oval(stand)
 	if not layout.pitch_placed:
 		return "place the pitch first"
-	return _modify(func(): layout.stands.append(stand), func(): layout.stands.erase(stand))
+	var e := _modify(func(): layout.stands.append(stand), func(): layout.stands.erase(stand))
+	if e == "" and layout.build_time:
+		stand.building = build_matches(stand)
+	return e
+
+
+## Home matches a new stand takes to build (with build time on): a match per
+## thousand places or so, a few at most.
+func build_matches(stand: Stand) -> int:
+	var places := stand.capacity(config.stand_type(stand.type_id))
+	return clampi(ceili(places / 1000.0 * config.num("layout/build_matches_per_1000")), 1, config.integer("layout/build_matches_max"))
 
 
 ## Paint roads, paths or landscaping onto tiles (kind "" clears them). Tiles

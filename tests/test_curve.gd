@@ -124,3 +124,42 @@ func test_join_bowl_rounds_and_matches_corners_but_builds_none() -> void:
 	assert_eq(c.shape, "rounded")
 	assert_eq(c.depth, 10)
 	assert_true(s.layout.roof_ring)
+
+
+func test_cosmetic_ground_settings_save_and_default() -> void:
+	var s := _season()
+	s.layout.sunken = 2.0
+	s.layout.ad_height = 1.5
+	s.layout.ad_runs = "goals"
+	s.layout.tifo_side = "N"
+	var t := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save())))
+	assert_eq(t.layout.sunken, 2.0)
+	assert_eq(t.layout.ad_runs, "goals")
+	assert_eq(t.layout.tifo_side, "N")
+	var old := s.to_save()
+	for k in ["sunken", "ad_height", "ad_runs", "tifo_side"]:
+		(old["layout"] as Dictionary).erase(k)
+	var u := Season.from_save(config, JSON.parse_string(JSON.stringify(old)))
+	assert_eq(u.layout.sunken, 0.0)
+	assert_eq(u.layout.ad_runs, "all")
+	assert_true(config.site_items.has("bank") and config.site_items.has("bank_high"), "grass banks are landscaping")
+
+
+func test_with_build_time_a_new_stand_opens_after_some_home_matches() -> void:
+	var s := Season.create(config, Layout.create(config, "c"), 1)
+	s.club.cash = 1e9
+	s.club.fanbase = 30000.0
+	s.layout.build_time = true
+	assert_eq(s.build_stand(Stand.make("N", "seated", 0, Stand.side_length("N", s.layout.pitch), 6)), "")
+	var st := s.layout.stands[0]
+	assert_gt(st.building, 0)
+	var r := s.play_next()
+	while not r.home:
+		r = s.play_next()
+	assert_eq(r.attendance, 0, "nobody in while it's being built")
+	while st.building > 0 and not s.is_over():
+		s.play_next()
+	assert_eq(st.building, 0, "it opens")
+	s.layout.build_time = false
+	assert_eq(s.build_stand(Stand.make("S", "seated", 0, Stand.side_length("S", s.layout.pitch), 4)), "")
+	assert_eq(s.layout.stands[1].building, 0, "instant when build time is off")

@@ -100,6 +100,7 @@ var oval_pitch := Vector2i.ZERO   # the pitch's size (an oval stand counts its p
 var _oval_cache := {}
 var bow: int = 0              # side stands: rows the middle bows back from the pitch (0 = straight), for ovals
 var curve: int = 0            # side stands: tiles of depth lost towards each end, so the back curves round (oval outside, square inside) and the ends are lower
+var building: int = 0         # home matches left until it opens (construction time; 0 = open)
 var wear: int = 0             # seasons since built or refurbished: older stands cost more to keep up
 var away: bool = false       # set aside for visiting fans (they fill its empty places)
 var price_adj: float = 0.0    # this stand's tickets vs its type's price: -0.5 = half price, +0.5 = 50% dearer
@@ -505,7 +506,7 @@ func to_dict() -> Dictionary:
 	return {
 		"side": side, "type": type_id, "offset": offset,
 		"length": length, "depth": depth, "setback": setback,
-		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "curve": curve, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
+		"roof": roof, "seat_color": seat_color, "shape": shape, "roundness": roundness, "sponsor": sponsor, "price_adj": price_adj, "away": away, "wear": wear, "bow": bow, "curve": curve, "building": building, "oval_n": oval_n, "oval_ends": oval_ends, "oval_sides": oval_sides, "oval_pitch": [oval_pitch.x, oval_pitch.y], "tiers": tiers, "facade": facade,
 		"rake": rake, "plinth": plinth, "concourse_extra": concourse_extra, "gates": gates, "overhang": overhang, "short": short, "tier_seats": tier_seats.duplicate(), "roof_lights": roof_lights, "paving": paving,
 		"extras": extras.duplicate(true), "v": 2,
 	}
@@ -531,6 +532,7 @@ static func from_dict(d: Dictionary) -> Stand:
 		s.tier_seats = (ts as Array).duplicate()
 	s.bow = int(d.get("bow", 0))
 	s.curve = int(d.get("curve", 0))
+	s.building = int(d.get("building", 0))
 	s.oval_n = float(d.get("oval_n", 0.0))
 	s.oval_ends = int(d.get("oval_ends", 0))
 	s.oval_sides = int(d.get("oval_sides", 0))

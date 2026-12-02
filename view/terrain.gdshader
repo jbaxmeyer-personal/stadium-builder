@@ -12,6 +12,7 @@ uniform sampler2D rock : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D rock_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D variation : filter_linear, repeat_enable;   // large-scale noise
 uniform float snow = 0.0;
+uniform vec4 hole = vec4(0.0);      // a sunken pitch: no ground drawn over this rect (x0, z0, x1, z1)
 uniform float wet = 0.0;            // rain: darker, glossier ground
 uniform float snow_line = 70.0;
 uniform vec3 grass_tint : source_color = vec3(0.66, 0.86, 0.5);
@@ -33,6 +34,9 @@ vec3 tri(sampler2D t, vec3 p, vec3 n, float scale) {
 }
 
 void fragment() {
+	if (hole.z > hole.x && wpos.x > hole.x && wpos.x < hole.z && wpos.z > hole.y && wpos.z < hole.w) {
+		discard;
+	}
 	float slope = 1.0 - clamp(wnorm.y, 0.0, 1.0);
 	float v = texture(variation, wpos.xz * 0.004).r;
 	float v2 = texture(variation, wpos.xz * 0.031 + vec2(0.37, 0.71)).r;

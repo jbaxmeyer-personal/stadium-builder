@@ -24,7 +24,9 @@
     "plinth_max": 3.0,
     "plinth_cost_per_metre": 0.08,
     "concourse_extra_max": 4,
-    "max_voms_per_stand": 16
+    "max_voms_per_stand": 16,
+    "build_matches_per_1000": 1.0,
+    "build_matches_max": 6
   },
   "midweek": {
     "night_demand": 1.08,

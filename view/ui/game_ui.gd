@@ -770,10 +770,14 @@ func _looks_tray() -> void:
 		["SCOREBOARD", ["off", "on"], func(v: String): m.game.layout.post_scoreboard = v == "on", "on" if m.game.layout.post_scoreboard else "off", { "off": "None", "on": "On posts" }, "postsb_"],
 		["BARRIER", Layout.BARRIERS, func(v: String): m.game.set_pitchside("barrier", v), m.game.layout.barrier,
 			{ "none": "None", "rail": "Rail", "wall": "Low wall", "fence": "Tall fence", "moat": "Moat & fence", "moat_water": "Water moat" }, "bar_"],
+		["SUNKEN PITCH", ["0", "1", "2", "3"], func(v: String):
+				m.game.layout.sunken = float(v)
+				m._world_sig = 0
+				m._refresh(), str(int(m.game.layout.sunken)), { "0": "Level", "1": "1 m down", "2": "2 m down", "3": "3 m down" }, ""],
 		["SURROUND", Layout.SURROUNDS, func(v: String): m.game.set_pitchside("surround", v), m.game.layout.surround,
 			{ "grass": "Grass", "artificial": "Artificial", "track": "Running track", "gravel": "Gravel", "hardstanding": "Hard standing" }, "sur_"]]
 	# two tabs so the tray never outgrows the screen
-	var pitch_groups := ["PITCH", "GRASS", "PITCH HEATING", "PITCH CARE", "CENTRE CIRCLE", "GOALS", "NETS", "CORNER FLAGS", "AD BOARDS", "DUGOUTS", "DUGOUT SIDE", "SCOREBOARD", "BARRIER", "SURROUND"]
+	var pitch_groups := ["PITCH", "GRASS", "SUNKEN PITCH", "PITCH HEATING", "PITCH CARE", "CENTRE CIRCLE", "GOALS", "NETS", "CORNER FLAGS", "AD BOARDS", "DUGOUTS", "DUGOUT SIDE", "SCOREBOARD", "BARRIER", "SURROUND"]
 	var bar := HBoxContainer.new()
 	for tdef in [["world", "Sky & surroundings"], ["pitch", "Pitch & pitchside"]]:
 		var tid: String = tdef[0]
@@ -880,6 +884,23 @@ func _looks_tray() -> void:
 				m._world_sig = 0
 				m._refresh())
 			flow.add_child(jb)
+		if gr[0] == "SKY":
+			var btt := _chips("Building takes time", ["off", "on"], { "off": "Instant", "on": "A few home matches" }, "on" if lay.build_time else "off", func(v: String):
+				lay.build_time = v == "on"
+				m._refresh())
+			btt.tooltip_text = "New stands go up behind scaffolding and open after a few home matches (about one per 1,000 places)"
+			flow.add_child(btt)
+		if gr[0] == "AD BOARDS" and lay.ad_boards != "none":
+			var ab := VBoxContainer.new()
+			ab.add_child(_chips("Where", ["all", "touchlines", "goals"], { "all": "All round", "touchlines": "Touchlines", "goals": "Behind the goals" }, lay.ad_runs, func(v: String):
+				lay.ad_runs = v
+				m._world_sig = 0
+				m._refresh()))
+			ab.add_child(_slider("Height", 0.6, 2.5, 0.1, lay.ad_height, func(v: float):
+				lay.ad_height = v
+				m._world_sig = 0
+				m._refresh()))
+			flow.add_child(ab)
 		if gr[0] == "TIFO" and lay.tifo != "auto":
 			var tb := VBoxContainer.new()
 			var sides := [""]

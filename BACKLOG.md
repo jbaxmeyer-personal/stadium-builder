@@ -83,7 +83,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 71. [x] Goals: frame colour (white, yellow, club, any)
 72. [x] Goals: net depth slider, net tension (taut/saggy)
 73. [x] Corner flag poles in 3D with a spring base, pole height
-74. [~] Ad boards: per-board text/colour, LED or printed, board height, run positions (touchline, byline, behind goals)
+74. [x] Ad boards: per-board text/colour, LED or printed, board height, run positions (touchline, byline, behind goals)
 75. [x] Ad boards: LED boards that animate during matches
 76. [x] Dugouts: colour picker, seat colour, length, roof shape
 77. [x] Technical area markings
@@ -238,7 +238,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 216. [x] Colour picker everywhere a colour is set (audit every option)
 217. [ ] Every option shows a small preview icon
 218. [x] Stand card reorganised into clear sections with collapsible groups
-219. [ ] Pieces placed on a stand are selectable and editable (signs, crests, gear)
+219. [x] Pieces placed on a stand are selectable and editable (signs, crests, gear)
 220. [x] Undo/redo (redo still to do)
 221. [x] Copy/paste look between stands
 222. [x] Info views: transport reach, walking routes, crowd density, noise, money by stand
@@ -270,7 +270,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 246. [-] (decided against: keeps the game relaxed) Safety certificate: capacity limited by exits and stewards
 247. [x] Policing costs for big matches
 248. [x] Matchday staff hiring (stewards, catering) as a budget line
-249. [ ] (later) Stand construction takes time (built over matchdays, scaffolding shown)
+249. [x] (later) Stand construction takes time (built over matchdays, scaffolding shown)
 250. [x] Stand maintenance: ageing, refurbish to restore
 251. [x] Pitch quality affects results slightly
 252. [~] Weather events: snow freezes a pitch without undersoil heating (no postponements yet). Postponing a frozen home game needs the league to replay a single round later: still to do
@@ -327,7 +327,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 297. [x] Upper tier overhanging the lower tier (cantilevered tier fronts)
 298. [x] Corner infills at their own height (lower than the sides)
 299. [x] Rake above 40° for near-vertical stands
-300. [~] Distance from the pitch is now a per-stand setting (0-8 rows); sunken pitch still to do
+300. [x] Distance from the pitch is now a per-stand setting (0-8 rows); sunken pitch still to do
 301. [x] One continuous roof ring with a single fascia over stands and corners
 302. [x] Roof heights stepping between stands with closed side gables
 303. [x] Player-placed roof structure outside: pylons, masts, corner towers (Dortmund, San Siro)
