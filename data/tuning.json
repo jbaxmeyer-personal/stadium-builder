@@ -23,7 +23,8 @@
     "rake_cost_per_degree": 0.015,
     "plinth_max": 3.0,
     "plinth_cost_per_metre": 0.08,
-    "concourse_extra_max": 4
+    "concourse_extra_max": 4,
+    "max_voms_per_stand": 16
   },
   "midweek": {
     "night_demand": 1.08,

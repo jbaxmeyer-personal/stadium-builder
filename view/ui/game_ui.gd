@@ -730,7 +730,8 @@ func _looks_tray() -> void:
 		["CONCOURSE PAVING", paving_ids(), func(v: String): m.game.layout.concourse_paving = v, m.game.layout.concourse_paving, paving_names()],
 		["BOWL SHAPE", ["square", "oval"], func(v: String):
 				var ov: Dictionary = m.game.layout.oval
-				m._report_err(m.game.set_oval(v == "oval", int(ov["ends"]), int(ov["sides"]), float(ov["n"]))), "oval" if bool(m.game.layout.oval["on"]) else "square",
+				var fit: Dictionary = m.game.oval_fit(int(ov["ends"]), int(ov["sides"]), float(ov["n"])) if v == "oval" else ov
+				m._report_err(m.game.set_oval(v == "oval", int(fit["ends"]), int(fit["sides"]), float(fit["n"]))), "oval" if bool(m.game.layout.oval["on"]) else "square",
 			{ "square": "Sides and corners", "oval": "One oval" }, "bowl_"],
 		["ROOF LINE", ["separate", "ring"], func(v: String): m.game.layout.roof_ring = v == "ring", "ring" if m.game.layout.roof_ring else "separate",
 			{ "separate": "Each its own", "ring": "One ring" }, "roofline_"],
@@ -848,7 +849,11 @@ func _looks_tray() -> void:
 			var ob := VBoxContainer.new()
 			var ov: Dictionary = lay.oval
 			var set_ov := func(e: int, sd: int, n: float) -> void:
-				m._report_err(m.game.set_oval(true, e, sd, n))
+				# an oval that would cut the pitch's corners is nudged to the nearest one that fits
+				var fit: Dictionary = m.game.oval_fit(e, sd, n)
+				m._report_err(m.game.set_oval(true, int(fit["ends"]), int(fit["sides"]), float(fit["n"])))
+				if bool(fit["changed"]):
+					m._say("Adjusted the oval so it clears the pitch's corners (%d rows at the ends, %d at the sides, squareness %.1f)." % [int(fit["ends"]), int(fit["sides"]), float(fit["n"])])
 				m._refresh()
 			var mx: int = m.config.integer("layout/max_setback") + m.config.integer("layout/max_bow")
 			ob.add_child(_slider("At the ends", 0, mx, 1, int(ov["ends"]), func(v: float): set_ov.call(int(v), int(lay.oval["sides"]), float(lay.oval["n"]))))
@@ -1698,6 +1703,14 @@ func _stand_card(i: int) -> void:
 		if s.depth >= 8 and not s.is_corner() and not g.layout.placed_voms:
 			var cur_v: int = StadiumRendererRef.vom_centres(s, float(L)).size()
 			card_body.add_child(_slider("Tunnels", 0, 8, 1, cur_v, func(v: float): set_dt.call({ "voms": int(v) })))
+	if g.layout.placed_voms:
+		# vomitories spread evenly along the stand in one go
+		var vc: Array[int] = g.layout.vom_counts(m.config)
+		var vs := _slider("Vomitories", 0, m.config.integer("layout/max_voms_per_stand"), 1, vc[i], func(v: float):
+			m._report_err(g.spread_voms(i, int(v)))
+			m._refresh())
+		vs.tooltip_text = "Tunnels from the concourse up into the seats, spread evenly. About one per 1,500 places."
+		card_body.add_child(vs)
 	var drow := HFlowContainer.new()
 	var parts2 := [["steps", "Steps", Color(0.86, 0.86, 0.84)], ["nosing", "Nosing", Color(0.95, 0.78, 0.12)], ["rail", "Handrails", Color(0.42, 0.44, 0.47)]]
 	if s.type_id in ["terrace", "safe_standing"]:

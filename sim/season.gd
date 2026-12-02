@@ -1132,6 +1132,22 @@ func set_oval(on: bool, ends: int, sides: int, roundness: float) -> String:
 			layout.facilities.assign(old_facilities))
 
 
+## The nearest oval to the one asked for that clears the pitch's corners:
+## squarer first (up to the limit), then further back. { ends, sides, n, changed }.
+func oval_fit(ends: int, sides: int, n: float) -> Dictionary:
+	var mx := config.integer("layout/max_setback") + config.integer("layout/max_bow")
+	var half := Vector2(layout.pitch.size) / 2.0
+	for extra in mx + 1:
+		var e := mini(ends + extra, mx)
+		var sd := mini(sides + extra, mx)
+		var k := clampf(n, 1.6, 6.0)
+		while k <= 6.0 + 0.001:
+			if Stand.oval_clears(layout.pitch, half + Vector2(e, sd), k):
+				return { "ends": e, "sides": sd, "n": snappedf(k, 0.1), "changed": e != ends or sd != sides or absf(k - n) > 0.001 }
+			k += 0.1
+	return { "ends": mx, "sides": mx, "n": 6.0, "changed": true }
+
+
 ## A stand takes the bowl's oval (or leaves it).
 func _apply_oval(st: Stand) -> void:
 	if bool(layout.oval["on"]):
@@ -1489,6 +1505,42 @@ func set_stand_extra(index: int, key: String, settings: Dictionary) -> String:
 	cur.merge(settings, true)
 	s.extras[key] = cur
 	return ""
+
+
+## Spread `n` vomitories evenly along a stand's front row (a corner: across
+## its seating), replacing the ones it has. Returns "" or why not.
+func spread_voms(index: int, n: int) -> String:
+	if index < 0 or index >= layout.stands.size():
+		return "no stand %d" % index
+	if n < 0 or n > config.integer("layout/max_voms_per_stand"):
+		return "vomitories: 0..%d" % config.integer("layout/max_voms_per_stand")
+	var s := layout.stands[index]
+	var st := layout.stand_tile_map()
+	var tiles: Array[Vector2i] = s.tiles(layout.pitch) if s.is_corner() else s.row_tiles(layout.pitch, 0)
+	if tiles.is_empty():
+		return "no room"
+	# take out the ones there now (back to front, so the indices hold)
+	for k in range(layout.facilities.size() - 1, -1, -1):
+		var f := layout.facilities[k]
+		if config.facility_type(f.type_id).kind == "vom" and int(st.get(f.pos, -1)) == index:
+			var e := demolish_facility(k)
+			if e != "":
+				return e
+	var cnt := tiles.size()
+	var placed := 0
+	for k in n:
+		# the evenly spaced spot, or the nearest free tile to it
+		var want := clampi(roundi((k + 0.5) / n * cnt - 0.5), 0, cnt - 1)
+		for d in cnt:
+			var done := false
+			for j in [want + d, want - d]:
+				if j >= 0 and j < cnt and build_facility(Facility.make("vomitory", tiles[j])) == "":
+					done = true
+					break
+			if done:
+				placed += 1
+				break
+	return "" if placed == n else "room for only %d vomitories" % placed
 
 
 ## Pick a placed piece up and put it down somewhere else (free; it must fit there).

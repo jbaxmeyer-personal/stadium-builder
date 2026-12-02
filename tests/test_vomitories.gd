@@ -84,3 +84,34 @@ func test_old_grounds_keep_automatic_vomitories() -> void:
 	var s := Season.create(config, l, 5)
 	var r := MatchdaySim.run(config, s.layout, s.club, Fixture.make("X"), 3)
 	assert_gt(r.attendance, 0)
+
+
+func test_oval_fit_finds_an_oval_that_clears_the_pitch() -> void:
+	var s := _season()
+	var fit := s.oval_fit(6, 4, 1.6)
+	assert_true(Stand.oval_clears(s.layout.pitch, Vector2(s.layout.pitch.size) / 2.0 + Vector2(int(fit["ends"]), int(fit["sides"])), float(fit["n"])))
+	assert_true(bool(fit["changed"]))
+	assert_eq(s.set_oval(true, int(fit["ends"]), int(fit["sides"]), float(fit["n"])), "")
+
+
+func test_spread_voms_places_and_replaces_them_evenly() -> void:
+	var s := _season()
+	assert_eq(s.spread_voms(0, 4), "")
+	assert_eq(s.layout.vom_counts(config)[0], 4)
+	assert_eq(s.spread_voms(0, 2), "")
+	assert_eq(s.layout.vom_counts(config)[0], 2, "replaces, not adds")
+	assert_ne(s.spread_voms(0, 999), "")
+
+
+func test_late_fans_say_what_held_them_up() -> void:
+	var s := _season()
+	for i in s.layout.stands.size():
+		s.spread_voms(i, 1)
+	var per: Array[Dictionary] = []
+	for i in s.layout.stands.size():
+		var c := s.layout.stand_capacity(i, config) * 3
+		per.append({ "attendance": c, "capacity": c })
+	var r: Dictionary = MatchdaySim.simulate_ingress(config, s.layout, per)
+	for st in r["stands"]:
+		if int(st["late"]) > 0:
+			assert_true(String(st["cause"]) in ["gates", "voms", "stairs"])

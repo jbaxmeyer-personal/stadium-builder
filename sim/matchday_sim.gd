@@ -436,7 +436,13 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 			wait = 0.5 * rush / maxf(gate_rate, 1.0) + walk_min if late_gate_placed < 0.0 else wait_placed
 			if s.tiers > 1:
 				wait = maxf(wait, 0.5 * rush_up / maxf(climb_rate, 1.0))
-		out.append({ "late": late, "wait": snappedf(wait, 0.01), "gate_rate": gate_rate, "climb_rate": climb_rate, "walk": snappedf(walk_min, 0.01) })
+		# what held them up most: the gates, the vomitories or the stairs up
+		var cause := ""
+		if late > 0:
+			cause = "gates" if late_gate >= late_vom else "voms"
+			if late_up > maxf(late_gate, late_vom):
+				cause = "stairs"
+		out.append({ "late": late, "wait": snappedf(wait, 0.01), "gate_rate": gate_rate, "climb_rate": climb_rate, "walk": snappedf(walk_min, 0.01), "cause": cause })
 		total_late += late
 		total += att
 		wait_sum += wait * att

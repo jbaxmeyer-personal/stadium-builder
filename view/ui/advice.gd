@@ -83,7 +83,16 @@ static func tips(r: MatchdayReport, layout: Layout) -> Array[Dictionary]:
 						stand = int(si)
 				var where := (" behind the %s" % _side(layout, stand)) if stand >= 0 else ""
 				if id == "gates":
-					text = "%s fans missed kick-off. Add gates%s." % [_n(short), " at the " + _side(layout, stand) if stand >= 0 else ""]
+					# say what actually held them up in the worst stand
+					var cause := "gates"
+					var per: Array = r.ingress.get("stands", [])
+					if stand >= 0 and stand < per.size():
+						cause = String((per[stand] as Dictionary).get("cause", "gates"))
+					var at := " at the " + _side(layout, stand) if stand >= 0 else ""
+					match cause:
+						"stairs": text = "%s fans missed kick-off climbing to the upper tiers. Add stairs, escalators or a ramp%s." % [_n(short), at]
+						"voms": text = "%s fans missed kick-off squeezing through the vomitories. Cut more vomitories into the %s." % [_n(short), _side(layout, stand) if stand >= 0 else "stands"]
+						_: text = "%s fans missed kick-off. Add gates%s." % [_n(short), at]
 				elif int(n["none"]) > int(n["queue"]):
 					text = "%s fans had no %s near them. Put %s%s." % [_n(short), String(KIND_NAMES[id]).to_lower(), KIND_FIX[id], where]
 				else:
