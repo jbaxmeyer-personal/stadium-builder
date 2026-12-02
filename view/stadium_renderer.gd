@@ -3276,6 +3276,7 @@ func show_site_ghost(ok: Array, bad: Array, afford: bool) -> void:
 var _config: SimConfig
 var _ring_top := 0.0   # with a roof ring, every roof sits at this stand height
 var _side_top := {}    # side -> the tallest roofed side stand's top (corner roofs meet it)
+var _side_drop := {}   # side -> how far a curved stand's roof dips at its ends
 
 
 ## The height a corner's roof sits at: its own top, the ring's, or its roofed neighbours'.
@@ -3288,7 +3289,11 @@ func _ring_or_own(top: float) -> float:
 
 
 func _corner_roof_top(s: Stand, top: float) -> float:
-	var t := maxf(top, _ring_top)
+	# under a ring, a corner between curved stands sits as low as their dipped ends
+	var dip := 0.0
+	for ch in [s.side.substr(0, 1), s.side.substr(1, 1)]:
+		dip += float(_side_drop.get(ch, 0.0)) / 2.0
+	var t := maxf(top, _ring_top - dip if _ring_top > 0.0 else 0.0)
 	for ch in [s.side.substr(0, 1), s.side.substr(1, 1)]:
 		t = maxf(t, float(_side_top.get(ch, 0.0)))
 	return t
@@ -3325,11 +3330,13 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 				_ring_top = maxf(_ring_top, stand_top(st))
 	# a corner's roof meets its neighbours: it sits at the taller roofed side stand's height
 	_side_top = {}
+	_side_drop = {}
 	for st in layout.stands:
 		if not st.is_corner() and st.roof != "open":
 			# a curved stand meets its corners at its (lower) ends
 			var end_top := stand_top(st) - (sub_height(st.depth - 1, SUB_ROWS - 1, st) - sub_height(maxi(0, st.depth - 1 - st.curve), SUB_ROWS - 1, st)) if st.curve > 0 else stand_top(st)
 			_side_top[st.side] = maxf(float(_side_top.get(st.side, 0.0)), end_top)
+			_side_drop[st.side] = maxf(float(_side_drop.get(st.side, 0.0)), stand_top(st) - end_top)
 	_corner_rects.clear()
 	_corner_tiers.clear()
 	_tier_leds.clear()
@@ -4217,6 +4224,10 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			# a skin that bulges out from the ground and curves back in over the
 			# top to meet the roof, in the wall's finish (Allianz Arena)
 			_tyre_skin(roof, s, L, -D / 2.0, by)
+		elif String(_rs["back"]) == "drape":
+			# the roof itself rolls over its back edge and sweeps down outside
+			# the wall (Velodrome); on a curved stand it waves with the roof
+			_drape_skin(roof, L, -D / 2.0, by)
 		elif gap > 0.1 and (String(_rs["back"]) != "closed" or s.facade == "stacked"):
 			# a closed back is the wall itself, built up to the roof with its facade
 			var bm: Material = _ends_mat(s) if String(_rs["back"]) == "closed" else mat(Color(0.6, 0.72, 0.8), 0.05, 0.3, 0.0, 0.45)
@@ -6165,6 +6176,36 @@ func _roof_ends(roof: Node3D, s: Stand, L: float, D: float, top: float, open_end
 				zz += 1.2
 
 
+## The "drape" profile at t (0 where it leaves the roof's back edge, 1 at its
+## hem): (outward offset, fraction of the way down). A rounded shoulder, then
+## nearly straight down.
+const DRAPE_OUT := 1.6
+const DRAPE_BANDS := 12
+static func drape_profile(t: float) -> Vector2:
+	var th := clampf(t, 0.0, 1.0) * PI / 2.0
+	return Vector2(DRAPE_OUT * sin(th), 1.0 - cos(th))
+
+
+## Where the drape's hem stops: well above the ground, so the stand's own
+## base (gates, plinth) shows underneath.
+static func _drape_low(top_y: float) -> float:
+	return maxf(2.4, top_y * 0.32)
+
+
+func _drape_skin(parent: Node3D, L: float, z0: float, top_y: float) -> void:
+	var m := _sheet(Color(0.6, 0.62, 0.65))
+	var low := _drape_low(top_y)
+	for k in DRAPE_BANDS:
+		var a2 := drape_profile(float(k) / DRAPE_BANDS)
+		var b2 := drape_profile(float(k + 1) / DRAPE_BANDS)
+		var a := Vector3(0, lerpf(top_y, low, a2.y), z0 - a2.x)
+		var b := Vector3(0, lerpf(top_y, low, b2.y), z0 - b2.x)
+		var seg := lbox(parent, (a + b) / 2.0, Vector3(L + 0.02, a.distance_to(b) + 0.04, 0.1), m)
+		seg.rotation.x = atan2(-(b.z - a.z), b.y - a.y)
+	# a slim hem along the bottom edge
+	lbox(parent, Vector3(0, low - 0.04, z0 - DRAPE_OUT), Vector3(L + 0.04, 0.16, 0.2), _fascia())
+
+
 ## The "tyre" profile: outward offset of the skin at height fraction t
 ## (0 at the ground, 1 where it meets the roof): bulges out, curves back in.
 static func tyre_offset(t: float, bulge: float) -> float:
@@ -6721,6 +6762,17 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		sector(roof, cf, R - 0.12, R, y_back - 0.35, y_back + 0.2, _fascia(), 18)
 		if (r_in > 0.05 or not _oval_c.is_empty()) and fh > 0.01:
 			sector(roof, cf, r_in, r_in + 0.12, y_front - fh * 0.6, y_front + fh * 0.4, _fascia(), 18)
+		if String(_rs.get("back", "open")) == "drape":
+			var dm := _sheet(Color(0.6, 0.62, 0.65), true)
+			var low := _drape_low(y_back)
+			for k in DRAPE_BANDS:
+				var a := drape_profile(float(k) / DRAPE_BANDS)
+				var b := drape_profile(float(k + 1) / DRAPE_BANDS)
+				var ya := lerpf(y_back, low, a.y)
+				var yb := lerpf(y_back, low, b.y)
+				var off := (a.x + b.x) / 2.0
+				sector(roof, cf, R + off - 0.06, R + off + 0.06, minf(ya, yb) - 0.04, maxf(ya, yb) + 0.04, dm, 24)
+			sector(roof, cf, R + DRAPE_OUT - 0.1, R + DRAPE_OUT + 0.1, low - 0.12, low + 0.06, _fascia(), 24)
 		if String(_rs.get("back", "open")) == "tyre":
 			var bands := 8
 			for k in bands:
