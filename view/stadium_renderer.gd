@@ -2383,8 +2383,9 @@ func _build_bridge() -> void:
 	var rp: float = _bridge["ramp"]
 	var w: float = _bridge["w"]
 	var y: float = _bridge["y"]
-	var stone := tex_mat("rough_concrete", Color(0.62, 0.58, 0.52), 1.5, true)
-	var cap_m := tex_mat("rough_concrete", Color(0.75, 0.72, 0.66), 1.5, true)
+	# smooth finishes: a rough texture turns to speckle on the long ramps far off
+	var stone := mat(Color(0.6, 0.57, 0.52), 0.9)
+	var cap_m := mat(Color(0.74, 0.72, 0.67), 0.85)
 	var asphalt := tex_mat("asphalt_01", Color(0.5, 0.56, 0.66), 2.0)
 	var pave := tex_mat("square_concrete_pavers", Color(1.0, 1.15, 1.35), 1.2)
 	var line := mat(Color(0.92, 0.92, 0.88), 0.7)
@@ -2810,8 +2811,7 @@ func _build_site_rest(layout: Layout, config: SimConfig, site: Dictionary) -> vo
 				continue
 			var sc := wrng.randf_range(0.3, 0.6)
 			worn.append(Transform3D(Basis(Vector3.UP, wrng.randf() * TAU).scaled(Vector3(sc, 0.004, sc * 0.7)), Vector3(n.x + 0.5 - d.x * 0.3, 0.012, n.y + 0.5 - d.y * 0.3)))
-	if not bare_land:
-		_mm(_land, worn, tex_mat("forrest_ground_01", Color(0.75, 0.62, 0.48), 1.0), false)
+	# (no worn-grass patches beside the paths: they read as clutter)
 	# road markings: a dashed centre line along straight runs of access road,
 	# and give-way lines where a road meets a path (a crossing)
 	var marks: Array[Transform3D] = []
@@ -10104,21 +10104,37 @@ func _build_landscape(layout: Layout, config: SimConfig) -> void:
 		tmi.visibility_range_end_margin = 10.0
 		tmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		_land.add_child(tmi)
-	# a low post-and-rail fence round the boundary
-	var r := Rect2(plot)
+	# a low post-and-rail fence round the boundary, open where transport
+	# (car parks, bus stops, stations) and access roads meet the street
+	var open_t := {}
+	for f in layout.facilities:
+		var ft := config.facility_type(f.type_id)
+		if ft.layer == "outside" and ft.capacity > 0.0:
+			for t in f.tiles(ft):
+				open_t[t] = true
+	for t in layout.site:
+		if layout.site_group(t, config) == "road":
+			open_t[t] = true
 	var posts: Array[Transform3D] = []
 	var rails: Array[Transform3D] = []
-	for edge in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.position.x, r.end.y), r.end], [r.position, Vector2(r.position.x, r.end.y)], [Vector2(r.end.x, r.position.y), r.end]]:
-		var e0: Vector2 = edge[0]
-		var e1: Vector2 = edge[1]
-		var n := int(e0.distance_to(e1) / 1.5)
-		for i in n + 1:
-			var q := e0.lerp(e1, float(i) / maxf(1.0, n))
-			posts.append(Transform3D(Basis().scaled(Vector3(0.06, 0.5, 0.06)), Vector3(q.x, 0.25, q.y)))
-		var mid := (e0 + e1) / 2.0
-		var horiz := absf(e1.x - e0.x) > absf(e1.y - e0.y)
-		for hgt in [0.22, 0.42]:
-			rails.append(Transform3D(Basis().scaled(Vector3(e0.distance_to(e1) if horiz else 0.04, 0.04, 0.04 if horiz else e0.distance_to(e1))), Vector3(mid.x, hgt, mid.y)))
+	var sides := [[Vector2i(0, -1), plot.position.y], [Vector2i(0, 1), plot.end.y - 1], [Vector2i(-1, 0), plot.position.x], [Vector2i(1, 0), plot.end.x - 1]]
+	for sd in sides:
+		var d: Vector2i = sd[0]
+		var horiz := d.x == 0
+		var n := plot.size.x if horiz else plot.size.y
+		for k in n:
+			var tile := Vector2i(plot.position.x + k, int(sd[1])) if horiz else Vector2i(int(sd[1]), plot.position.y + k)
+			if open_t.has(tile) or open_t.has(tile - d):
+				continue
+			# the fence runs along the tile's outer edge
+			var a := Vector2(tile) + (Vector2(0, 0) if d.x <= 0 and d.y <= 0 else Vector2(d.x, d.y).clamp(Vector2.ZERO, Vector2.ONE))
+			var e0 := Vector2(tile.x, tile.y + (1 if d.y > 0 else 0)) if horiz else Vector2(tile.x + (1 if d.x > 0 else 0), tile.y)
+			var e1 := e0 + (Vector2(1, 0) if horiz else Vector2(0, 1))
+			for q in [e0, e0.lerp(e1, 0.5)]:
+				posts.append(Transform3D(Basis().scaled(Vector3(0.06, 0.5, 0.06)), Vector3(q.x, 0.25, q.y)))
+			var mid := (e0 + e1) / 2.0
+			for hgt in [0.22, 0.42]:
+				rails.append(Transform3D(Basis().scaled(Vector3(1.0 if horiz else 0.04, 0.04, 0.04 if horiz else 1.0)), Vector3(mid.x, hgt, mid.y)))
 	var wood := mat(Color(0.42, 0.34, 0.26), 0.9)
 	_mm(_land, posts, wood)
 	_mm(_land, rails, wood)
