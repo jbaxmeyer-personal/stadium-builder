@@ -62,6 +62,7 @@ func _new_game() -> Season:
 	var l := Layout.create(config, "My Stadium")   # the pitch starts in the middle; it can be moved
 	l.placed_gates = true   # fans get in through the gates the player puts down
 	l.placed_voms = true    # and reach their seats through the vomitories the player cuts in
+	l.net_pattern = "square"   # goals come with nets (old saves keep theirs)
 	return Season.create(config, l, int(Time.get_unix_time_from_system()))
 
 
@@ -1849,7 +1850,9 @@ func _restore(st: Dictionary) -> void:
 
 func _sync_world() -> void:
 	var c := game.club
-	var ssig := "%s|%s|%s" % [game.layout.plot, game.layout.pitch, game.layout.pitch_placed]
+	# (the pitch markings are drawn with the plot: their colour, width and the
+	# centre crest redraw it too)
+	var ssig := "%s|%s|%s|%s|%s|%s" % [game.layout.plot, game.layout.pitch, game.layout.pitch_placed, game.layout.line_color, game.layout.line_width, game.layout.centre_crest]
 	if ssig != _static_sig or renderer.surroundings != game.layout.surroundings:
 		_static_sig = ssig
 		_static_plot = game.layout.plot

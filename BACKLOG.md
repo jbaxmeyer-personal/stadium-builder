@@ -284,7 +284,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 260. [-] (decided against) Planning permission for tall stands near houses
 
 ## 10. Ship quality
-261. [ ] Every option in every card verified to change something visible
+261. [x] Every option in every card verified to change something visible. tools/_optcheck renders a save, changes one look setting at a time and compares the pictures; it found the pitch markings (line colour, width, centre crest) never redrew until the pitch moved (fixed) and new grounds had goals without nets (now square nets)
 262. [x] Every build item has a 3D thumbnail
 263. [~] Performance on big grounds: seats cached per stand (rebuild 540 -> ~200 ms on 120k places); stand geometry and LODs still to do
 264. [x] Low-spec graphics preset verified
