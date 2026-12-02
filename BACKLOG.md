@@ -347,7 +347,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 317. [x] Whole-stand giant flag / tifo displays chosen by the player
 318. [x] Executive box / palcos frontage on the pitch side (glazed boxes, balconies, dividers)
 319. [x] Upper-tier fronts with lettering / LED fascias seen from the pitch
-320. [~] Smooth top edge on corner stands for a continuous bowl
+320. [x] Smooth top edge on corner stands for a continuous bowl
 321. [x] Cranked / folded roof ends (roof slopes down over the stand ends, Anfield Main Stand)
 322. [x] Ring roof: one "opening size" setting for the hole over the pitch
 323. [x] Corner atrium piece: a glazed entrance block filling a corner
@@ -387,6 +387,6 @@ Player friction (hit while building; a player would hit it too)
 349. [x] Smooth everything: corners and stand ends blend into one continuous bowl without a shell too (an "auto connect" that rounds the joins of the seating itself)
 350. [x] Mosaic tifos over every tier: crest (stripes, shield, initials, star), words, waves; the whole ground can join in; pick the stand
 351. [x] Famous grounds in the main menu (data/famous): open a real ground as a save
-352. [ ] Tifo designs from the player's own crest image (the badge picked at club setup) rather than initials
-353. [ ] Shell: the cushions should run in one sweep from the opening to the hem, bulging between ribs (closer to the Velodrome's skin); a glazed band under the hem at the main entrance
-354. [ ] Celtic: the corners' exposed steel and glazed infills; the main stand's twin towers and gable over the entrance
+352. [x] Tifo designs from the player's own crest image (the badge picked at club setup) rather than initials
+353. [x] Shell: the cushions should run in one sweep from the opening to the hem, bulging between ribs (closer to the Velodrome's skin); a glazed band under the hem at the main entrance
+354. [x] Celtic: the corners' exposed steel and glazed infills; the main stand's twin towers and gable over the entrance

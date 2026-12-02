@@ -4091,8 +4091,9 @@ func _build_shell(layout: Layout) -> void:
 				# cushions run outward from the opening: the rib bands step round the oval
 				var w0 := arcs[i] / arc * cushions_round / 4.0
 				var w1 := arcs[i + 1] / arc * cushions_round / 4.0
-				var x0 := float(j) / 3.0
-				var x1 := float(j + 1) / 3.0
+				# each cushion runs in one sweep from the opening down to the hem
+				var x0 := float(j) / float(rows - 1)
+				var x1 := float(j + 1) / float(rows - 1)
 				var quad := [[a + drop, Vector2(x0, w0)], [b + drop, Vector2(x0, w1)], [cc + drop, Vector2(x1, w1)], [d + drop, Vector2(x1, w0)]]
 				var order := [0, 1, 2, 0, 2, 3] if side == 0 else [0, 2, 1, 0, 3, 2]
 				for o in order:
@@ -4211,13 +4212,14 @@ func _shell_cushion_texture() -> Texture2D:
 		for x in n:
 			var v := fposmod(float(y) / n * 4.0, 1.0)          # four cushions side by side
 			var d := 0.5 - absf(v - 0.5)                        # 0 at a seam
-			var row := int(float(y) / n * 4.0)
-			var u := fposmod(float(x) / n * 2.0 + 0.5 * (row % 2), 1.0)   # two along, staggered
-			var e := 0.5 - absf(u - 0.5)
-			var puff := clampf(minf(d * 2.0, e * 3.0), 0.0, 1.0)
-			var lum := 0.62 + 0.36 * sqrt(puff)
-			if d < 0.025 or e < 0.012:
-				lum = 0.42
+			# one long pillow along the tile (opening to hem), puffed across its width,
+			# pinched a little where it narrows towards the opening
+			var u := float(x) / n
+			var taper := 0.85 + 0.15 * u
+			var puff := clampf(d * 2.0 / taper, 0.0, 1.0)
+			var lum := 0.6 + 0.38 * sqrt(puff)
+			if d < 0.03:
+				lum = 0.45
 			img.set_pixel(x, y, Color(lum, lum, lum * 1.01))
 	img.generate_mipmaps()
 	_cushion_tex = ImageTexture.create_from_image(img)
@@ -5750,6 +5752,17 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 				var rake := lbox(fr, Vector3(e * pw / 4.0, h + pw * 0.08, out - 0.08), Vector3(pw / 2.0 + 0.1, 0.16, 0.24), stone, 0.0)
 				rake.rotation.z = e * -0.32
 			lbox(fr, Vector3(0, h + 0.05, out - 0.05), Vector3(pw * 0.8, pw * 0.12, 0.08), tex_mat("red_brick_03", Color.WHITE, 1.0))
+			# twin brick towers either side of the gabled entrance, with stone caps
+			# and a tall window each (a club's grand old main stand)
+			if L > 14.0:
+				var brick := facade_mat(s)
+				for e in [-1.0, 1.0]:
+					var tx: float = e * (pw / 2.0 + 1.1)
+					var th := h + 1.8
+					lbox(fr, Vector3(tx, th / 2.0, out - 0.55), Vector3(1.8, th, 1.0), brick)
+					lbox(fr, Vector3(tx, th + 0.12, out - 0.55), Vector3(2.0, 0.24, 1.2), stone)
+					lbox(fr, Vector3(tx, th * 0.55, out - 1.06), Vector3(0.6, th * 0.45, 0.04), glass)
+					lbox(fr, Vector3(tx, th * 0.55 - th * 0.225 - 0.06, out - 1.08), Vector3(0.8, 0.1, 0.12), stone)
 		"glass":
 			for k in range(0, int(L) + 1, 2):
 				var x := -L / 2.0 + float(k)
@@ -7798,7 +7811,25 @@ func badge_texture() -> Texture2D:
 		_badge_ctl.set("club", c)
 		_badge_ctl.call("refresh")
 		_badge_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_badge_grab = null
+		# keep a copy of the pixels once it has been drawn (tifos read them)
+		if not RenderingServer.frame_post_draw.is_connected(_grab_badge):
+			RenderingServer.frame_post_draw.connect(_grab_badge, CONNECT_ONE_SHOT)
 	return _badge_vp.get_texture()
+
+
+var _badge_grab: Image
+
+
+func _grab_badge() -> void:
+	if _badge_vp:
+		var img := _badge_vp.get_texture().get_image()
+		if img and not img.is_empty():
+			_badge_grab = img
+			_badge_img_sig = ""
+			# a badge tifo waiting for the picture: show it now
+			if not _crowd_args.is_empty() and (_crowd_args[0] as Layout).tifo == "mosaic_badge":
+				build_crowd.call_deferred(_crowd_args[0], _crowd_args[1], _crowd_args[2])
 
 
 func _crest(parent: Node3D, pos: Vector3, h: float, yaw: float, lit: bool, mount := "flat", light := "") -> Node3D:
@@ -10374,7 +10405,13 @@ var _umbrella_node: MultiMeshInstance3D
 var _card_node: MultiMeshInstance3D   # a mosaic tifo: a card held up over every seat
 
 
+var _crowd_args: Array = []
+
+
 func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> void:
+	_crowd_args = [layout, config, report]
+	if layout.tifo == "mosaic_badge":
+		badge_texture()   # make sure the badge gets drawn (its pixels arrive a frame later)
 	build_seats(layout, config)
 	_pitch_centre = Vector2(layout.pitch.get_center())
 	if _crowd_standing == null:
@@ -10754,7 +10791,44 @@ var _tifo_len := 20.0
 var _tifo_rows := 10
 var _tifo_text := ""
 ## Card mosaics over every tier of a stand (the others join in with "ground").
-const MOSAICS := ["mosaic_crest", "mosaic_words", "waves", "ground"]
+const MOSAICS := ["mosaic_crest", "mosaic_words", "waves", "ground", "mosaic_badge"]
+var _badge_img: Image
+var _badge_img_sig := ""
+
+
+## The club's badge as an image to read card colours from: the uploaded logo
+## if there is one, else the badge as drawn (null until it has rendered once).
+func _badge_image() -> Image:
+	var c: ClubState = _club
+	if c == null:
+		return null
+	var sig := "%s|%s|%s" % [c.badge, c.primary_color, c.secondary_color]
+	if sig == _badge_img_sig and _badge_img != null:
+		return _badge_img
+	var img: Image = null
+	var logo := String(c.badge.get("logo", ""))
+	if logo != "" and FileAccess.file_exists(logo):
+		img = Image.load_from_file(ProjectSettings.globalize_path(logo))
+	if img == null:
+		badge_texture()
+		img = _badge_grab.duplicate() if _badge_grab else null
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	img.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+	# a badge that hasn't rendered yet is all clear: try again next time
+	var any := false
+	for y in range(0, 64, 4):
+		for x in range(0, 64, 4):
+			if img.get_pixel(x, y).a > 0.5:
+				any = true
+	if not any:
+		return null
+	_badge_img = img
+	_badge_img_sig = sig
+	return img
 var _glyph_cache := {}
 
 
@@ -10773,6 +10847,22 @@ func _mosaic_color(row: int, along: float) -> Color:
 	var cx := x - L / 2.0
 	var cy := y - H * 0.44   # a little below the middle, so a star over the crest clears the back
 	match _tifo_kind:
+		"mosaic_badge":
+			# the club's own badge, big in the middle, on broad stripes
+			var img := _badge_image()
+			var size := minf(L * 0.62, H * 0.95)
+			var bg3 := home if posmod(int(floor((x + y * 1.2) / 3.0)), 2) == 0 else white
+			var rr := Vector2(cx, cy * 1.1).length()
+			if img == null or rr > size * 0.62:
+				return bg3
+			if rr > size * 0.58:
+				return dark                       # a dark ring round the white disc
+			if absf(cx) > size / 2.0 or absf(cy) > size / 2.0:
+				return white
+			var px := clampi(int((cx / size + 0.5) * 63.0), 0, 63)
+			var py := clampi(int((0.5 - cy / size) * 63.0), 0, 63)
+			var pc := img.get_pixel(px, py)
+			return Color(pc.r, pc.g, pc.b) if pc.a > 0.5 else white
 		"waves":
 			var w := sin(x / L * TAU * 1.5) * H * 0.18
 			var b := int(floor((y + w) / (H / 5.0)))

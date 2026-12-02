@@ -533,6 +533,124 @@ func _make_players(layout: Layout, club: ClubState) -> void:
 
 
 var _walkout := 99.0
+## What the players are doing: "play", "goal" (the ball in the net, the
+## scorers off to the corner), "half" (off down the tunnel, the groundstaff
+## out forking the pitch), "second" (back out) or "off" (full time).
+var _phase := "play"
+var _phase_t := 0.0
+var _goal_team := 0
+var _staff: MultiMeshInstance3D
+var _staff_p: Array[Vector2] = []
+var _layout_ref: Layout
+var _config_ref: SimConfig
+
+
+## A goal: the ball goes into the net the team was attacking, the scorers run
+## to the corner flag, then play restarts from the centre.
+func goal(team: int) -> void:
+	if _players == null or not is_instance_valid(_players):
+		return
+	_walkout = 99.0
+	_phase = "goal"
+	_phase_t = 0.0
+	_goal_team = team
+	var gx := _pitch.end.x + 0.5 if team == 0 else _pitch.position.x - 0.5
+	_ball_p = Vector2(gx, _pitch.get_center().y + _prng.randf_range(-0.5, 0.5))
+	_ball_v = Vector2.ZERO
+	_holder = -1
+
+
+## Half time: the players walk off down the tunnel and the groundstaff come
+## out to fork the divots back in.
+func half_time() -> void:
+	if _players == null or not is_instance_valid(_players):
+		return
+	_walkout = 99.0
+	_phase = "half"
+	_phase_t = 0.0
+	_holder = -1
+	_ball_p = _pitch.get_center()
+	_ball_v = Vector2.ZERO
+	if _staff == null or not is_instance_valid(_staff):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = r._fan_mesh(false)
+		mm.instance_count = 8
+		_staff_p.clear()
+		for k in 8:
+			mm.set_instance_color(k, Color(0.18, 0.42, 0.22))
+			mm.set_instance_custom_data(k, Color(0.2, 0.0, 0.1, 0.5))
+			_staff_p.append(_tunnel)
+		_staff = MultiMeshInstance3D.new()
+		_staff.multimesh = mm
+		_staff.material_override = _walk_mat
+		add_child(_staff)
+	_staff.visible = true
+
+
+func second_half() -> void:
+	if _layout_ref and _config_ref:
+		_start_walkout(_layout_ref, _config_ref)   # back out of the tunnel
+	_phase = "play"
+	if _staff and is_instance_valid(_staff):
+		_staff.visible = false
+
+
+## Full time: the players shake hands and walk off.
+func full_time() -> void:
+	_walkout = 99.0
+	_phase = "off"
+	_phase_t = 0.0
+
+
+func _update_phase(dt: float) -> bool:
+	if _phase == "play":
+		return false
+	_phase_t += dt
+	var mm := _players.multimesh
+	var c := _pitch.get_center()
+	for i in _pl.size():
+		var d: Array = _pl[i]
+		var p: Vector2 = d[0]
+		var team: int = d[1]
+		var target: Vector2 = d[2]
+		var speed := 1.6
+		match _phase:
+			"goal":
+				if team == _goal_team:
+					# off to the corner flag on that end, piling in
+					var cx := _pitch.end.x - 0.6 if team == 0 else _pitch.position.x + 0.6
+					target = Vector2(cx, _pitch.position.y + 0.8) + Vector2(sin(i * 1.7), cos(i * 2.3)) * 0.35
+					speed = 3.0
+				elif team != 2:
+					target = d[2] + (c - d[2]) * 0.3   # heads down, back to their own half
+			"half", "off":
+				target = _tunnel
+		var step := (target - p).limit_length(speed * dt)
+		p += step
+		d[0] = p
+		var face := atan2(step.x, step.y) if step.length() > 0.001 else 0.0
+		var gone := _phase in ["half", "off"] and p.distance_to(_tunnel) < 0.3
+		var sc := 0.0 if gone else 1.15
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, face).scaled(Vector3(sc, sc, sc) + Vector3(0.0001, 0.0001, 0.0001)), Vector3(p.x, 0.04 + (absf(sin(_clock * 12.0 + i)) * 0.12 if _phase == "goal" and team == _goal_team else 0.0), p.y)))
+	_ball.position = Vector3(_ball_p.x, 0.1, _ball_p.y)
+	if _phase == "goal" and _phase_t > 2.6:
+		# kick off again: the team that conceded has the ball
+		_phase = "play"
+		_ball_p = c
+		_holder = 9 if _goal_team == 1 else 20
+	if _phase == "half" and _staff and is_instance_valid(_staff):
+		# groundstaff spread out over the pitch and work slowly along it
+		for k in _staff_p.size():
+			var lane := _pitch.position.y + (k + 0.5) / _staff_p.size() * _pitch.size.y
+			var walk := fposmod(_phase_t * 0.6 + k * 1.7, _pitch.size.x)
+			var tgt := Vector2(_pitch.position.x + walk, lane) if _phase_t > 1.2 else _staff_p[k] + (Vector2(_pitch.position.x, lane) - _tunnel) * minf(1.0, _phase_t)
+			_staff_p[k] = _staff_p[k].lerp(tgt, minf(1.0, dt * 2.0))
+			var bend := Basis(Vector3.RIGHT, 0.35 + 0.2 * sin(_clock * 4.0 + k))
+			_staff.multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, PI / 2.0) * bend, Vector3(_staff_p[k].x, 0.04, _staff_p[k].y)))
+	return true
 var _tunnel := Vector2.ZERO
 var _mascot: MultiMeshInstance3D
 var _mascot_p := Vector2.ZERO
@@ -541,6 +659,8 @@ var _mascot_p := Vector2.ZERO
 ## The teams come out of the tunnel side by side, line up on halfway facing
 ## the main stand, then break to their positions.
 func _start_walkout(layout: Layout, config: SimConfig) -> void:
+	_layout_ref = layout
+	_config_ref = config
 	var ms := r._main_stand(layout, config)
 	var c := Vector2(layout.pitch.get_center())
 	if ms < 0:
@@ -603,6 +723,8 @@ func _update_walkout(dt: float) -> void:
 func _update_match(dt: float) -> void:
 	if _walkout < 7.0:
 		_update_walkout(dt)
+		return
+	if _update_phase(dt):
 		return
 	var mm := _players.multimesh
 	var ballside := (_ball_p.x - _pitch.get_center().x) / (_pitch.size.x * 0.5)

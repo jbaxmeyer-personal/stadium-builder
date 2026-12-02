@@ -353,9 +353,26 @@ func _matchday_show(r: MatchdayReport) -> void:
 	var ours := 0
 	var theirs := 0
 	var last_t := 0.0
+	var half_done := false
+	var disp: Object = renderer._display
+	# half time: the ticker stops at 45', the teams go off, the groundstaff come out
+	var half := func(o: int, t: int, from_t: float) -> void:
+		seq.tween_method(func(v: float): ui.md_ticker("%d'" % roundi(v), _md_score_text(o, t)), from_t / MATCH_SECS * 90.0, 45.0, maxf(0.01, MATCH_SECS * 0.5 - from_t))
+		seq.tween_callback(func():
+			ui.md_ticker("HT", _md_score_text(o, t))
+			if disp:
+				disp.call("half_time"))
+		seq.tween_interval(HALF_SECS)
+		seq.tween_callback(func():
+			if disp:
+				disp.call("second_half"))
 	for gl in goals:
 		var gd: Dictionary = gl
 		var at := clampf(float(gd["min"]) / 90.0, 0.0, 1.0) * MATCH_SECS
+		if not half_done and float(gd["min"]) > 45.0:
+			half.call(ours, theirs, last_t)
+			half_done = true
+			last_t = MATCH_SECS * 0.5
 		seq.tween_method(func(v: float): ui.md_ticker("%d'" % roundi(v), _md_score_text(ours, theirs)), last_t / MATCH_SECS * 90.0, at / MATCH_SECS * 90.0, maxf(0.01, at - last_t))
 		var us: bool = gd["side"] == "us"
 		if us == r.home:
@@ -366,11 +383,17 @@ func _matchday_show(r: MatchdayReport) -> void:
 		var t2 := theirs
 		var who := String(gd["name"])
 		var minute := int(gd["min"])
+		var team := 0 if us == r.home else 1   # the home side is team 0 on the pitch
 		seq.tween_callback(func():
 			ui.md_ticker("%d'  GOAL! %s" % [minute, who], _md_score_text(o2, t2))
+			if disp:
+				disp.call("goal", team)
 			if us:
 				_md_goal())
 		last_t = at
+	if not half_done:
+		half.call(ours, theirs, last_t)
+		last_t = MATCH_SECS * 0.5
 	seq.tween_method(func(v: float): ui.md_ticker("%d'" % roundi(v), _md_score_text(ours, theirs)), last_t / MATCH_SECS * 90.0, 90.0, maxf(0.01, MATCH_SECS - last_t))
 	# 4. full time: the result
 	seq.tween_callback(_md_full_time)
@@ -378,6 +401,7 @@ func _matchday_show(r: MatchdayReport) -> void:
 
 const ARRIVE_SHOT := 2.4   # seconds per arrival shot
 const MATCH_SECS := 9.0    # the 90 minutes, on the ticker
+const HALF_SECS := 3.0     # the half-time break
 var md_running := false
 var _md_report: MatchdayReport
 var _md_tweens: Array[Tween] = []
@@ -463,8 +487,13 @@ func _md_full_time() -> void:
 		return
 	md_running = false
 	_md_kill()
-	renderer.set_crowd_fill(1.0)
 	renderer.set_crowd_moment(0.0, 0.0)
+	# full time: the players walk off and the crowd streams out
+	if renderer._display:
+		renderer._display.call("full_time")
+	var drain := create_tween()
+	drain.tween_method(func(v: float): renderer.set_crowd_fill(v), 1.0, 0.2, 9.0).set_trans(Tween.TRANS_SINE)
+	_md_tweens.append(drain)
 	_md_cam(rad_to_deg(camera.yaw), -24.0, 48.0, _pitch_centre())
 	ui.md_ticker("", "")
 	ui.show_matchday(_md_report)

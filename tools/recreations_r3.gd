@@ -206,7 +206,7 @@ func _run() -> void:
 				"name": { "on": true, "text": "CELTIC FOOTBALL CLUB", "where": "wall", "color": "e8dcc0", "font": "classic", "mount": "letters", "light": "halo" },
 				"logo": { "on": true, "where": "centre", "mount": "solid" },
 				"windows": { "style": "tall", "lit": true } })
-			_corners("seated", 8, "cantilever", "0f6b37", { "paint": ce, "tiers": 2, "overhang": 2, "roundness": 0.45, "roof_shape": crs, "facade": "panels", "detail": det, "match": true })
+			_corners("seated", 8, "cantilever", "0f6b37", { "paint": ce.merged({ "wall_mat": "glass", "wall": "4a6a5a" }, true), "tiers": 2, "overhang": 2, "roundness": 0.45, "roof_shape": crs, "facade": "glass", "detail": det, "match": true })
 			g.layout.roof_ring = true
 			g.set_ring_reach(1.05)
 			g.set_floodlights("roof")
@@ -306,6 +306,9 @@ func _run() -> void:
 		print("save ", g.save_file(path), " ", path, " places ", g.layout.capacity_total(main.config))
 		quit(0)
 		return
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--tifo="):
+			g.layout.tifo = a.get_slice("=", 1)
 	main._plan_base = {}   # as if the plan was confirmed: no blueprint marks
 	main._refresh()
 	main._show_plan()
@@ -337,7 +340,7 @@ func _run() -> void:
 			var opp := { "S": "N", "N": "S", "E": "W", "W": "E" }
 			var dir := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(float(yaw_of[ms.side])))
 			var half := p.size.y / 2.0 if ms.side in ["N", "S"] else p.size.x / 2.0
-			_cam(float(yaw_of[opp[ms.side]]) + (4.0 if _tifo_close else 12.0), -9 if not _tifo_close else -20, (half * 2.0 + 1.0) * (0.85 if _tifo_close else 1.0), c + dir * (half - 2.0) + Vector3(0, 4, 0))
+			_cam(float(yaw_of[opp[ms.side]]) + (4.0 if _tifo_close else 12.0), -9 if not _tifo_close else -20, (half * 2.0 + 1.0) * (1.25 if _tifo_close else 1.0), c + dir * (half - 2.0) + Vector3(0, 4, 0))
 		"outside", "night":
 			var ext := { "N": 180.0, "S": 0.0, "E": 90.0, "W": 270.0 }
 			_cam(float(ext.get(ms.side, 0.0)) + 20.0, -9, 95, c + Vector3(0, 6, 0))

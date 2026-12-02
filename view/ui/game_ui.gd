@@ -737,7 +737,7 @@ func _looks_tray() -> void:
 				m.game.layout.roof_ring = v != "separate"
 				m.game.layout.roof_shell = v == "shell", "shell" if m.game.layout.roof_shell else ("ring" if m.game.layout.roof_ring else "separate"),
 			{ "separate": "Each its own", "ring": "One ring", "shell": "One smooth shell" }, "roofline_"],
-		["TIFO", ["auto", "bands", "stripes", "sash", "band", "checks", "crest", "mosaic_crest", "mosaic_words", "waves"], func(v: String): m.game.layout.tifo = v, m.game.layout.tifo, { "auto": "Fans choose", "bands": "Bands", "stripes": "Stripes", "sash": "Sash", "band": "One band", "checks": "Checks", "crest": "Big disc", "mosaic_crest": "Crest mosaic", "mosaic_words": "Words", "waves": "Waves" }, "tifo_"],
+		["TIFO", ["auto", "bands", "stripes", "sash", "band", "checks", "crest", "mosaic_crest", "mosaic_badge", "mosaic_words", "waves"], func(v: String): m.game.layout.tifo = v, m.game.layout.tifo, { "auto": "Fans choose", "bands": "Bands", "stripes": "Stripes", "sash": "Sash", "band": "One band", "checks": "Checks", "crest": "Big disc", "mosaic_crest": "Crest mosaic", "mosaic_badge": "Our badge", "mosaic_words": "Words", "waves": "Waves" }, "tifo_"],
 		["CROWD", Layout.CROWD_CULTURES, func(v: String): m.game.set_crowd_culture(v), m.game.layout.crowd_culture,
 			{ "british": "British", "ultras": "Ultras", "latin": "South American", "german": "German", "asian": "Japanese / Korean" }, "crowd_"],
 		["PITCH", Layout.PITCH_PATTERNS, func(v: String): m.game.set_pitch_pattern(v), m.game.layout.pitch_pattern,
