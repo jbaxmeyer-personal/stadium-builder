@@ -7,6 +7,34 @@ CC BY-SA, used here only as a reference for comparison) next to our v1 and v2
 builds, camera matched to the photo. Screenshots: `docs/recreation/`, side by
 sides: `docs/recreation/compare/`.
 
+## Round 3: Celtic Park, Stade Vélodrome, San Mamés (inside and out)
+
+Built with everything added since round 2: placed vomitories (about one per
+1,200 places) and the players' tunnel, seat lettering and patterns, LED tier
+fronts and the ribbon ring, video boards, press and directors' boxes, crowd
+culture and tifos, statues and club gates outside, and wall styles that now
+run the full height of the stand. Script: `tools/recreations_r3.gd --ground=celtic|marseille|bilbao
+--shot=aerial|inside|outside`. Shots: `docs/recreation/round3/`.
+
+| Ground | Grade | What works | What still gives it away |
+|---|---|---|---|
+| Celtic Park | B (was B-) | Big two-tier North stand with the name on the roof and CELTS in white seats; LIONS 67 lettered in the east end; hooped (striped) seats in the old main stand; a heritage red-brick frontage with gates, statues and the megastore; vomitories all round; the tunnel with its canopy in the middle of the main stand; video boards in two corners; a green and white full house with the hoops tifo | The real main stand roof sits high above an old low stand (ours does too, but it reads as a gap from the pitch); the real corners are infilled to one continuous height; the bowl is bigger (60,000) than our plot allows (44,600) |
+| Stade Vélodrome | B- | Steep single-tier Virages with DROIT AU BUT in the seats and the sky-blue and white tifo; two-tier sides with LED fronts; a continuous white ring roof; low single-tier corners; ultras with red flares | The famous roof is a soft, rolling white wave that spills down the outside walls; ours is flat panels (the "wave" edge only shapes the front). The outside is pale concrete panels, not the white roof skin |
+| San Mamés | B- | A continuous three-tier box wrapped in a glowing red ETFE skin at night; red seats with ATHLETIC and LEHOIAK lettering; LED tier fronts and the ribbon ring in red; tunnel and vomitories in the main stand | The real skin is white in the day and only lit red; its lattice is long horizontal ribs, not diamonds; the roof edge is a thin white rim. Ours steps along the top where the corner and end walls stop at different heights, and the glowing back walls show from inside |
+
+Changes this round made to the game:
+- A stand's wall style now covers the whole wall: the end walls and a closed
+  roof back take the chosen style (before, they kept a plain trim colour), and
+  a closed back is built as the wall itself, right up to the roof, so the
+  facade pattern, band and coping run the full height. Heritage frontages get
+  a row of arched windows per storey.
+
+New gaps found:
+- A rolling "wave" membrane roof that wraps down over the outside walls (Vélodrome).
+- ETFE skin patterns: horizontal ribs as well as diamonds (San Mamés).
+- Corners to match the neighbouring stands' height automatically (Celtic).
+- One even top edge for a closed skin all round the bowl (San Mamés).
+
 ## Round 2: real photo vs our v1 vs our v2
 
 | Ground | v1 | v2 | What v2 fixed | What still gives it away |
