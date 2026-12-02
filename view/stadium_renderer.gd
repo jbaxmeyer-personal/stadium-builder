@@ -3885,7 +3885,7 @@ func facade_mat(s: Stand, trim := false) -> StandardMaterial3D:
 		"glass": return mat(Color(0.55, 0.7, 0.8), 0.08, 0.4) if not trim else mat(Color(0.3, 0.32, 0.36), 0.4, 0.6)
 		"steel": return tex_mat("metal_plate", Color(0.85, 0.87, 0.9), 2.0)
 		"club": return mat(_club.primary_color, 0.6) if not trim else mat(_club.primary_color.darkened(0.3), 0.6)
-		"fins": return mat(Color(0.14, 0.15, 0.17), 0.7) if not trim else mat(Color(0.5, 0.38, 0.26), 0.55, 0.35)
+		"fins": return mat(Color(0.3, 0.31, 0.33), 0.7) if not trim else mat(Color(0.62, 0.48, 0.34), 0.55, 0.35)
 		"panels": return mat(_club.primary_color.lerp(Color(0.62, 0.36, 0.24), 0.6), 0.45, 0.55) if not trim else mat(_club.primary_color.lerp(Color(0.3, 0.18, 0.12), 0.7), 0.6)
 		"arcade": return tex_mat("rough_concrete", Color(0.8, 0.8, 0.78), 3.0, true) if not trim else mat(Color(0.88, 0.87, 0.84), 0.8)
 		"painted": return tex_mat("rough_concrete", _club.primary_color.lightened(0.15), 3.0, true) if not trim else tex_mat("rough_concrete", _club.secondary_color, 3.0, true)
@@ -5259,9 +5259,11 @@ func _heritage_row(fr: Node3D, bays: int, bw: float, L: float, wy: float, wh: fl
 	var ww := bw * 0.5
 	for k in bays:
 		var x := -L / 2.0 + (k + 0.5) * bw
-		lbox(fr, Vector3(x, wy, out - 0.03), Vector3(ww, wh, 0.04), glass)
+		# pane in front, the round head's stone arch and glass behind it, so only
+		# their top halves show above the pane: an arch, not a porthole
+		lbox(fr, Vector3(x, wy, out - 0.05), Vector3(ww, wh, 0.04), glass)
 		lbox(fr, Vector3(x, wy - wh / 2.0 - 0.06, out - 0.06), Vector3(ww + 0.2, 0.08, 0.14), stone)
-		for part in [[ww / 2.0 + 0.06, 0.08, stone, 0.07], [ww / 2.0, 0.09, glass, 0.075]]:
+		for part in [[ww / 2.0 + 0.07, 0.02, stone, 0.01], [ww / 2.0, 0.02, glass, 0.03]]:
 			var mi := MeshInstance3D.new()
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = float(part[0])
@@ -5347,9 +5349,9 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 			var xf: Array[Transform3D] = []
 			var k := 0.25
 			while k < L:
-				xf.append(Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.07, h - 1.3, 0.55)), Vector3(-L / 2.0 + k, (h + 1.3) / 2.0, out - 0.3)))
-				k += 0.5
-			_mm(fr, xf, pil)
+				xf.append(Transform3D(Basis(Vector3.UP, 0.25).scaled(Vector3(0.09, h - 1.3, 0.5)), Vector3(-L / 2.0 + k, (h + 1.3) / 2.0, out - 0.28)))
+				k += 0.6
+			_mm(fr, xf, pil if _pc("trim").r >= 0.0 or String(_paint.get("trim_mat", "")) != "" else facade_mat(s))
 		"panels":
 			# metal cladding panels: joints across and up, a little sheen
 			var y := 1.9
@@ -7170,6 +7172,13 @@ func finish_mat(finish: String, col: Color, tiles := 2.0) -> Material:
 			var natural := col.is_equal_approx(Color(1, 1, 1)) or col.is_equal_approx(Color(-1, -1, -1))
 			if natural:
 				m.albedo_texture = load(TEX_DIR + tex_name + "/diff.jpg")
+			elif col.get_luminance() > 0.78:
+				# white and near-white: the texture's grey would make it read mid-grey
+				# in sun, so keep only its relief (normals) and a touch of grime
+				m.albedo_color = col
+				m.detail_enabled = true
+				m.detail_albedo = grime_texture()
+				m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 			else:
 				m.albedo_texture = _grey(tex_name)
 				# lift to the texture mean, but never past 1 (pale colours would blow out)
