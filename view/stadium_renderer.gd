@@ -1922,8 +1922,12 @@ func _build_trees(layout: Layout) -> void:
 	# the grid: town streets carry straight on from its corners and meet it
 	# halfway along each side (a road sits just before each grid line)
 	var ring := Rect2(layout.plot).grow(2.6)
-	var xs := _grid_lines(ring.position.x + road, ring.end.x, ring.size.x > 30.0, clear.position.x - span, clear.end.x + span, road, rng)
-	var zs := _grid_lines(ring.position.y + road, ring.end.y, ring.size.y > 30.0, clear.position.y - span, clear.end.y + span, road, rng)
+	# the grid is laid out from the club's ORIGINAL land, so buying more never
+	# moves the town: what's on a bought strip is cleared, and the ring road
+	# follows the new boundary
+	var base_ring := Rect2(layout.base_plot).grow(2.6)
+	var xs := _grid_lines(base_ring.position.x + road, base_ring.end.x, base_ring.size.x > 30.0, clear.position.x - span, clear.end.x + span, road, rng)
+	var zs := _grid_lines(base_ring.position.y + road, base_ring.end.y, base_ring.size.y > 30.0, clear.position.y - span, clear.end.y + span, road, rng)
 	var gaps := { "N": [], "S": [], "W": [], "E": [] }   # street mouths along the ring's outer pavements
 	var pw := 0.55
 	for ix in xs.size() - 1:
@@ -1965,8 +1969,9 @@ func _build_trees(layout: Layout) -> void:
 				var w_road := Rect2(cell.position.x - road, cell.position.y, road, cell.size.y)
 				# the ring road draws itself: skip grid roads lying on it
 				var on_ring := ring.grow(0.05)
-				var draw_n := not on_ring.encloses(n_road)
-				var draw_w := not on_ring.encloses(w_road)
+				var inside := ring.grow(-0.3)   # the club's land (and the ring road itself)
+				var draw_n := not on_ring.encloses(n_road) and not n_road.intersects(inside)
+				var draw_w := not on_ring.encloses(w_road) and not w_road.intersects(inside)
 				var mine: Array = []
 				if draw_n:
 					mine.append(n_road)
