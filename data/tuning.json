@@ -37,7 +37,7 @@
     "gates_per_tiles": 7,
     "fans_per_gate_per_min": 60,
     "gate_cost": 15000,
-    "builtin_stairs_per_tile": 6.0,
+    "builtin_stairs_per_tile": 8.0,
     "auto_places_per_gate": 1400,
     "late_window_min": 30,
     "late_share": 0.6,

@@ -116,7 +116,9 @@ func _voms_and_tunnel(tunnel_stand: int) -> void:
 
 ## A bowl piece on a stand (video board, ribbon, press box...): first tile that takes it.
 func _bowl(id: String, stand: int, row := 0, at := 0.5) -> void:
-	var tiles: Array[Vector2i] = g.layout.stands[stand].row_tiles(p, row)
+	var st: Stand = g.layout.stands[stand]
+	row = mini(row, st.footprint_depth() - 1)   # the back of shallower stands
+	var tiles: Array[Vector2i] = st.row_tiles(p, row)
 	var n := tiles.size()
 	var order: Array[int] = []
 	for k in n:
@@ -183,24 +185,24 @@ func _run() -> void:
 			var crs := { "reach": 1.1, "columns": "none", "fascia_h": 0.9, "back": "closed" }
 			var det := { "seat_style": "tipup", "rail": "1d6b3a", "front_style": "wall" }
 			# the big two-tier North stand with the club's name along the roof
-			_stand("N", "seated", 13, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 3, "rake": 34.0, "detail": det,
+			_stand("N", "seated", 10, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 3, "rake": 34.0, "detail": det,
 				"name": { "on": true, "text": "GLASGOW CELTS FOOTBALL CLUB", "where": "roof", "color": "1d6b3a", "font": "classic", "size": "L" },
 				"seats": { "pattern": "text", "text": "CELTS", "color2": "f2f2f2" }, "tier_front": { "style": "led" },
 				"facade": "panels" })
 			# Lisbon Lions (east) and Jock Stein (west) ends
-			_stand("E", "seated", 12, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 2, "rake": 33.0, "detail": det, "facade": "panels",
+			_stand("E", "seated", 9, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 2, "rake": 33.0, "detail": det, "facade": "panels",
 				"seats": { "pattern": "text", "text": "LIONS 67", "color2": "f2f2f2" } })
-			_stand("W", "seated", 12, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 2, "rake": 33.0, "detail": det, "facade": "panels",
+			_stand("W", "seated", 9, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 2, "rake": 33.0, "detail": det, "facade": "panels",
 				"seats": { "pattern": "stripes", "color2": "f2f2f2" } })
 			# the older single-tier main stand: red-brick frontage, glass entrance, statues outside
-			main_stand = _stand("S", "seated", 10, 1, "cantilever", "0f6b37", { "paint": { "roof": "e2e4e5", "roof_mat": "metal_sheet", "steel": "1d6b3a", "wall_mat": "brick", "trim_mat": "sandstone", "trim": "e8dcc0", "band": "1d6b3a" },
+			main_stand = _stand("S", "seated", 7, 1, "cantilever", "0f6b37", { "paint": { "roof": "e2e4e5", "roof_mat": "metal_sheet", "steel": "1d6b3a", "wall_mat": "brick", "trim_mat": "sandstone", "trim": "e8dcc0", "band": "1d6b3a" },
 				"roof_shape": { "reach": 1.05, "columns": "none", "top_truss": "long", "truss_h": 0.8, "back": "open", "own_height": true },
 				"facade": "heritage", "detail": det,
 				"seats": { "pattern": "stripes", "color2": "f2f2f2" },
 				"name": { "on": true, "text": "CELTIC PARK", "where": "wall", "color": "e8dcc0", "font": "classic", "mount": "letters", "light": "halo" },
 				"logo": { "on": true, "where": "centre", "mount": "solid" },
 				"windows": { "style": "tall", "lit": true } })
-			_corners("seated", 12, "cantilever", "0f6b37", { "paint": ce, "tiers": 2, "overhang": 2, "roundness": 0.45, "roof_shape": crs, "facade": "panels", "detail": det, "match": true })
+			_corners("seated", 8, "cantilever", "0f6b37", { "paint": ce, "tiers": 2, "overhang": 2, "roundness": 0.45, "roof_shape": crs, "facade": "panels", "detail": det, "match": true })
 			g.layout.roof_ring = true
 			g.set_ring_reach(1.05)
 			g.set_floodlights("roof")
@@ -227,19 +229,22 @@ func _run() -> void:
 			var ors := { "reach": 1.2, "columns": "none", "fascia_h": 0.25, "back": "drape", "top_truss": "none" }
 			var det := { "seat_style": "bucket", "front_style": "glass" }
 			# the Virages: steep single-tier ends where the ultras stand
-			_stand("N", "seated", 13, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
-				"seats": { "pattern": "text", "text": "DROIT AU BUT", "color2": "f8f8f8", "scale": 1.3 }, "banners": { "on": true }, "flags": { "on": true } })
-			_stand("S", "seated", 13, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
+			_stand("N", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
+				"seats": { "pattern": "text", "text": "MARSEILLE", "color2": "f8f8f8", "scale": 1.2 }, "banners": { "on": true }, "flags": { "on": true } })
+			_stand("S", "seated", 17, 1, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "rake": 36.0, "facade": "panels", "detail": det, "curve": 6,
 				"seats": { "pattern": "stripes", "color2": "f8f8f8" }, "banners": { "on": true }, "flags": { "on": true } })
 			# Jean-Bouin and Ganay: the two-tier sides
-			main_stand = _stand("W", "seated", 11, 2, "cantilever", "f8f8f8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
+			main_stand = _stand("W", "seated", 14, 2, "cantilever", "f8f8f8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
 				"seats": { "pattern": "text", "text": "MASSILIA", "u": 0.3, "color2": "2a9fd8" }, "tier_front": { "style": "led" } })
-			_stand("E", "seated", 11, 2, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
+			_stand("E", "seated", 14, 2, "cantilever", "2a9fd8", { "paint": om, "roof_shape": ors, "overhang": 2, "rake": 32.0, "facade": "panels", "detail": det, "curve": 4,
 				"seats": { "pattern": "blocks", "color2": "f8f8f8" }, "tier_front": { "style": "led" },
 				"name": { "on": true, "text": "STADE VELODROME", "where": "wall", "color": "2a9fd8", "font": "future", "mount": "letters", "light": "halo" } })
 			_corners("seated", 12, "cantilever", "2a9fd8", { "paint": om, "tiers": 1, "roundness": 1.0, "roof_shape": ors, "facade": "panels", "detail": det, "match": true })
 			g.layout.roof_ring = true
 			g.layout.roof_shell = true   # one smooth white shell over the whole bowl
+			# high over the long sides, dipping behind the goals; the name across the outside
+			g.layout.shell = { "square": 2.8, "wave": 6.0, "hem": 0.4, "cushion": 1.4, "color": "", "arches": true,
+				"name_on": true, "name": "STADE VELODROME", "name_color": "5a5f66" }
 			g.set_ring_reach(0.85)
 			g.set_floodlights("roof")
 			g.set_sky("clear")
@@ -260,14 +265,14 @@ func _run() -> void:
 			var srs := { "reach": 1.15, "columns": "none", "fascia_h": 0.5, "back": "closed", "ends": "closed" }
 			var det := { "seat_style": "bucket", "front_style": "wall", "rail": "e8eaec" }
 			var up := { "on": true, "color": "ff1a2a", "spacing": 3.0 }
-			main_stand = _stand("W", "seated", 12, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 2, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
+			main_stand = _stand("W", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 				"seats": { "pattern": "text", "text": "ATHLETIC", "color2": "f6f6f6", "u": 0.28 }, "tier_front": { "style": "led" } })
-			_stand("E", "seated", 12, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 2, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
+			_stand("E", "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 				"seats": { "pattern": "stripes", "color2": "f6f6f6" }, "tier_front": { "style": "led" } })
 			for side in ["N", "S"]:
-				_stand(side, "seated", 12, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 2, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
+				_stand(side, "seated", 5, 3, "cantilever", "c8102e", { "paint": sm, "roof_shape": srs, "overhang": 1, "rake": 34.0, "facade": "panels", "detail": det, "uplight": up,
 					"seats": { "pattern": "text" if side == "S" else "plain", "text": "LEHOIAK", "color2": "f6f6f6" } })
-			_corners("seated", 12, "cantilever", "c8102e", { "paint": sm, "tiers": 3, "overhang": 2, "roundness": 0.5, "roof_shape": srs, "facade": "panels", "detail": det, "uplight": up, "match": true })
+			_corners("seated", 5, "cantilever", "c8102e", { "paint": sm, "tiers": 3, "overhang": 1, "roundness": 0.5, "roof_shape": srs, "facade": "panels", "detail": det, "uplight": up, "match": true })
 			g.layout.roof_ring = true
 			g.set_ring_reach(1.15)
 			g.set_floodlights("roof")
@@ -281,6 +286,18 @@ func _run() -> void:
 			_bowl("video_board", 4, 8)
 			_bowl("video_board", 7, 8)
 			night = true
+	if shot == "save":
+		# a famous ground to open in the game (Main menu > Famous grounds): sane
+		# money and crowd, everything the build set up kept
+		g.club.cash = 3e6
+		g.club.division = main.config.divisions.size() - 1
+		g.club.fanbase = float(g.layout.capacity_total(main.config)) * 1.15
+		g.club.peak_fanbase = g.club.fanbase
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://data/famous"))
+		var path := ProjectSettings.globalize_path("res://data/famous/%s.json" % which)
+		print("save ", g.save_file(path), " ", path, " places ", g.layout.capacity_total(main.config))
+		quit(0)
+		return
 	main._plan_base = {}   # as if the plan was confirmed: no blueprint marks
 	main._refresh()
 	main._show_plan()

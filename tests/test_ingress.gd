@@ -37,14 +37,14 @@ func test_upper_tiers_need_stairs() -> void:
 	assert_eq(s.build_stand(Stand.make("S", "seated", 0, 12, 8)), "")
 	assert_eq(s.set_tiers(0, 2), "")
 	s.layout.stands[0].gates = 40
-	var before := MatchdaySim.simulate_ingress(config, s.layout, _stands(9000))
+	var before := MatchdaySim.simulate_ingress(config, s.layout, _stands(12000))
 	var conc := s.layout.stand_concourse(s.layout.stands[0], config)
 	var placed := 0
 	for t in conc:
 		if placed < 3 and s.build_facility(Facility.make("escalator", t)) == "":
 			placed += 1
 	assert_gt(placed, 0, "escalators fit on the concourse")
-	var after := MatchdaySim.simulate_ingress(config, s.layout, _stands(9000))
+	var after := MatchdaySim.simulate_ingress(config, s.layout, _stands(12000))
 	assert_gt(float(after["stands"][0]["climb_rate"]), float(before["stands"][0]["climb_rate"]))
 	assert_lt(int(after["late"]), int(before["late"]), "escalators get people up faster")
 

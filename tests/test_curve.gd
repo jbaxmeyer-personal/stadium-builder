@@ -93,3 +93,15 @@ func test_the_smooth_shell_is_saved_and_old_saves_have_none() -> void:
 	var old := s.to_save()
 	(old["layout"] as Dictionary).erase("roof_shell")
 	assert_false(Season.from_save(config, JSON.parse_string(JSON.stringify(old))).layout.roof_shell)
+
+
+func test_shell_settings_save_and_old_saves_get_defaults() -> void:
+	var s := _season()
+	s.layout.roof_shell = true
+	s.layout.shell["wave"] = 6.0
+	s.layout.shell["name_on"] = true
+	s.layout.shell["name"] = "VELODROME"
+	var t := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save())))
+	assert_eq(float(t.layout.shell["wave"]), 6.0)
+	assert_eq(String(t.layout.shell["name"]), "VELODROME")
+	assert_true(bool(t.layout.shell["arches"]), "defaults filled in")

@@ -1,0 +1,3813 @@
+{
+  "build_spend": 27571832.0,
+  "club": {
+    "administration": false,
+    "badge": {
+      "logo": "",
+      "pattern": "plain",
+      "shape": "shield",
+      "stars": 0,
+      "swap": false,
+      "symbol": "ball",
+      "text": ""
+    },
+    "cash": 3000000.0,
+    "club_name": "Glasgow Celts",
+    "deals": [
+      {
+        "clause": "",
+        "fee": 16000.0,
+        "fresh": false,
+        "kind": "shirt",
+        "left": 3,
+        "seasons": 3,
+        "sponsor": "skyhaven"
+      },
+      {
+        "clause": "",
+        "fee": 9900.0,
+        "fresh": false,
+        "kind": "kit",
+        "left": 3,
+        "seasons": 3,
+        "sponsor": "voltline"
+      },
+      {
+        "clause": "",
+        "fee": 6600.0,
+        "fresh": false,
+        "kind": "partners",
+        "left": 2,
+        "seasons": 2,
+        "sponsor": "summit"
+      }
+    ],
+    "division": 3,
+    "fanbase": 68864.3,
+    "founded": 1887,
+    "loan": 0.0,
+    "loan_payment": 0.0,
+    "milestones": [],
+    "mood": 50.0,
+    "peak_fanbase": 68864.29999999999,
+    "prices": {},
+    "primary_color": "008040",
+    "recent_results": [],
+    "sandbox": false,
+    "season_luck": -0.11724136769771576,
+    "season_tickets": 0.0,
+    "secondary_color": "f7f7f7",
+    "short_name": "",
+    "sponsor": "",
+    "squad_budget": 9000.0,
+    "stadium_name": "Riverside Park",
+    "staff": {},
+    "third_color": "1a1a1f",
+    "ticket_prices": {
+      "family": 18.0,
+      "premium": 80.0,
+      "safe_standing": 22.0,
+      "seated": 30.0,
+      "terrace": 15.0
+    }
+  },
+  "continental": {},
+  "demolish_refunds": 978780.0,
+  "draws": [
+    {
+      "comp": "National Cup",
+      "division": 1,
+      "home": true,
+      "neutral": false,
+      "opponent": "Fairhaven Athletic",
+      "stage": "First round"
+    }
+  ],
+  "event_income": 0.0,
+  "events_held": 0,
+  "fixtures": [
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Millhaven Borough",
+      "opponent_rating": 3.12976776873213,
+      "opponent_team": 15,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 0,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Kirkdale Rangers",
+      "opponent_rating": 3.109295959424396,
+      "opponent_team": 8,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 1,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Fenwick Rovers",
+      "opponent_rating": 3.051525048565288,
+      "opponent_team": 11,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 2,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Edgeley Rangers",
+      "opponent_rating": 2.7104245182389213,
+      "opponent_team": 5,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 3,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Saltmarsh Athletic",
+      "opponent_rating": 3.178467100015699,
+      "opponent_team": 18,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 4,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": true,
+      "comp_name": "National Cup",
+      "competition": "cup",
+      "evening": true,
+      "home": true,
+      "knockout": true,
+      "neutral": false,
+      "opponent": "Fairhaven Athletic",
+      "opponent_rating": 3.934996725316954,
+      "opponent_team": -1,
+      "prize_draw": 0.0,
+      "prize_win": 20000.0,
+      "round": 0,
+      "seed": "1655610170",
+      "stage": "First round",
+      "tv": 0.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Underhill Albion",
+      "opponent_rating": 3.6989263933414414,
+      "opponent_team": 14,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 5,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Lindale Swifts",
+      "opponent_rating": 2.6653501204167003,
+      "opponent_team": 12,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 6,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Larkspur FC",
+      "opponent_rating": 2.680818974128782,
+      "opponent_team": 9,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 7,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Portland Town",
+      "opponent_rating": 2.624870866066634,
+      "opponent_team": 3,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 8,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Ravensworth Athletic",
+      "opponent_rating": 2.8297720582797323,
+      "opponent_team": 10,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 9,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": true,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Redcliffe United",
+      "opponent_rating": 3.4761310601248536,
+      "opponent_team": 16,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 10,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Marston Forge",
+      "opponent_rating": 3.208073820603559,
+      "opponent_team": 13,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 11,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Ashford Athletic",
+      "opponent_rating": 2.283039641623864,
+      "opponent_team": 7,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 12,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Fairhaven Athletic",
+      "opponent_rating": 2.2818481707587037,
+      "opponent_team": 1,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 13,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Silverdale Town",
+      "opponent_rating": 3.456887644928117,
+      "opponent_team": 17,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 14,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "snow"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Brightwater Swifts",
+      "opponent_rating": 2.8447754926000233,
+      "opponent_team": 6,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 15,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Oakhurst United",
+      "opponent_rating": 2.672168859989861,
+      "opponent_team": 4,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 16,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Penrose Villa",
+      "opponent_rating": 3.47012475296996,
+      "opponent_team": 19,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 17,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Westbrook Swifts",
+      "opponent_rating": 2.7891806673521,
+      "opponent_team": 2,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 18,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Millhaven Borough",
+      "opponent_rating": 3.12976776873213,
+      "opponent_team": 15,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 19,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Kirkdale Rangers",
+      "opponent_rating": 3.109295959424396,
+      "opponent_team": 8,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 20,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Fenwick Rovers",
+      "opponent_rating": 3.051525048565288,
+      "opponent_team": 11,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 21,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Edgeley Rangers",
+      "opponent_rating": 2.7104245182389213,
+      "opponent_team": 5,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 22,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Saltmarsh Athletic",
+      "opponent_rating": 3.178467100015699,
+      "opponent_team": 18,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 23,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": true,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Underhill Albion",
+      "opponent_rating": 3.6989263933414414,
+      "opponent_team": 14,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 24,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Lindale Swifts",
+      "opponent_rating": 2.6653501204167003,
+      "opponent_team": 12,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 25,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Larkspur FC",
+      "opponent_rating": 2.680818974128782,
+      "opponent_team": 9,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 26,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Portland Town",
+      "opponent_rating": 2.624870866066634,
+      "opponent_team": 3,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 27,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Ravensworth Athletic",
+      "opponent_rating": 2.8297720582797323,
+      "opponent_team": 10,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 28,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Redcliffe United",
+      "opponent_rating": 3.4761310601248536,
+      "opponent_team": 16,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 29,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Marston Forge",
+      "opponent_rating": 3.208073820603559,
+      "opponent_team": 13,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 30,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Ashford Athletic",
+      "opponent_rating": 2.283039641623864,
+      "opponent_team": 7,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 31,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Fairhaven Athletic",
+      "opponent_rating": 2.2818481707587037,
+      "opponent_team": 1,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 32,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Silverdale Town",
+      "opponent_rating": 3.456887644928117,
+      "opponent_team": 17,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 33,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Brightwater Swifts",
+      "opponent_rating": 2.8447754926000233,
+      "opponent_team": 6,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 34,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "rain"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": true,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Oakhurst United",
+      "opponent_rating": 2.672168859989861,
+      "opponent_team": 4,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 35,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": true,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Penrose Villa",
+      "opponent_rating": 3.47012475296996,
+      "opponent_team": 19,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 36,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    },
+    {
+      "big": false,
+      "comp_name": "",
+      "competition": "league",
+      "evening": false,
+      "home": false,
+      "knockout": false,
+      "neutral": false,
+      "opponent": "Westbrook Swifts",
+      "opponent_rating": 2.7891806673521,
+      "opponent_team": 2,
+      "prize_draw": 0.0,
+      "prize_win": 0.0,
+      "round": 37,
+      "seed": "0",
+      "stage": "",
+      "tv": -1.0,
+      "weather": "clear"
+    }
+  ],
+  "history": [],
+  "land_spend": 6626880.0,
+  "layout": {
+    "ad_boards": "none",
+    "ad_texts": [],
+    "barrier": "none",
+    "barrier_color": "",
+    "centre_crest": false,
+    "concourse_paving": "path_poured",
+    "corner_flags": {
+      "flag": "",
+      "flag2": "",
+      "on": false,
+      "pattern": "plain",
+      "pole": ""
+    },
+    "crowd_culture": "british",
+    "dugout": "none",
+    "dugout_color": "",
+    "dugout_gap": 2,
+    "dugout_side": "S",
+    "facilities": [
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "tunnel",
+        "x": 30,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 16,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 18,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 21,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 23,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 26,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 28,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 31,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 33,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 36,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 38,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 41,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 43,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 12
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 14
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 16
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 18
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 20
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 22
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 24
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 26
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 45,
+        "y": 28
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 12
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 14
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 16
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 18
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 20
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 22
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 24
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 26
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 14,
+        "y": 28
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 17,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 22,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 27,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 32,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 37,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 42,
+        "y": 29
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 13,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 11,
+        "y": 9
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 9,
+        "y": 8
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 7,
+        "y": 7
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 5,
+        "y": 5
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 46,
+        "y": 10
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 48,
+        "y": 9
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 50,
+        "y": 8
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 52,
+        "y": 7
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 54,
+        "y": 5
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 13,
+        "y": 33
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 10,
+        "y": 35
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 46,
+        "y": 33
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "vomitory",
+        "x": 49,
+        "y": 35
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "ribbon_board",
+        "x": 29,
+        "y": 4
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "press_box",
+        "x": 29,
+        "y": 35
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "directors_box",
+        "x": 26,
+        "y": 35
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "video_board",
+        "x": 7,
+        "y": 4
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "video_board",
+        "x": 50,
+        "y": 34
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "statue",
+        "x": 24,
+        "y": 51
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "statue",
+        "x": 36,
+        "y": 51
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "club_gates",
+        "x": 30,
+        "y": 51
+      },
+      {
+        "level": 0,
+        "opts": {},
+        "rot": 0,
+        "style": "",
+        "type": "megastore",
+        "x": 12,
+        "y": 51
+      }
+    ],
+    "flood": {
+      "color": "",
+      "height": 1.0,
+      "lamp": "round",
+      "per_side": 0
+    },
+    "floodlights": "roof",
+    "goal_color": "ffffff",
+    "goal_style": "classic",
+    "heating": false,
+    "kerb_style": "concrete",
+    "land": {
+      "E": 3,
+      "N": 3,
+      "S": 3,
+      "W": 3
+    },
+    "line_color": "ffffff",
+    "line_width": 1.0,
+    "mow_contrast": 1.0,
+    "mow_stripes": 12,
+    "name": "My Stadium",
+    "net_color": "ffffff",
+    "net_depth": 1.0,
+    "net_pattern": "none",
+    "net_sag": 0.3,
+    "oval": {
+      "ends": 8,
+      "n": 2.6,
+      "on": false,
+      "sides": 5
+    },
+    "paving_tint": "",
+    "pitch_at": [
+      15,
+      11
+    ],
+    "pitch_care": "none",
+    "pitch_grass": "classic",
+    "pitch_pattern": "wide_stripes",
+    "pitch_placed": true,
+    "placed_gates": false,
+    "placed_voms": true,
+    "plot": [
+      96,
+      76
+    ],
+    "post_scoreboard": false,
+    "pyro_color": "",
+    "ring_reach": 1.05,
+    "roof_lid": "open",
+    "roof_ring": true,
+    "roof_shell": false,
+    "shell": {
+      "arches": true,
+      "color": "",
+      "cushion": 1.6,
+      "hem": 0.42,
+      "name": "",
+      "name_color": "",
+      "name_on": false,
+      "square": 2.6,
+      "wave": 0.0
+    },
+    "site": [],
+    "sky": "cloudy",
+    "stands": [
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 10,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "name": {
+            "color": "1d6b3a",
+            "font": "classic",
+            "on": true,
+            "size": "L",
+            "text": "GLASGOW CELTS FOOTBALL CLUB",
+            "where": "roof"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "text",
+            "text": "CELTS"
+          },
+          "tier_front": {
+            "style": "led"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 30,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 3,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 34.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 1.0,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "square",
+        "short": 0,
+        "side": "N",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 2,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 9,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "text",
+            "text": "LIONS 67"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 18,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 33.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 1.0,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "square",
+        "short": 0,
+        "side": "E",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 2,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 9,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "stripes"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 18,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 33.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 1.0,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "square",
+        "short": 0,
+        "side": "W",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 2,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 7,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "logo": {
+            "mount": "solid",
+            "on": true,
+            "where": "centre"
+          },
+          "name": {
+            "color": "e8dcc0",
+            "font": "classic",
+            "light": "halo",
+            "mount": "letters",
+            "on": true,
+            "text": "CELTIC PARK",
+            "where": "wall"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "e8dcc0",
+            "trim_mat": "sandstone",
+            "wall_mat": "brick"
+          },
+          "roof_shape": {
+            "back": "open",
+            "columns": "none",
+            "own_height": true,
+            "reach": 1.05,
+            "top_truss": "long",
+            "truss_h": 0.8
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "stripes"
+          },
+          "windows": {
+            "lit": true,
+            "style": "tall"
+          }
+        },
+        "facade": "heritage",
+        "gates": -1,
+        "length": 30,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 0,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 24.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 1.0,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "square",
+        "short": 0,
+        "side": "S",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 1,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 9,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "name": {
+            "color": "1d6b3a",
+            "font": "classic",
+            "size": "L",
+            "where": "roof"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "plain"
+          },
+          "tier_front": {
+            "style": "led"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 9,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 24.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 0.45,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "rounded",
+        "short": 0,
+        "side": "NW",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 2,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 9,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "name": {
+            "color": "1d6b3a",
+            "font": "classic",
+            "size": "L",
+            "where": "roof"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "plain"
+          },
+          "tier_front": {
+            "style": "led"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 9,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 24.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 0.45,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "rounded",
+        "short": 0,
+        "side": "NE",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 2,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 7,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "stripes"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 7,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 24.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 0.45,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "rounded",
+        "short": 0,
+        "side": "SW",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 1,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      },
+      {
+        "away": false,
+        "bow": 0,
+        "concourse_extra": 0,
+        "curve": 0,
+        "depth": 7,
+        "extras": {
+          "detail": {
+            "front_style": "wall",
+            "rail": "1d6b3a",
+            "seat_style": "tipup"
+          },
+          "paint": {
+            "band": "1d6b3a",
+            "fascia": "f4f4f2",
+            "roof": "e2e4e5",
+            "roof_mat": "metal_sheet",
+            "steel": "1d6b3a",
+            "trim": "1d6b3a",
+            "trim_mat": "cladding",
+            "wall": "d9dcdc",
+            "wall_mat": "cladding"
+          },
+          "roof_shape": {
+            "back": "closed",
+            "columns": "none",
+            "fascia_h": 0.9,
+            "reach": 1.1
+          },
+          "seats": {
+            "color2": "f2f2f2",
+            "pattern": "plain"
+          }
+        },
+        "facade": "panels",
+        "gates": -1,
+        "length": 7,
+        "offset": 0,
+        "oval_ends": 0,
+        "oval_n": 0.0,
+        "oval_pitch": [
+          0,
+          0
+        ],
+        "oval_sides": 0,
+        "overhang": 2,
+        "paving": "",
+        "plinth": 0.35,
+        "price_adj": 0.0,
+        "rake": 24.0,
+        "roof": "cantilever",
+        "roof_lights": false,
+        "roundness": 0.45,
+        "seat_color": "0f6b37",
+        "setback": 0,
+        "shape": "rounded",
+        "short": 0,
+        "side": "SE",
+        "sponsor": "",
+        "tier_seats": [],
+        "tiers": 1,
+        "type": "seated",
+        "v": 2,
+        "wear": 0
+      }
+    ],
+    "surround": "grass",
+    "surround_color": "",
+    "surroundings": "town",
+    "tifo": "bands",
+    "video_ring": false
+  },
+  "league": {
+    "club_luck": -0.11724136769771576,
+    "deductions": {},
+    "division": 0,
+    "results": [],
+    "rounds": [
+      [
+        [
+          0,
+          15
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          5,
+          4
+        ],
+        [
+          6,
+          18
+        ],
+        [
+          14,
+          17
+        ],
+        [
+          1,
+          12
+        ],
+        [
+          9,
+          7
+        ],
+        [
+          13,
+          3
+        ],
+        [
+          10,
+          16
+        ]
+      ],
+      [
+        [
+          8,
+          0
+        ],
+        [
+          15,
+          11
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          19,
+          18
+        ],
+        [
+          14,
+          4
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          9,
+          17
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          13,
+          16
+        ]
+      ],
+      [
+        [
+          0,
+          11
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          15,
+          18
+        ],
+        [
+          14,
+          2
+        ],
+        [
+          19,
+          12
+        ],
+        [
+          9,
+          4
+        ],
+        [
+          6,
+          3
+        ],
+        [
+          10,
+          17
+        ],
+        [
+          1,
+          16
+        ],
+        [
+          13,
+          7
+        ]
+      ],
+      [
+        [
+          5,
+          0
+        ],
+        [
+          11,
+          18
+        ],
+        [
+          14,
+          8
+        ],
+        [
+          15,
+          12
+        ],
+        [
+          9,
+          2
+        ],
+        [
+          19,
+          3
+        ],
+        [
+          10,
+          4
+        ],
+        [
+          6,
+          16
+        ],
+        [
+          13,
+          17
+        ],
+        [
+          1,
+          7
+        ]
+      ],
+      [
+        [
+          0,
+          18
+        ],
+        [
+          14,
+          5
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          9,
+          8
+        ],
+        [
+          15,
+          3
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          19,
+          16
+        ],
+        [
+          13,
+          4
+        ],
+        [
+          6,
+          7
+        ],
+        [
+          1,
+          17
+        ]
+      ],
+      [
+        [
+          14,
+          0
+        ],
+        [
+          18,
+          12
+        ],
+        [
+          9,
+          5
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          13,
+          2
+        ],
+        [
+          19,
+          7
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          6,
+          17
+        ]
+      ],
+      [
+        [
+          0,
+          12
+        ],
+        [
+          9,
+          14
+        ],
+        [
+          18,
+          3
+        ],
+        [
+          10,
+          5
+        ],
+        [
+          11,
+          16
+        ],
+        [
+          13,
+          8
+        ],
+        [
+          15,
+          7
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          19,
+          17
+        ],
+        [
+          6,
+          4
+        ]
+      ],
+      [
+        [
+          9,
+          0
+        ],
+        [
+          12,
+          3
+        ],
+        [
+          10,
+          14
+        ],
+        [
+          18,
+          16
+        ],
+        [
+          13,
+          5
+        ],
+        [
+          11,
+          7
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          15,
+          17
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          19,
+          4
+        ]
+      ],
+      [
+        [
+          0,
+          3
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          12,
+          16
+        ],
+        [
+          13,
+          14
+        ],
+        [
+          18,
+          7
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          11,
+          17
+        ],
+        [
+          6,
+          8
+        ],
+        [
+          15,
+          4
+        ],
+        [
+          19,
+          2
+        ]
+      ],
+      [
+        [
+          10,
+          0
+        ],
+        [
+          3,
+          16
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          12,
+          7
+        ],
+        [
+          1,
+          14
+        ],
+        [
+          18,
+          17
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          11,
+          4
+        ],
+        [
+          19,
+          8
+        ],
+        [
+          15,
+          2
+        ]
+      ],
+      [
+        [
+          0,
+          16
+        ],
+        [
+          13,
+          10
+        ],
+        [
+          3,
+          7
+        ],
+        [
+          1,
+          9
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          6,
+          14
+        ],
+        [
+          18,
+          4
+        ],
+        [
+          19,
+          5
+        ],
+        [
+          11,
+          2
+        ],
+        [
+          15,
+          8
+        ]
+      ],
+      [
+        [
+          13,
+          0
+        ],
+        [
+          16,
+          7
+        ],
+        [
+          1,
+          10
+        ],
+        [
+          3,
+          17
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          12,
+          4
+        ],
+        [
+          19,
+          14
+        ],
+        [
+          18,
+          2
+        ],
+        [
+          15,
+          5
+        ],
+        [
+          11,
+          8
+        ]
+      ],
+      [
+        [
+          0,
+          7
+        ],
+        [
+          1,
+          13
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          19,
+          9
+        ],
+        [
+          12,
+          2
+        ],
+        [
+          15,
+          14
+        ],
+        [
+          18,
+          8
+        ],
+        [
+          11,
+          5
+        ]
+      ],
+      [
+        [
+          1,
+          0
+        ],
+        [
+          7,
+          17
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          16,
+          4
+        ],
+        [
+          19,
+          10
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          12,
+          8
+        ],
+        [
+          11,
+          14
+        ],
+        [
+          18,
+          5
+        ]
+      ],
+      [
+        [
+          0,
+          17
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          16,
+          2
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          11,
+          9
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          18,
+          14
+        ]
+      ],
+      [
+        [
+          6,
+          0
+        ],
+        [
+          17,
+          4
+        ],
+        [
+          19,
+          1
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          15,
+          13
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          18,
+          9
+        ],
+        [
+          12,
+          14
+        ]
+      ],
+      [
+        [
+          0,
+          4
+        ],
+        [
+          19,
+          6
+        ],
+        [
+          17,
+          2
+        ],
+        [
+          15,
+          1
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          16,
+          5
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          3,
+          14
+        ],
+        [
+          12,
+          9
+        ]
+      ],
+      [
+        [
+          19,
+          0
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          15,
+          6
+        ],
+        [
+          17,
+          8
+        ],
+        [
+          11,
+          1
+        ],
+        [
+          7,
+          5
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          16,
+          14
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          3,
+          9
+        ]
+      ],
+      [
+        [
+          0,
+          2
+        ],
+        [
+          15,
+          19
+        ],
+        [
+          4,
+          8
+        ],
+        [
+          11,
+          6
+        ],
+        [
+          17,
+          5
+        ],
+        [
+          18,
+          1
+        ],
+        [
+          7,
+          14
+        ],
+        [
+          12,
+          13
+        ],
+        [
+          16,
+          9
+        ],
+        [
+          3,
+          10
+        ]
+      ],
+      [
+        [
+          15,
+          0
+        ],
+        [
+          2,
+          8
+        ],
+        [
+          11,
+          19
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          18,
+          6
+        ],
+        [
+          17,
+          14
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          3,
+          13
+        ],
+        [
+          16,
+          10
+        ]
+      ],
+      [
+        [
+          0,
+          8
+        ],
+        [
+          11,
+          15
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          4,
+          14
+        ],
+        [
+          12,
+          6
+        ],
+        [
+          17,
+          9
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          16,
+          13
+        ]
+      ],
+      [
+        [
+          11,
+          0
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          18,
+          15
+        ],
+        [
+          2,
+          14
+        ],
+        [
+          12,
+          19
+        ],
+        [
+          4,
+          9
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          17,
+          10
+        ],
+        [
+          16,
+          1
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      [
+        [
+          0,
+          5
+        ],
+        [
+          18,
+          11
+        ],
+        [
+          8,
+          14
+        ],
+        [
+          12,
+          15
+        ],
+        [
+          2,
+          9
+        ],
+        [
+          3,
+          19
+        ],
+        [
+          4,
+          10
+        ],
+        [
+          16,
+          6
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          7,
+          1
+        ]
+      ],
+      [
+        [
+          18,
+          0
+        ],
+        [
+          5,
+          14
+        ],
+        [
+          12,
+          11
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          3,
+          15
+        ],
+        [
+          2,
+          10
+        ],
+        [
+          16,
+          19
+        ],
+        [
+          4,
+          13
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          17,
+          1
+        ]
+      ],
+      [
+        [
+          0,
+          14
+        ],
+        [
+          12,
+          18
+        ],
+        [
+          5,
+          9
+        ],
+        [
+          3,
+          11
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          16,
+          15
+        ],
+        [
+          2,
+          13
+        ],
+        [
+          7,
+          19
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          17,
+          6
+        ]
+      ],
+      [
+        [
+          12,
+          0
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          3,
+          18
+        ],
+        [
+          5,
+          10
+        ],
+        [
+          16,
+          11
+        ],
+        [
+          8,
+          13
+        ],
+        [
+          7,
+          15
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          17,
+          19
+        ],
+        [
+          4,
+          6
+        ]
+      ],
+      [
+        [
+          0,
+          9
+        ],
+        [
+          3,
+          12
+        ],
+        [
+          14,
+          10
+        ],
+        [
+          16,
+          18
+        ],
+        [
+          5,
+          13
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          17,
+          15
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          4,
+          19
+        ]
+      ],
+      [
+        [
+          3,
+          0
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          16,
+          12
+        ],
+        [
+          14,
+          13
+        ],
+        [
+          7,
+          18
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          17,
+          11
+        ],
+        [
+          8,
+          6
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          2,
+          19
+        ]
+      ],
+      [
+        [
+          0,
+          10
+        ],
+        [
+          16,
+          3
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          14,
+          1
+        ],
+        [
+          17,
+          18
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          4,
+          11
+        ],
+        [
+          8,
+          19
+        ],
+        [
+          2,
+          15
+        ]
+      ],
+      [
+        [
+          16,
+          0
+        ],
+        [
+          10,
+          13
+        ],
+        [
+          7,
+          3
+        ],
+        [
+          9,
+          1
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          14,
+          6
+        ],
+        [
+          4,
+          18
+        ],
+        [
+          5,
+          19
+        ],
+        [
+          2,
+          11
+        ],
+        [
+          8,
+          15
+        ]
+      ],
+      [
+        [
+          0,
+          13
+        ],
+        [
+          7,
+          16
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          17,
+          3
+        ],
+        [
+          9,
+          6
+        ],
+        [
+          4,
+          12
+        ],
+        [
+          14,
+          19
+        ],
+        [
+          2,
+          18
+        ],
+        [
+          5,
+          15
+        ],
+        [
+          8,
+          11
+        ]
+      ],
+      [
+        [
+          7,
+          0
+        ],
+        [
+          13,
+          1
+        ],
+        [
+          17,
+          16
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          9,
+          19
+        ],
+        [
+          2,
+          12
+        ],
+        [
+          14,
+          15
+        ],
+        [
+          8,
+          18
+        ],
+        [
+          5,
+          11
+        ]
+      ],
+      [
+        [
+          0,
+          1
+        ],
+        [
+          17,
+          7
+        ],
+        [
+          13,
+          6
+        ],
+        [
+          4,
+          16
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          14,
+          11
+        ],
+        [
+          5,
+          18
+        ]
+      ],
+      [
+        [
+          17,
+          0
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          4,
+          7
+        ],
+        [
+          13,
+          19
+        ],
+        [
+          2,
+          16
+        ],
+        [
+          10,
+          15
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ],
+      [
+        [
+          0,
+          6
+        ],
+        [
+          4,
+          17
+        ],
+        [
+          1,
+          19
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          13,
+          15
+        ],
+        [
+          8,
+          16
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          9,
+          18
+        ],
+        [
+          14,
+          12
+        ]
+      ],
+      [
+        [
+          4,
+          0
+        ],
+        [
+          6,
+          19
+        ],
+        [
+          2,
+          17
+        ],
+        [
+          1,
+          15
+        ],
+        [
+          8,
+          7
+        ],
+        [
+          13,
+          11
+        ],
+        [
+          5,
+          16
+        ],
+        [
+          10,
+          18
+        ],
+        [
+          14,
+          3
+        ],
+        [
+          9,
+          12
+        ]
+      ],
+      [
+        [
+          0,
+          19
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          6,
+          15
+        ],
+        [
+          8,
+          17
+        ],
+        [
+          1,
+          11
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          13,
+          18
+        ],
+        [
+          14,
+          16
+        ],
+        [
+          10,
+          12
+        ],
+        [
+          9,
+          3
+        ]
+      ],
+      [
+        [
+          2,
+          0
+        ],
+        [
+          19,
+          15
+        ],
+        [
+          8,
+          4
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          5,
+          17
+        ],
+        [
+          1,
+          18
+        ],
+        [
+          14,
+          7
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          9,
+          16
+        ],
+        [
+          10,
+          3
+        ]
+      ]
+    ],
+    "teams": [
+      {
+        "name": "Riverside Town FC",
+        "rating": 0.0
+      },
+      {
+        "name": "Fairhaven Athletic",
+        "rating": 2.2818481707587037
+      },
+      {
+        "name": "Westbrook Swifts",
+        "rating": 2.7891806673521
+      },
+      {
+        "name": "Portland Town",
+        "rating": 2.624870866066634
+      },
+      {
+        "name": "Oakhurst United",
+        "rating": 2.672168859989861
+      },
+      {
+        "name": "Edgeley Rangers",
+        "rating": 2.7104245182389213
+      },
+      {
+        "name": "Brightwater Swifts",
+        "rating": 2.8447754926000233
+      },
+      {
+        "name": "Ashford Athletic",
+        "rating": 2.283039641623864
+      },
+      {
+        "name": "Kirkdale Rangers",
+        "rating": 3.109295959424396
+      },
+      {
+        "name": "Larkspur FC",
+        "rating": 2.680818974128782
+      },
+      {
+        "name": "Ravensworth Athletic",
+        "rating": 2.8297720582797323
+      },
+      {
+        "name": "Fenwick Rovers",
+        "rating": 3.051525048565288
+      },
+      {
+        "name": "Lindale Swifts",
+        "rating": 2.6653501204167003
+      },
+      {
+        "name": "Marston Forge",
+        "rating": 3.208073820603559
+      },
+      {
+        "name": "Underhill Albion",
+        "rating": 3.6989263933414414
+      },
+      {
+        "name": "Millhaven Borough",
+        "rating": 3.12976776873213
+      },
+      {
+        "name": "Redcliffe United",
+        "rating": 3.4761310601248536
+      },
+      {
+        "name": "Silverdale Town",
+        "rating": 3.456887644928117
+      },
+      {
+        "name": "Saltmarsh Athletic",
+        "rating": 3.178467100015699
+      },
+      {
+        "name": "Penrose Villa",
+        "rating": 3.47012475296996
+      }
+    ]
+  },
+  "match_seeds": [
+    781242928,
+    860417999,
+    1243972337,
+    2799534125,
+    1888518310,
+    928148868,
+    2768520691,
+    3691420771,
+    2486046562,
+    1250361261,
+    614215262,
+    1929341201,
+    224805048,
+    2039118234,
+    1460607972,
+    2089226409,
+    1223693564,
+    949397662,
+    1293039351,
+    1813952805,
+    3620990446,
+    427551743,
+    1451108257,
+    4221052125,
+    1217677071,
+    4106961851,
+    3041702419,
+    524714608,
+    2984963897,
+    2579610836,
+    1003912411,
+    1806379016,
+    1641365163,
+    1302772104,
+    838679143,
+    1415367903,
+    82601081,
+    3801734417
+  ],
+  "milestone_rewards": 0.0,
+  "pitch_damage": 0.0,
+  "reports": [],
+  "rng_state": "-566688354030913124",
+  "round_seeds": [
+    2812566006,
+    1928901563,
+    1237656951,
+    1018158854,
+    467619697,
+    976745746,
+    1203571886,
+    1288330379,
+    4087006812,
+    3001896045,
+    3936657672,
+    3733849988,
+    1587044128,
+    2365948339,
+    306776214,
+    1775253910,
+    442548775,
+    3258817777,
+    1661174214,
+    2081719073,
+    3537207936,
+    3679901194,
+    802917043,
+    107710890,
+    2489761224,
+    3785016666,
+    3919263694,
+    1208627456,
+    3040471579,
+    3105271795,
+    3456567581,
+    122921990,
+    1811932735,
+    3149157252,
+    2428542598,
+    1573201368,
+    2410912734,
+    3144914847
+  ],
+  "season_number": 1,
+  "seed": 1796221990,
+  "start_cash": 600000.0,
+  "start_fanbase": 3000.0,
+  "start_mood": 50.0,
+  "version": 1
+}

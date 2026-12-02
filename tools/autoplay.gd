@@ -41,7 +41,11 @@ func _init() -> void:
 	for k in seasons:
 		while not game.is_over():
 			invest()
-			game.play_next()
+			var rr := game.play_next()
+			if OS.get_environment("BOTDBG") != "" and rr.home and game.season_number == 1 and rr.competition == "league":
+				print("DBG att ", rr.attendance, " demand ", rr.demand, " turned ", rr.transport_turned_away, " cash ", game.club.cash)
+				for st in rr.stands:
+					print("   ", st)
 		var r := game.summary()
 		var pos := game.position()
 		print("%6d  %d-%d-%d  %6.0f -> %6.0f  %9.0f  %8d  %5.1f  %4.0f  %9s   %d/%d" % [

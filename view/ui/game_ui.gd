@@ -866,6 +866,35 @@ func _looks_tray() -> void:
 			oh.custom_minimum_size = Vector2(300, 0)
 			ob.add_child(oh)
 			flow.add_child(ob)
+		if gr[0] == "ROOF LINE" and lay.roof_shell:
+			# the shell's own shape and look
+			var sb := VBoxContainer.new()
+			var set_sh := func(k: String, v: Variant) -> void:
+				lay.shell[k] = v
+				m._world_sig = 0
+				m._refresh()
+			sb.add_child(_slider("Squareness", 2.0, 6.0, 0.1, float(lay.shell["square"]), func(v: float): set_sh.call("square", v)))
+			var wv := _slider("Wave", 0.0, 12.0, 0.5, float(lay.shell["wave"]), func(v: float): set_sh.call("wave", v))
+			wv.tooltip_text = "How much higher the shell rises over the sides than behind the goals"
+			sb.add_child(wv)
+			var hm := _slider("Hem height", 0.15, 0.8, 0.01, float(lay.shell["hem"]), func(v: float): set_sh.call("hem", v))
+			hm.tooltip_text = "How far down the outside the skin comes (it follows the roof's wave)"
+			sb.add_child(hm)
+			sb.add_child(_slider("Cushion size", 0.6, 4.0, 0.1, float(lay.shell["cushion"]), func(v: float): set_sh.call("cushion", v)))
+			var scol: Color = Color.html(lay.shell["color"]) if String(lay.shell["color"]) != "" else Color.WHITE
+			sb.add_child(_picker("Shell colour", scol, func(c: Color): set_sh.call("color", c.to_html(false)), Vector2(40, 26)))
+			sb.add_child(_chips("Steel underneath", ["on", "off"], { "on": "Arches", "off": "Plain" }, "on" if bool(lay.shell["arches"]) else "off", func(v: String): set_sh.call("arches", v == "on")))
+			sb.add_child(_chips("Name outside", ["off", "on"], { "off": "None", "on": "Big letters" }, "on" if bool(lay.shell["name_on"]) else "off", func(v: String): set_sh.call("name_on", v == "on")))
+			if bool(lay.shell["name_on"]):
+				var ne := LineEdit.new()
+				ne.text = String(lay.shell["name"])
+				ne.placeholder_text = "(the ground's name)"
+				ne.max_length = 32
+				ne.text_submitted.connect(func(t: String): set_sh.call("name", t.strip_edges()))
+				sb.add_child(ne)
+				var ncol: Color = Color.html(lay.shell["name_color"]) if String(lay.shell["name_color"]) != "" else Color(0.32, 0.34, 0.37)
+				sb.add_child(_picker("Letter colour", ncol, func(c: Color): set_sh.call("name_color", c.to_html(false)), Vector2(40, 26)))
+			flow.add_child(sb)
 		if gr[0] == "ROOF LINE" and lay.roof_ring:
 			flow.add_child(_chips("Over the pitch", ["open", "closed"], { "open": "Open", "closed": "Closed lid" }, lay.roof_lid, func(v: String):
 				lay.roof_lid = v

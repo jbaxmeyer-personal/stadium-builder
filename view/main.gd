@@ -925,6 +925,31 @@ func list_saves() -> Array:
 	return out
 
 
+## The famous grounds shipped with the game (data/famous/*.json, each with a
+## .png picture): { name, info, path, thumb }, by name.
+const FAMOUS_DIR := "res://data/famous"
+const FAMOUS_NAMES := { "celtic": "Celtic Park", "marseille": "Stade Vélodrome", "bilbao": "San Mamés" }
+
+
+func list_famous() -> Array:
+	var out := []
+	var d := DirAccess.open(FAMOUS_DIR)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if not f.ends_with(".json"):
+			continue
+		var path := FAMOUS_DIR + "/" + f
+		var key := f.get_basename()
+		var g := Season.load_file(config, path)
+		var info := ""
+		if g != null:
+			info = "%s · %s places" % [g.club.club_name, Advice._n(g.layout.capacity_total(config))]
+		out.append({ "name": String(FAMOUS_NAMES.get(key, key.capitalize())), "info": info, "path": path, "thumb": FAMOUS_DIR + "/" + key + ".png" })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]) < String(b["name"]))
+	return out
+
+
 func save_named(name: String) -> String:
 	var clean := name.strip_edges().validate_filename()
 	if clean == "":

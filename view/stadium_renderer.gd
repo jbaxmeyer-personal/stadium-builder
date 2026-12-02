@@ -3944,6 +3944,8 @@ static func _sx(t: float, a: float, b: float, n: float) -> Vector2:
 func _build_shell(layout: Layout) -> void:
 	var pitch := layout.pitch
 	var c := Vector2(pitch.position) + Vector2(pitch.size) / 2.0
+	var cfg: Dictionary = layout.shell
+	var sq := clampf(float(cfg.get("square", SHELL_N)), 2.0, 6.0)
 	# the height over every tile any stand stands on (a curved stand lower at its ends)
 	var tops := {}
 	var pts: Array[Vector2] = []
@@ -3975,7 +3977,7 @@ func _build_shell(layout: Layout) -> void:
 		B0 = maxf(B0, absf(p.y))
 	var k := 0.0
 	for p in pts:
-		k = maxf(k, pow(pow(absf(p.x) / A0, SHELL_N) + pow(absf(p.y) / B0, SHELL_N), 1.0 / SHELL_N))
+		k = maxf(k, pow(pow(absf(p.x) / A0, sq) + pow(absf(p.y) / B0, sq), 1.0 / sq))
 	var A := A0 * k + 0.4
 	var B := B0 * k + 0.4
 	# the opening over the pitch: the roof reach pulls it in
@@ -3989,7 +3991,7 @@ func _build_shell(layout: Layout) -> void:
 	var raw: Array[float] = []
 	for i in N:
 		var t := TAU * i / N
-		var po := _sx(t, A, B, SHELL_N)
+		var po := _sx(t, A, B, sq)
 		var pi_ := _sx(t, Ai, Bi, 2.6)
 		var h := 0.0
 		for r in 12:
@@ -4014,7 +4016,17 @@ func _build_shell(layout: Layout) -> void:
 	for i in N:
 		hs[i] = maxf(float(hs[i]), float(raw[i])) + ROOF_CLEARANCE * 0.8
 		hmin = minf(hmin, hs[i])
-	var hem := maxf(2.6, hmin * 0.42)
+	# the wave: the ends stay at their lowest, the sides rise above them
+	var wave := clampf(float(cfg.get("wave", 0.0)), 0.0, 12.0)
+	if wave > 0.0:
+		var ends := minf(float(hs[0]), float(hs[N / 2]))
+		for i in N:
+			var t := TAU * i / N
+			hs[i] = maxf(float(hs[i]), ends + wave * pow(sin(t), 2.0))
+	var hem_f := clampf(float(cfg.get("hem", 0.42)), 0.15, 0.8)
+	var hems: Array[float] = []
+	for i in N:
+		hems.append(maxf(2.4, float(hs[i]) * hem_f))   # the hem follows the roof's wave
 	# the surface: rings from the opening (j = 0) out over the crown to the edge,
 	# then down the drape to the hem
 	var rows := SHELL_ACROSS + SHELL_DRAPE + 1
@@ -4022,10 +4034,11 @@ func _build_shell(layout: Layout) -> void:
 	for i in N + 1:
 		var ii := i % N
 		var t := TAU * ii / N
-		var po := _sx(t, A, B, SHELL_N)
+		var po := _sx(t, A, B, sq)
 		var pi_ := _sx(t, Ai, Bi, 2.6)
-		var nrm := Vector2(signf(po.x) * pow(absf(po.x) / A, SHELL_N - 1.0) / A, signf(po.y) * pow(absf(po.y) / B, SHELL_N - 1.0) / B).normalized()
+		var nrm := Vector2(signf(po.x) * pow(absf(po.x) / A, sq - 1.0) / A, signf(po.y) * pow(absf(po.y) / B, sq - 1.0) / B).normalized()
 		var H := float(hs[ii])
+		var hem: float = hems[ii]
 		var col: Array[Vector3] = []
 		for j in SHELL_ACROSS + 1:
 			var r := float(j) / SHELL_ACROSS
@@ -4048,7 +4061,8 @@ func _build_shell(layout: Layout) -> void:
 	node.visible = show_roofs
 	var skin := StandardMaterial3D.new()
 	skin.albedo_texture = _shell_cushion_texture()
-	skin.albedo_color = Color(1.0, 1.0, 1.0)
+	var sc := String(cfg.get("color", ""))
+	skin.albedo_color = Color.html(sc) if sc != "" and Color.html_is_valid(sc) else Color(1.0, 1.0, 1.0)
 	skin.roughness = 0.45
 	skin.uv1_scale = Vector3(1, 1, 1)
 	var under := StandardMaterial3D.new()
@@ -4061,7 +4075,7 @@ func _build_shell(layout: Layout) -> void:
 		arc += Vector2(grid[i][SHELL_ACROSS].x, grid[i][SHELL_ACROSS].z).distance_to(Vector2(grid[i - 1][SHELL_ACROSS].x, grid[i - 1][SHELL_ACROSS].z))
 		arcs.append(arc)
 	# cushions: about 3.5 tiles round and 2 across
-	var cushions_round := maxi(8, int(arc / 1.6))
+	var cushions_round := maxi(8, int(arc / clampf(float(cfg.get("cushion", 1.6)), 0.6, 4.0)))
 	for side in 2:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -4089,6 +4103,21 @@ func _build_shell(layout: Layout) -> void:
 		node.add_child(mi)
 	for i in N:
 		_shell_rim.append(grid[i][0])
+	if bool(cfg.get("arches", true)):
+		_shell_steel(node, grid, N)
+	if bool(cfg.get("name_on", false)):
+		var txt := String(cfg.get("name", ""))
+		if txt == "" and _club and _config:
+			txt = _club.ground_name(_config)
+		var nc := String(cfg.get("name_color", ""))
+		var ncol := Color.html(nc) if nc != "" and Color.html_is_valid(nc) else Color(0.32, 0.34, 0.37)
+		# big letters across the drape on both long sides, facing out
+		var jm := SHELL_ACROSS + SHELL_DRAPE / 2
+		for i0 in [N / 4, 3 * N / 4]:
+			var p: Vector3 = grid[i0][jm]
+			var out := Vector3(p.x - c.x, 0, p.z - c.y).normalized()
+			var size := clampi(int(arc / maxf(1.0, txt.length()) * 2.2), 24, 64)
+			_lettering(node, txt.to_upper(), p + out * 0.9, ncol, 0.05, size, atan2(out.x, out.z), "none", "future")
 	# the opening's rim and the hem: slim white bands
 	var rim := SurfaceTool.new()
 	rim.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -4117,8 +4146,10 @@ func _build_shell(layout: Layout) -> void:
 		var b: Vector3 = grid[i + 1][rows - 1]
 		var a0 := Vector3(a.x, 0.0, a.z) - (Vector3(a.x - c.x, 0, a.z - c.y).normalized() * 0.6)
 		var b0 := Vector3(b.x, 0.0, b.z) - (Vector3(b.x - c.x, 0, b.z - c.y).normalized() * 0.6)
+		var hem: float = hems[i]
+		var hem_b: float = hems[(i + 1) % N]
 		var ah := a0 + Vector3(0, hem, 0)
-		var bh := b0 + Vector3(0, hem, 0)
+		var bh := b0 + Vector3(0, hem_b, 0)
 		for v in [a0, b0, bh, a0, bh, ah]:
 			gl.add_vertex(v)
 		if arcs[i] >= next_m:
@@ -4132,6 +4163,36 @@ func _build_shell(layout: Layout) -> void:
 	gmi.material_override = glass
 	node.add_child(gmi)
 	_mm(node, mull, mat(Color(0.85, 0.86, 0.86), 0.5, 0.3))
+
+
+## The steel under a shell: ribs running out from the opening down to the hem
+## every few metres, and two rings tying them (one at the opening's edge, one
+## half way out), drawn as slim beams just under the skin.
+func _shell_steel(node: Node3D, grid: Array, N: int) -> void:
+	var xf: Array[Transform3D] = []
+	var drop := Vector3(0, -0.35, 0)
+	var add := func(a: Vector3, b: Vector3, th: float) -> void:
+		var d := b - a
+		var ln := d.length()
+		if ln < 0.01:
+			return
+		var up := Vector3.UP if absf(d.normalized().y) < 0.99 else Vector3.RIGHT
+		var bs := Basis.looking_at(d / ln, up).scaled(Vector3(th, th, ln))
+		xf.append(Transform3D(bs, (a + b) / 2.0))
+	var rows: int = (grid[0] as Array).size()
+	var step := maxi(2, N / 48)
+	for i in range(0, N, step):
+		for j in rows - 1:
+			add.call(grid[i][j] + drop, grid[i][j + 1] + drop, 0.22)
+	for j in [0, SHELL_ACROSS / 2, SHELL_ACROSS]:
+		for i in N:
+			add.call(grid[i][j] + drop * 1.4, grid[i + 1][j] + drop * 1.4, 0.32 if j == 0 else 0.2)
+	# diagonals between the ribs over the crown (the lattice)
+	for i in range(0, N, step):
+		for j in range(0, SHELL_ACROSS, 2):
+			var i2: int = mini(i + step, N)
+			add.call(grid[i][j] + drop, grid[i2][j + 2] + drop, 0.12)
+	_mm(node, xf, mat(Color(0.72, 0.74, 0.77), 0.45, 0.6))
 
 
 var _cushion_tex: Texture2D

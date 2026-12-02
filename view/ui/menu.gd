@@ -86,6 +86,7 @@ func _main() -> void:
 		_button("Back to the game", _close, true)
 		_button("Save game", _save_screen)
 		_button("Load game", _load_screen)
+		_button("Famous grounds", _famous_screen)
 		_button("Show tips again", func():
 			_close()
 			ui.restart_guide())
@@ -104,6 +105,7 @@ func _main() -> void:
 				_close()
 				ui.open_new_game(), true)
 		_button("Load game", _load_screen)
+		_button("Famous grounds", _famous_screen)
 	_button("Settings", _settings_screen)
 	_button("Credits", _credits_screen)
 	_button("Quit", func(): ui.get_tree().quit())
@@ -195,6 +197,42 @@ func _slot_list(load: bool) -> bool:
 		v.add_child(h)
 	_body.add_child(scroll)
 	return true
+
+
+## Real grounds rebuilt with the game's own pieces (the recreation challenge):
+## open one to walk round it, play on from it, or change it.
+func _famous_screen() -> void:
+	_clear()
+	_title("FAMOUS GROUNDS", "Real stadiums built with the game's own pieces")
+	var list: Array = ui.m.list_famous()
+	if list.is_empty():
+		_body.add_child(ui._label("None here yet.", 13, ui.C_MUTED))
+	for it in list:
+		var e: Dictionary = it
+		var h := HBoxContainer.new()
+		var thumb := String(e["thumb"])
+		if ResourceLoader.exists(thumb) or FileAccess.file_exists(thumb):
+			var tex: Texture2D = load(thumb) if ResourceLoader.exists(thumb) else ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(thumb)))
+			if tex:
+				var tr := TextureRect.new()
+				tr.texture = tex
+				tr.custom_minimum_size = Vector2(120, 68)
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				h.add_child(tr)
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(320, 68)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "%s\n%s" % [e["name"], e["info"]]
+		var path: String = e["path"]
+		b.pressed.connect(func():
+			if ui.m.load_named(path):
+				_close())
+		h.add_child(b)
+		_body.add_child(h)
+	_button("Back", _main)
+	_center()
 
 
 func _settings_screen() -> void:

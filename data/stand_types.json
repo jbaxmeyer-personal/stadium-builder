@@ -1,7 +1,7 @@
 {
   "terrace": {
     "name": "Terrace",
-    "capacity_per_tile": 40,
+    "capacity_per_tile": 52,
     "build_cost_per_place": 100,
     "reference_price": 15,
     "noise": 1.5,
@@ -12,7 +12,7 @@
   },
   "seated": {
     "name": "Seated",
-    "capacity_per_tile": 25,
+    "capacity_per_tile": 33,
     "build_cost_per_place": 250,
     "reference_price": 30,
     "noise": 1.0,
@@ -23,7 +23,7 @@
   },
   "premium": {
     "name": "Premium",
-    "capacity_per_tile": 12,
+    "capacity_per_tile": 16,
     "build_cost_per_place": 1200,
     "reference_price": 80,
     "noise": 0.4,
@@ -34,7 +34,7 @@
   },
   "family": {
     "name": "Family",
-    "capacity_per_tile": 25,
+    "capacity_per_tile": 33,
     "build_cost_per_place": 220,
     "reference_price": 18,
     "noise": 0.6,
@@ -45,7 +45,7 @@
   },
   "safe_standing": {
     "name": "Safe Standing",
-    "capacity_per_tile": 32,
+    "capacity_per_tile": 42,
     "build_cost_per_place": 180,
     "reference_price": 22,
     "noise": 1.8,

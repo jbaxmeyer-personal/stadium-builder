@@ -196,7 +196,8 @@ func test_rain_and_snow_empty_open_stands_but_not_roofed_ones() -> void:
 		var fx := Fixture.make("X")
 		fx.weather = w
 		results[w] = MatchdaySim.run(config, l, c, fx, 3)
-	assert_eq(results["rain"].stands[0]["attendance"], results["clear"].stands[0]["attendance"], "roof keeps them coming")
+	# (no transport here, so the travel cap trims both stands: allow its rounding)
+	assert_almost_eq(int(results["rain"].stands[0]["attendance"]), int(results["clear"].stands[0]["attendance"]), 3, "roof keeps them coming")
 	assert_lt(results["rain"].stands[1]["attendance"], results["clear"].stands[1]["attendance"])
 	assert_lt(results["snow"].stands[1]["attendance"], results["rain"].stands[1]["attendance"])
 
@@ -407,7 +408,9 @@ func _graded(s: Season) -> void:
 		st.roof = "cantilever"
 	for side in ["S", "E", "W"]:
 		var n := Stand.side_length(side, s.layout.pitch)
-		s.layout.stands.append(Stand.make(side, "seated", 0, n, 12))
+		var ns := Stand.make(side, "seated", 0, n, 12)
+		ns.roof = "cantilever"
+		s.layout.stands.append(ns)
 	while s.layout.capacity_total(config) < 30000:
 		for st in s.layout.stands:
 			st.tiers = mini(3, st.tiers + 1)
