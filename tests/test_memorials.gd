@@ -610,3 +610,13 @@ func test_copy_look_to_all_carries_seats_and_lights_but_not_words() -> void:
 	assert_eq(String(s.layout.stands[2].extra("seats")["text"]), "AWAY", "keeps its own words")
 	assert_eq(String(s.layout.stands[1].extra("seats")["pattern"]), "plain", "no words of its own to spell")
 	assert_eq(String(s.layout.stands[1].extra("seats")["color2"]), "ffffff")
+
+
+func test_seat_lettering_position_tier_and_size_validate() -> void:
+	var s := Season.create(config, Layout.create(config, "in"), 1)
+	s.club.cash = 1e9
+	assert_eq(s.build_stand(Stand.make("N", "seated", 0, s.layout.pitch.size.x, 8)), "")
+	assert_eq(s.set_stand_extra(0, "seats", { "pattern": "text", "text": "HOME", "u": 0.25, "tier": -1, "scale": 1.5 }), "")
+	assert_ne(s.set_stand_extra(0, "seats", { "u": 1.5 }), "")
+	assert_ne(s.set_stand_extra(0, "seats", { "tier": 3 }), "")
+	assert_ne(s.set_stand_extra(0, "seats", { "scale": 3.0 }), "")

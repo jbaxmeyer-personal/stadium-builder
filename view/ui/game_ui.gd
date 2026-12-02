@@ -2154,6 +2154,17 @@ func _extras_section(i: int, s: Stand) -> void:
 				st.text_submitted.connect(func(t: String): set_extra.call("seats", { "text": t.strip_edges() }))
 				crow.add_child(st)
 			card_body.add_child(crow)
+			if sp["pattern"] == "text":
+				# where the word goes: along the stand, on which tier, how big
+				card_body.add_child(_slider("Lettering position", 0.0, 1.0, 0.05, float(sp.get("u", 0.5)), func(v: float): set_extra.call("seats", { "u": v })))
+				card_body.add_child(_slider("Lettering size", 0.5, 2.0, 0.1, float(sp.get("scale", 1.0)), func(v: float): set_extra.call("seats", { "scale": v })))
+				if s.tiers > 1:
+					var tiers := ["-1"]
+					var tnames := { "-1": "Every tier" }
+					for t in s.tiers:
+						tiers.append(str(t))
+						tnames[str(t)] = ["Lower", "Middle" if s.tiers > 2 else "Upper", "Upper"][t]
+					card_body.add_child(_chips("Lettering on", tiers, tnames, str(int(sp.get("tier", 0))), func(v: String): set_extra.call("seats", { "tier": int(v) })))
 	card_body = signs_box
 	card_body.add_child(_label("EXTRAS", 11, C_MUTED))
 	var ex := HBoxContainer.new()

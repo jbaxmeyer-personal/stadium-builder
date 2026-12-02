@@ -26,7 +26,7 @@ const EXTRAS := {
 	"clock": { "on": false },
 	"banners": { "on": false },
 	"logo": { "on": false, "size": "M", "where": "centre", "lit": true, "mount": "flat", "light": "", "scale": 0.0 },
-	"seats": { "pattern": "plain", "text": "", "color2": "" },
+	"seats": { "pattern": "plain", "text": "", "color2": "", "u": 0.5, "tier": 0, "scale": 1.0 },
 	"display": { "giant": "auto", "flag": "stripes", "spread": 0.6 },
 	"uplight": { "on": false, "color": "", "spacing": 4.0 },
 	"tier_front": { "style": "paint", "color": "", "text": "" },

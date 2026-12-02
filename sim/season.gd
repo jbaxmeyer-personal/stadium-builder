@@ -1446,6 +1446,13 @@ func set_stand_extra(index: int, key: String, settings: Dictionary) -> String:
 			return "flag size out of range"
 	if settings.has("pattern") and not settings["pattern"] in Stand.SEAT_PATTERNS:
 		return "unknown seat pattern"
+	if key == "seats":
+		if settings.has("u") and (float(settings["u"]) < 0.0 or float(settings["u"]) > 1.0):
+			return "lettering position out of range"
+		if settings.has("tier") and (int(settings["tier"]) < -1 or int(settings["tier"]) > 2):
+			return "lettering tier: -1 (every tier) .. 2"
+		if settings.has("scale") and (float(settings["scale"]) < 0.5 or float(settings["scale"]) > 2.0):
+			return "lettering size out of range"
 	if settings.has("color2") and settings["color2"] != "" and not Color.html_is_valid(settings["color2"]):
 		return "bad colour"
 	if settings.has("text") and String(settings["text"]).length() > 32:
