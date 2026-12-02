@@ -822,8 +822,116 @@ func _update_movers(delta: float) -> void:
 		n.visible = absf(off) < dist * 0.95
 
 
+## Vehicles that really drive on matchdays: in from the street along the
+## access roads to their bay, a wait, and back out to the street.
+## [weakref node, points, cumulative lengths, cycle s, phase s, parked: show at the bay off-matchday]
+var _route_movers: Array = []
+
+
+func _update_route_movers() -> void:
+	for mv in _route_movers:
+		var n: Node3D = (mv[0] as WeakRef).get_ref()
+		if n == null:
+			continue
+		var pts: PackedVector3Array = mv[1]
+		var cum: PackedFloat32Array = mv[2]
+		var total := cum[cum.size() - 1]
+		var dist := total
+		if not matchday_live:
+			n.visible = bool(mv[5])
+		else:
+			n.visible = true
+			var t := fmod(_mover_clock + float(mv[4]), float(mv[3])) / float(mv[3])
+			if t < 0.35:
+				var u := t / 0.35
+				dist = total * (1.0 - pow(1.0 - u, 2.0))        # in from the street, slowing to the bay
+			elif t > 0.68:
+				var u2 := (t - 0.68) / 0.32
+				dist = total * (1.0 - pow(u2, 2.0))             # pulling away, back to the street
+		var i := clampi(cum.bsearch(dist), 1, pts.size() - 1)
+		var f := (dist - cum[i - 1]) / maxf(0.001, cum[i] - cum[i - 1])
+		var p := pts[i - 1].lerp(pts[i], clampf(f, 0.0, 1.0))
+		var dir := (pts[i] - pts[i - 1])
+		dir.y = 0.0
+		if dir.length() > 0.001:
+			n.basis = Basis.looking_at(dir.normalized(), Vector3.UP)
+		n.position = p
+		# out at the street end they turn off into traffic
+		var sc := clampf(dist / 1.2, 0.0, 1.0)
+		n.scale = Vector3.ONE * maxf(0.001, sc)
+
+
+## The way a vehicle drives from the street to `bay` (world): along the
+## club's access roads (or straight off the street if the bay is on the
+## boundary). Empty if there's no road to it.
+func _vehicle_route(f: Facility, ft: FacilityType, bay: Vector3, bay_dir := Vector3.ZERO) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var lay: Layout = _layout_ref
+	if lay == null:
+		return out
+	var pl := lay.plot
+	var on_edge := func(t: Vector2i) -> bool: return t.x == pl.position.x or t.y == pl.position.y or t.x == pl.end.x - 1 or t.y == pl.end.y - 1
+	var walk := {}
+	for t in f.tiles(ft):
+		walk[t] = true
+	for t in lay.site:
+		if String(lay.site[t]) == "road":
+			walk[t] = true
+	var start := Vector2i(floori(bay.x), floori(bay.z))
+	if not walk.has(start):
+		start = f.tiles(ft)[0]
+	var prev := { start: start }
+	var queue: Array[Vector2i] = [start]
+	var head := 0
+	var goal := Vector2i(-99999, 0)
+	while head < queue.size():
+		var p := queue[head]
+		head += 1
+		if on_edge.call(p):
+			goal = p
+			break
+		for d in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+			var n: Vector2i = p + d
+			if walk.has(n) and not prev.has(n):
+				prev[n] = p
+				queue.append(n)
+	if goal.x == -99999:
+		return out
+	var tiles: Array[Vector2i] = []
+	var c := goal
+	while true:
+		tiles.append(c)
+		if c == start:
+			break
+		c = prev[c]
+	# out on the street: which way is outside, and along the street from there
+	var normal := Vector2(0, -1) if goal.y == pl.position.y else (Vector2(0, 1) if goal.y == pl.end.y - 1 else (Vector2(-1, 0) if goal.x == pl.position.x else Vector2(1, 0)))
+	var edge := Vector2(goal) + Vector2(0.5, 0.5)
+	var street := edge + normal * 2.6
+	var along := Vector2(-normal.y, normal.x)
+	var y := 0.06
+	out.append(Vector3(street.x + along.x * 9.0, y, street.y + along.y * 9.0))
+	out.append(Vector3(street.x, y, street.y))
+	for t in tiles:
+		out.append(Vector3(t.x + 0.5, y, t.y + 0.5))
+	if bay_dir != Vector3.ZERO:
+		# pull in alongside the kerb: the last stretch runs along the bay
+		var a := Vector3(bay_dir.x, 0.0, bay_dir.z).normalized()
+		out.append(Vector3(bay.x, y, bay.z) - a * 2.4)
+	out.append(Vector3(bay.x, y, bay.z))
+	return out
+
+
+func _add_route_mover(node: Node3D, route: PackedVector3Array, cycle: float, phase: float, parked: bool) -> void:
+	var cum := PackedFloat32Array([0.0])
+	for i in range(1, route.size()):
+		cum.append(cum[i - 1] + route[i].distance_to(route[i - 1]))
+	_route_movers.append([weakref(node), route, cum, cycle, phase, parked])
+
+
 func _process(delta: float) -> void:
 	_update_movers(delta)
+	_update_route_movers()
 	if _led_boards.is_empty() and _tier_leds.is_empty():
 		return
 	_led_clock += delta * (1.0 if matchday_live else 0.35)
@@ -3216,6 +3324,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	_corner_tiers.clear()
 	_tier_leds.clear()
 	_movers.clear()
+	_route_movers.clear()
 	_match_cars.clear()
 	for st in layout.stands:
 		if st.is_corner():
@@ -8554,6 +8663,19 @@ func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 			_car_surface = f.opt(ft, "surface")
 			_car_rows(g, w, d, 0.03, rng, 0.9, true, Vector3.ZERO, true)
 			_car_surface = "asphalt"
+			# matchday: cars turning in off the street, finding a space and (later) leaving
+			for k in 4:
+				var bay: Vector3 = g.global_transform * Vector3(rng.randf_range(0.8, w - 0.8), 0.0, rng.randf_range(0.8, d - 0.8))
+				var route := _vehicle_route(f, ft, bay)
+				if route.size() < 2:
+					break
+				var kind: String = CAR_KINDS[rng.randi_range(0, CAR_KINDS.size() - 1)]
+				var car := Node3D.new()
+				var sc := Kenney.scale_to(kind, 1.15)
+				var cm := Kenney.batch(kind, [Transform3D(Basis().scaled(Vector3(sc, sc, sc)).rotated(Vector3.UP, PI), Vector3.ZERO)])
+				car.add_child(cm)
+				_outside.add_child(car)
+				_add_route_mover(car, route, 9.0 + k * 1.7, k * 2.3, false)
 			if f.opt(ft, "trees") == "yes":
 				# trees along the edges in little islands
 				var tt: Array[Transform3D] = []
@@ -8780,10 +8902,24 @@ func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 			var glass := mat(Color(0.2, 0.28, 0.34), 0.05, 0.4)
 			for k in 3:
 				var cx := 0.6 + k * 1.1
-				box(g, Vector3(cx, 0.08, 0.85), Vector3(cx + 0.9, 0.38, 1.3), cab)
-				box(g, Vector3(cx + 0.15, 0.38, 0.88), Vector3(cx + 0.7, 0.62, 1.27), cab)
-				box(g, Vector3(cx + 0.18, 0.42, 0.87), Vector3(cx + 0.67, 0.58, 1.28), glass)
-				box(g, Vector3(cx + 0.38, 0.62, 1.0), Vector3(cx + 0.52, 0.68, 1.15), mat(Color(1.0, 0.8, 0.2), 0.4, 0.0, 1.2))
+				var cabg := Node3D.new()
+				var bay: Vector3 = g.global_transform * Vector3(cx + 0.45, 0.0, 1.07)
+				var route := _vehicle_route(f, ft, bay, g.global_transform.basis.x) if k > 0 else PackedVector3Array()
+				var hold: Node3D = g
+				var o := Vector3(cx, 0, 0.85)
+				if route.size() >= 2:
+					# cabs come and go from the rank; the first one waits
+					_outside.add_child(cabg)
+					var inner := Node3D.new()
+					inner.rotation.y = PI / 2.0
+					cabg.add_child(inner)
+					hold = inner
+					o = Vector3(-0.45, 0, -0.22)
+					_add_route_mover(cabg, route, 11.0 + k * 2.0, k * 4.0, true)
+				box(hold, o + Vector3(0, 0.08, 0), o + Vector3(0.9, 0.38, 0.45), cab)
+				box(hold, o + Vector3(0.15, 0.38, 0.03), o + Vector3(0.7, 0.62, 0.42), cab)
+				box(hold, o + Vector3(0.18, 0.42, 0.02), o + Vector3(0.67, 0.58, 0.43), glass)
+				box(hold, o + Vector3(0.38, 0.62, 0.15), o + Vector3(0.52, 0.68, 0.3), mat(Color(1.0, 0.8, 0.2), 0.4, 0.0, 1.2))
 		"bus_stop":
 			# a matchday shuttle lay-by: paving, two shelters, the stop sign, and
 			# buses in club livery queued at the kerb
@@ -8809,10 +8945,21 @@ func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 			box(g, Vector3(w / 2.0 - 0.1, 0.88, 0.54), Vector3(w / 2.0 + 0.14, 1.06, 0.6), mat(Color(0.85, 0.12, 0.12), 0.5))
 			_lettering(g, "SHUTTLE", Vector3(w / 2.0 + 0.02, 0.97, 0.61), Color.WHITE, 0.0025, 24)
 			for k in 2:
+				var bay: Vector3 = g.global_transform * Vector3(0.3 + k * 2.8 + 1.2, 0.0, 0.85 + 0.27)
+				var route := _vehicle_route(f, ft, bay, g.global_transform.basis.x)
 				var bus := Node3D.new()
-				g.add_child(bus)
-				_bus(bus, Vector3(0.3 + k * 2.8, 0.0, 0.85))
-				_movers.append([weakref(bus), Vector3(1, 0, 0), 14.0, 14.0 + k * 5.0])
+				if route.size() >= 2:
+					# a bus that really drives in off the street and back out
+					var inner := Node3D.new()
+					bus.add_child(inner)
+					_bus(inner, Vector3(-1.2, 0.0, -0.27))
+					inner.rotation.y = PI / 2.0
+					_outside.add_child(bus)
+					_add_route_mover(bus, route, 16.0 + k * 3.0, k * 7.0, true)
+				else:
+					g.add_child(bus)
+					_bus(bus, Vector3(0.3 + k * 2.8, 0.0, 0.85))
+					_movers.append([weakref(bus), Vector3(1, 0, 0), 14.0, 14.0 + k * 5.0])
 # --- underground -------------------------------------------------------------------
 
 const UNDER_Y := -3.4
