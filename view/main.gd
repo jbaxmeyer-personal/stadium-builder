@@ -1270,11 +1270,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode >= KEY_1 and event.keycode <= KEY_4:
 		bookmark(event.keycode - KEY_1 + 1, event.ctrl_pressed)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H and not event.ctrl_pressed:
-		# photo mode: hide every bit of interface (H again brings it back)
-		ui.visible = not ui.visible
-		renderer.clear_overlay()
-		if not ui.visible:
-			print("photo mode: press H to bring the interface back")
+		set_photo_mode(not photo_mode)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and photo_mode:
+		set_photo_mode(false)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if tool == "select" and selected < 0 and selected_fac < 0:
 			ui.open_menu(true)   # nothing in hand: the pause menu
@@ -1481,8 +1479,35 @@ func _mouse_tile(pos: Vector2) -> Vector2i:
 	return best
 
 
+## Photo mode: no interface, labels, markers or hover highlights; H (or Esc)
+## brings everything back as it was.
+var photo_mode := false
+var _photo_saved := {}
+
+
+func set_photo_mode(on: bool) -> void:
+	if on == photo_mode:
+		return
+	photo_mode = on
+	if on:
+		_photo_saved = { "labels": renderer.show_stand_labels, "problems": renderer.show_problems }
+		renderer.show_stand_labels = false
+		renderer.show_problems = false
+		ui.visible = false
+		renderer.clear_overlay()
+	else:
+		renderer.show_stand_labels = bool(_photo_saved.get("labels", false))
+		renderer.show_problems = bool(_photo_saved.get("problems", false))
+		ui.visible = true
+	_world_sig = 0
+	_refresh()
+
+
 func _update_hover() -> void:
 	if _drag != "":
+		return
+	if photo_mode:
+		renderer.clear_overlay()   # a clean picture: no hover highlights
 		return
 	ui.hover_tip("")
 	if not game.layout.in_plot(hover):

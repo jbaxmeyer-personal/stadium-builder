@@ -1647,6 +1647,14 @@ func _stand_card(i: int) -> void:
 				m._report_err(g.copy_stand_look(jj, i))
 				m._refresh())
 		card_body.add_child(cp)
+		var all := Button.new()
+		all.text = "Use this look on every stand"
+		all.add_theme_font_size_override("font_size", 12)
+		all.tooltip_text = "Copy this stand's roof, materials, colours, seats, lights and details onto every other stand and corner (each keeps its own words)"
+		all.pressed.connect(func():
+			m._report_err(g.copy_look_to_all(i))
+			m._refresh())
+		card_body.add_child(all)
 	var roof_cost: float = s.capacity(m.config.stand_type(s.type_id)) * m.config.num("layout/roof_cost_per_place")
 	card_body.add_child(_label("ROOF", 11, C_MUTED))
 	if s.roof == "open":
@@ -2806,6 +2814,13 @@ func _build_tools() -> void:
 		m._refresh())
 	view.call("town", "Hide town", "Hide the town, trees and traffic: focus on the ground (and faster)", func(on: bool): m.renderer.set_surroundings_visible(not on))
 	view.call("walk", "Walk routes", "The routes fans walk from car parks, stops, stations and the town to the gates (green short, red long)", func(_on: bool): m.toggle_walk_info())
+	var photo := Button.new()
+	photo.text = "Photo"
+	photo.tooltip_text = "Photo mode: hide the interface, labels and highlights for a clean picture (H or Esc to come back, F12 saves a screenshot)"
+	photo.custom_minimum_size = Vector2(0, 34)
+	photo.add_theme_font_size_override("font_size", 12)
+	photo.pressed.connect(func(): m.set_photo_mode(true))
+	h.add_child(photo)
 	view.call("needs", "Needs", "Where fans went without food, drinks, toilets or the shop at the last home match (green served, red went without)", func(on: bool):
 		if on != (m.needs_kind != ""):
 			m.show_needs_map("food" if on else ""))

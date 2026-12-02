@@ -969,9 +969,24 @@ func copy_stand_look(from_index: int, to_index: int) -> String:
 	if e != "":
 		return e
 	dst.facade = src.facade
-	for key in ["paint", "roof_shape", "detail", "logo"]:
+	for key in ["paint", "roof_shape", "detail", "logo", "uplight", "windows", "split", "age", "display"]:
 		if src.extras.has(key):
 			dst.extras[key] = (src.extras[key] as Dictionary).duplicate(true)
+		else:
+			dst.extras.erase(key)
+	# seat pattern and colours, tier fronts and entrances: the look, but each
+	# stand keeps its own words
+	for key in ["seats", "tier_front", "entrances"]:
+		if src.extras.has(key):
+			var d: Dictionary = (src.extras[key] as Dictionary).duplicate(true)
+			var own: Dictionary = dst.extras.get(key, {})
+			if own.has("text"):
+				d["text"] = own["text"]
+			else:
+				d.erase("text")
+			if key == "seats" and String(d.get("pattern", "")) == "text" and String(d.get("text", "")) == "":
+				d["pattern"] = "plain"   # no words of its own to spell
+			dst.extras[key] = d
 		else:
 			dst.extras.erase(key)
 	if src.extras.has("name"):
@@ -983,6 +998,16 @@ func copy_stand_look(from_index: int, to_index: int) -> String:
 			else:
 				nm.erase(k)
 		dst.extras["name"] = nm
+	return ""
+
+
+## Give every other stand and corner this stand's look. Returns "" or the first problem.
+func copy_look_to_all(from_index: int) -> String:
+	for j in layout.stands.size():
+		if j != from_index:
+			var e := copy_stand_look(from_index, j)
+			if e != "":
+				return e
 	return ""
 
 

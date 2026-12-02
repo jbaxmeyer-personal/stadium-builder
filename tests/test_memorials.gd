@@ -593,3 +593,20 @@ func test_sandbox_never_runs_out_and_unlocks_everything() -> void:
 	assert_gt(s.club.cash, 1e9)
 	var back := ClubState.from_dict(JSON.parse_string(JSON.stringify(s.club.to_dict())), config)
 	assert_true(back.sandbox)
+
+
+func test_copy_look_to_all_carries_seats_and_lights_but_not_words() -> void:
+	var s := Season.create(config, Layout.create(config, "in"), 1)
+	s.club.cash = 1e9
+	s.club.peak_fanbase = 1e9
+	var p := s.layout.pitch
+	for side in ["N", "S", "E", "W"]:
+		assert_eq(s.build_stand(Stand.make(side, "seated", 0, Stand.side_length(side, p), 4)), "")
+	assert_eq(s.set_stand_extra(0, "seats", { "pattern": "text", "text": "HOME", "color2": "ffffff" }), "")
+	assert_eq(s.set_stand_extra(0, "uplight", { "on": true, "color": "ff0000" }), "")
+	assert_eq(s.set_stand_extra(2, "seats", { "text": "AWAY" }), "")
+	assert_eq(s.copy_look_to_all(0), "")
+	assert_true(bool(s.layout.stands[3].extra("uplight")["on"]))
+	assert_eq(String(s.layout.stands[2].extra("seats")["text"]), "AWAY", "keeps its own words")
+	assert_eq(String(s.layout.stands[1].extra("seats")["pattern"]), "plain", "no words of its own to spell")
+	assert_eq(String(s.layout.stands[1].extra("seats")["color2"]), "ffffff")
