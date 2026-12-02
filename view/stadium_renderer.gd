@@ -3845,6 +3845,14 @@ func _seat_color_raw(s: Stand) -> Color:
 
 
 ## Cladding for a stand's outer walls. `trim` = the end walls.
+## The finish for a stand's end walls and the clad back of its roof: the
+## wall's own style, unless the player painted the trim on purpose.
+func _ends_mat(s: Stand) -> StandardMaterial3D:
+	if String(_paint.get("trim_mat", "")) != "" or _pc("trim").r >= 0.0:
+		return facade_mat(s, true)
+	return facade_mat(s)
+
+
 func facade_mat(s: Stand, trim := false) -> StandardMaterial3D:
 	var fin := String(_paint.get("trim_mat" if trim else "wall_mat", ""))
 	if fin != "":
@@ -3945,7 +3953,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	var dark := mat(C_CONCRETE_DARK, 0.9)
 	# back wall (glazed hospitality for premium) and end walls
 	var wall_m := facade_mat(s)
-	dark = facade_mat(s, true)
+	dark = _ends_mat(s)
 	var stacked := s.facade == "stacked"
 	if stacked and s.tiers <= 1:
 		_stacked_back(fr, s, L, -D / 2.0, top + 1.1)
@@ -4161,7 +4169,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			# top to meet the roof, in the wall's finish (Allianz Arena)
 			_tyre_skin(roof, s, L, -D / 2.0, by)
 		elif gap > 0.1:
-			var bm: Material = facade_mat(s, true) if String(_rs["back"]) == "closed" else mat(Color(0.6, 0.72, 0.8), 0.05, 0.3, 0.0, 0.45)
+			var bm: Material = _ends_mat(s) if String(_rs["back"]) == "closed" else mat(Color(0.6, 0.72, 0.8), 0.05, 0.3, 0.0, 0.45)
 			lbox(roof, Vector3(0, top + 1.1 + gap / 2.0, -D / 2.0 + 0.08), Vector3(L, gap, 0.1), bm)
 	# remember the roof's front edge (for lamps fitted along it)
 	if s.roof != "open":
