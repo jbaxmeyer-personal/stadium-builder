@@ -219,6 +219,16 @@
       "name": "Lamp with banners",
       "group": "green",
       "cost": 420
+    },
+    "bank": {
+      "name": "Grass bank",
+      "group": "green",
+      "cost": 400
+    },
+    "bank_high": {
+      "name": "High grass bank",
+      "group": "green",
+      "cost": 900
     }
   }
 }

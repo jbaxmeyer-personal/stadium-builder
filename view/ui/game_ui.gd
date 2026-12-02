@@ -29,8 +29,8 @@ const DOCK := {
 		["bowl", "In the bowl", "bowl_cat", ["video_board", "ribbon_board", "scoreboard", "sound_system", "exec_boxes", "press_box", "directors_box", "access_platform"]],
 		["transport", "Transport", "transport_cat", ["car_park", "multi_storey", "bus_stop", "taxi_rank", "train_station", "entrance"]],
 		["site", "Roads & paths", "road_cat", ["road", "path_poured", "path_concrete", "path_brick", "path_cobble", "path_gravel", "path_setts", "path_tarmac", "path_resin", "path_timber", "path_herringbone", "path_stretcher", "path_basket"]],
-		["green", "Landscaping", "green_cat", ["tree_oak", "tree_birch", "tree_pine", "tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bench_stone", "bin", "lamp", "lamp_heritage", "lamp_banner", "flagpole", "flagpole_stripes", "fence", "fence_palisade", "wall_brick", "lawn_stripes", "bike_rack", "bollards", "planter", "signpost"]],
-		["around", "Around", "around_cat", ["clubhouse", "tea_bar", "statue", "memorial", "club_gates", "ground_sign", "atrium", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "ticket_office", "museum", "hotel"]],
+		["green", "Landscaping", "green_cat", ["tree_oak", "tree_birch", "tree_pine", "tree_plane", "tree_poplar", "tree_fir", "tree_bush", "hedge", "hedge_tall", "hedge_wild", "flowers", "flowers_club", "bench", "bench_stone", "bin", "lamp", "lamp_heritage", "lamp_banner", "flagpole", "flagpole_stripes", "fence", "fence_palisade", "wall_brick", "lawn_stripes", "bank", "bank_high", "bike_rack", "bollards", "planter", "signpost"]],
+		["around", "Around", "around_cat", ["clubhouse", "tea_bar", "statue", "memorial", "club_gates", "ground_sign", "footbridge", "atrium", "fountain", "fan_park", "training_pitch", "score_tower", "megastore", "offices", "academy", "ticket_office", "museum", "hotel"]],
 		["land", "Land", "land_cat", ["land_N", "land_S", "land_E", "land_W"]],
 		["looks", "Looks", "looks_cat", []],
 	],
@@ -762,7 +762,7 @@ func _looks_tray() -> void:
 		["AD BOARDS", Layout.AD_BOARDS, func(v: String): m.game.set_pitchside("ad_boards", v), m.game.layout.ad_boards,
 			{ "none": "None", "rainbow": "Mixed ads", "club": "Club colours", "sponsor": "One sponsor", "dark": "Dark", "led": "LED (moving)" }, "ads_"],
 		["DUGOUTS", Layout.DUGOUTS, func(v: String): m.game.set_pitchside("dugout", v), m.game.layout.dugout,
-			{ "none": "None", "perspex": "Perspex", "brick": "Brick", "stadium": "Modern" }, "dug_"],
+			{ "none": "None", "perspex": "Perspex", "brick": "Brick", "stadium": "Modern", "sunken": "Sunken" }, "dug_"],
 		["DUGOUT SIDE", ["S", "N"], func(v: String): m.game.layout.dugout_side = v, m.game.layout.dugout_side, { "S": "Near side", "N": "Far side" }, "dugside_"],
 		["PITCH CARE", ["none", "sprinklers", "lights", "covers"], func(v: String): m._report_err(m.game.set_pitch_care(v, m.game.layout.heating)), m.game.layout.pitch_care, { "none": "Nothing", "sprinklers": "Sprinklers", "lights": "Grow lights", "covers": "Frost covers" }, "care_"],
 		["PITCH HEATING", ["off", "on"], func(v: String): m._report_err(m.game.set_pitch_care(m.game.layout.pitch_care, v == "on")), "on" if m.game.layout.heating else "off", { "off": "None", "on": "Undersoil heating" }, "heat_"],
@@ -1776,6 +1776,10 @@ func _stand_card(i: int) -> void:
 		card_body.add_child(_chips("Seats", Stand.SEAT_STYLES, { "tipup": "Tip-up", "bucket": "Bucket", "padded": "Padded", "bench": "Bench" }, String(dt["seat_style"]), func(v: String): set_dt.call({ "seat_style": v })))
 		if String(dt["seat_style"]) != "bench":
 			card_body.add_child(_chips("Backs", Stand.SEAT_BACKS, { "low": "Low", "standard": "Standard", "high": "High" }, String(dt["back"]), func(v: String): set_dt.call({ "back": v })))
+	if Layout.internal_concourse(s, m.config) and not s.is_corner():
+		var ob := _chips("Concourse", ["closed", "open"], { "closed": "Walled in", "open": "Open on columns" }, "open" if bool(dt.get("open_back", false)) else "closed", func(v: String): set_dt.call({ "open_back": v == "open" }))
+		ob.tooltip_text = "Stand the back of the stand on columns at ground level, so the concourse under the seats shows"
+		card_body.add_child(ob)
 	card_body.add_child(_chips("Front edge", ["wall", "glass", "rail"], { "wall": "Low wall", "glass": "Glass", "rail": "Railing" }, String(dt.get("front_style", "wall")), func(v: String): set_dt.call({ "front_style": v })))
 	if s.type_id == "premium":
 		var bx: bool = dt["boxes"]

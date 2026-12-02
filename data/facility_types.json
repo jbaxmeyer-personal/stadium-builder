@@ -940,5 +940,29 @@
     "per_ground": true,
     "side_only": true,
     "tip": "Where the teams walk out, through the front of a side stand. Every ground needs one. Takes the seats above it."
+  },
+  "footbridge": {
+    "name": "Footbridge",
+    "kind": "attraction",
+    "layer": "outside",
+    "size": [
+      2,
+      7
+    ],
+    "build_cost": 60000,
+    "upkeep_per_match": 30,
+    "mood_bonus": 0.05,
+    "coverage": 1000000000,
+    "power": 0,
+    "styles": [
+      "steel",
+      "concrete",
+      "arch"
+    ],
+    "options": {
+      "text": [
+        ""
+      ]
+    }
   }
 }

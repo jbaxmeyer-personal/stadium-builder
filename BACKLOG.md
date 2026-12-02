@@ -65,7 +65,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 55. [x] Rounded corners: radius slider
 56. [x] Stand height: extra plinth so the first row sits higher (sunken pitch look)
 57. [x] Stand steepness (rake) slider
-58. [ ] Concourse under the stand visible through gaps (open concourse) or closed
+58. [x] Concourse under the stand visible through gaps (open concourse) or closed
 59. [x] Back of stand: glass atrium, open steel, brick, painted
 60. [x] Gable ends on classic roofs: open, boarded, glazed, club colour
 61. [x] Shed roof: column spacing, column colour, roof colour
@@ -172,7 +172,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 156. [x] Rotate placed buildings (90° steps)
 157. [x] Move placed pieces (pick up and drop) instead of demolish and rebuild
 158. [x] Drag to place several of a piece in a row
-159. [ ] Terrain: raise/lower land (embankments for banks)
+159. [x] Terrain: raise/lower land (embankments for banks). Landscaping > Grass bank / High grass bank: banks run together into smooth mounds that slope down to the grass
 160. [x] Ground decals: puddles, oil stains, worn grass by paths
 
 ## 6. Life on matchday
@@ -338,9 +338,9 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 308. [x] External ramp towers round the outside of the bowl; big visible stair cylinders
 309. [x] Full-facade murals
 310. [x] Memorial gardens, named gates, statue poses and plaques
-311. [~] Bridges to entrances (to do); railway line neighbour (done)
+311. [x] Bridges to entrances (to do); railway line neighbour (done)
 312. [x] Buildings placed in a corner of the bowl (cottage, scoreboard tower)
-313. [ ] Dugouts set into a bank or stand front
+313. [x] Dugouts set into a bank or stand front. Pitch > Dugouts > Sunken
 314. [x] Scoreboard on a post; hoardings on a rail
 315. [x] Hard standing path round the pitch
 316. [x] Denser crowds on safe standing for Yellow-Wall scale

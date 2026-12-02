@@ -1081,6 +1081,17 @@ func _build_pitchside(layout: Layout) -> void:
 			lbox(g, Vector3(-1.0 + i * 0.4, 0.12, -0.38), Vector3(0.3, 0.06, 0.2), seat_m)
 			lbox(g, Vector3(-1.0 + i * 0.4, 0.24, -0.47), Vector3(0.3, 0.2, 0.04), seat_m)
 		match layout.dugout:
+			"sunken":
+				# dug into the ground in front of the stand: concrete walls going
+				# down, steps, the bench below pitch level and a flat roof at grass height
+				var conc := tex_mat("rough_concrete", Color(0.62, 0.62, 0.6), 1.0, true)
+				lbox(g, Vector3(0, -0.25, -0.62), Vector3(2.7, 0.7, 0.08), conc)
+				for e in [-1, 1]:
+					lbox(g, Vector3(e * 1.32, -0.25, -0.3), Vector3(0.08, 0.7, 0.7), conc)
+				lbox(g, Vector3(0, -0.58, -0.3), Vector3(2.6, 0.04, 0.66), mat(Color(0.22, 0.22, 0.24), 0.8))
+				lbox(g, Vector3(0, 0.12, -0.34), Vector3(2.8, 0.06, 0.78), mat(dug_c, 0.5))
+				for stp in 3:
+					lbox(g, Vector3(1.0, -0.45 + stp * 0.15, -0.05 + stp * 0.08), Vector3(0.5, 0.05, 0.16), conc)
 			"brick":
 				# old-school sunken brick dugout with a flat roof
 				var brick := tex_mat("red_brick_03", Color.WHITE, 1.0)
@@ -2899,6 +2910,49 @@ func _build_site_surfaces(layout: Layout, site: Dictionary, surf: Dictionary) ->
 				box(_land, Vector3(x0, -0.01, y), Vector3(x, 0.03 if kind == "road" else 0.04, y + 1), surf[kind], false)
 
 
+## Grass banks: every bank tile raises the ground; each corner of the mesh
+## takes the mean height of the four tiles round it, so neighbouring banks run
+## together into one smooth mound and the edges slope down to the grass.
+const BANK_H := { "bank": 1.3, "bank_high": 2.6 }
+
+
+func _build_banks(layout: Layout, site: Dictionary) -> void:
+	var tiles: Array[Vector2i] = []
+	for t in site:
+		if BANK_H.has(String(site[t])):
+			tiles.append(t)
+	if tiles.is_empty():
+		return
+	var h := func(t: Vector2i) -> float:
+		return float(BANK_H.get(String(site.get(t, "")), 0.0))
+	var corner := func(x: int, y: int) -> float:
+		return (float(h.call(Vector2i(x - 1, y - 1))) + float(h.call(Vector2i(x, y - 1))) + float(h.call(Vector2i(x - 1, y))) + float(h.call(Vector2i(x, y)))) / 4.0
+	# one ring of tiles round the banks too, so the slope runs down onto the grass
+	var cover := {}
+	for t in tiles:
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				cover[t + Vector2i(dx, dy)] = true
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t in cover:
+		var tt: Vector2i = t
+		var a := Vector3(tt.x, float(corner.call(tt.x, tt.y)) + 0.02, tt.y)
+		var b := Vector3(tt.x + 1, float(corner.call(tt.x + 1, tt.y)) + 0.02, tt.y)
+		var c := Vector3(tt.x + 1, float(corner.call(tt.x + 1, tt.y + 1)) + 0.02, tt.y + 1)
+		var d := Vector3(tt.x, float(corner.call(tt.x, tt.y + 1)) + 0.02, tt.y + 1)
+		if a.y + b.y + c.y + d.y < 0.1:
+			continue
+		for v in [a, b, c, a, c, d]:
+			st.set_uv(Vector2(v.x, v.z) / 3.0)
+			st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = tex_mat("grass_ground", Color(0.27, 0.4, 0.17), 3.0, true)
+	_land.add_child(mi)
+
+
 func _build_site_rest(layout: Layout, config: SimConfig, site: Dictionary) -> void:
 	# kerbs where a road or path meets grass
 	var kerb: Array[Transform3D] = []
@@ -2916,6 +2970,7 @@ func _build_site_rest(layout: Layout, config: SimConfig, site: Dictionary) -> vo
 			var o: Vector3 = d[1]
 			var along_x: bool = not d[2]
 			kerb.append(Transform3D(Basis().scaled(Vector3(1.0 if along_x else kw, kh, kw if along_x else 1.0)), Vector3(t.x + o.x, 0.04, t.y + o.z)))
+	_build_banks(layout, site)
 	match layout.kerb_style:
 		"none":
 			pass
@@ -4359,7 +4414,9 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		_stacked_back(fr, s, L, -D / 2.0, top + 1.1)
 	else:
 		var wh := _wall_h(s, top)
-		lbox(fr, Vector3(0, wh / 2.0, -D / 2.0 + 0.03), Vector3(L, wh, 0.06), wall_m)   # thin, so the back row fits
+		var ob := _open_base(s)
+		lbox(fr, Vector3(0, (wh + ob) / 2.0, -D / 2.0 + 0.03), Vector3(L, wh - ob, 0.06), wall_m)   # thin, so the back row fits
+		_open_columns(fr, s, L, -D / 2.0 + 0.03, ob)
 		_skin_lining(fr, L, -D / 2.0 + 0.09, top, wh)
 	if s.tiers <= 1 and not stacked:
 		_facade_detail(fr, s, L, -D / 2.0, _wall_h(s, top), is_main)
@@ -4477,7 +4534,9 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			_stacked_back(fr, s, L, bz - 0.07, top + 1.1)
 		else:
 			var wh := _wall_h(s, top)
-			lbox(fr, Vector3(0, wh / 2.0, bz), Vector3(L, wh, 0.14), wall_m)
+			var ob := _open_base(s)
+			lbox(fr, Vector3(0, (wh + ob) / 2.0, bz), Vector3(L, wh - ob, 0.14), wall_m)
+			_open_columns(fr, s, L, bz, ob)
 			_skin_lining(fr, L, bz + 0.1, top, wh)
 			_facade_detail(fr, s, L, bz - 0.07, wh, is_main)
 		for e in [-1, 1]:
@@ -5694,6 +5753,27 @@ func _heritage_row(fr: Node3D, bays: int, bw: float, L: float, wy: float, wh: fl
 			fr.add_child(mi)
 
 
+## An open concourse: the back of the stand stands on columns at ground level,
+## so you see into the concourse under the raised rows (only where there is one).
+func _open_base(s: Stand) -> float:
+	if not bool(s.extra("detail").get("open_back", false)) or _config == null:
+		return 0.0
+	if not Layout.internal_concourse(s, _config):
+		return 0.0
+	return 2.6
+
+
+func _open_columns(fr: Node3D, s: Stand, L: float, z: float, ob: float) -> void:
+	if ob <= 0.0:
+		return
+	var cm := tex_mat("rough_concrete", Color(0.7, 0.7, 0.68), 2.0, true)
+	var x := -L / 2.0 + 0.2
+	while x <= L / 2.0:
+		lbox(fr, Vector3(x, ob / 2.0, z), Vector3(0.32, ob, 0.32), cm)
+		x += 3.0
+	lbox(fr, Vector3(0, ob + 0.15, z), Vector3(L, 0.3, 0.3), cm)   # the beam the wall stands on
+
+
 func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main := false) -> void:
 	if String(_paint.get("wall_mat", "")).begins_with("etfe"):
 		return   # the cushions are the whole facade: no plinth, fins or bands over them
@@ -5707,9 +5787,10 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	var band_c := _pc("band")
 	if band_c.r >= 0.0:
 		club_c = band_c
-	# plinth: a heavier base course along the bottom
-	lbox(fr, Vector3(0, 0.6, out - 0.02), Vector3(L + 0.04, 1.2, 0.14), plinth_m)
-	lbox(fr, Vector3(0, 1.22, out - 0.05), Vector3(L + 0.06, 0.06, 0.2), joint)
+	# plinth: a heavier base course along the bottom (none where it stands open on columns)
+	if _open_base(s) <= 0.0:
+		lbox(fr, Vector3(0, 0.6, out - 0.02), Vector3(L + 0.04, 1.2, 0.14), plinth_m)
+		lbox(fr, Vector3(0, 1.22, out - 0.05), Vector3(L + 0.06, 0.06, 0.2), joint)
 	match s.facade:
 		"ribs":
 			# great concrete ribs leaning out from the wall and curling up over
@@ -9158,6 +9239,56 @@ func _build_bowl_item(f: Facility, ft: FacilityType, s: Stand, pitch: Rect2i) ->
 
 # --- outside -----------------------------------------------------------------------
 
+## A footbridge to an entrance over a road or railway: ramps up at each end,
+## a level deck in the middle on piers, railings, and the club's name along it.
+func _footbridge(g: Node3D, f: Facility, ft: FacilityType, w: float, d: float) -> void:
+	var style := f.style if f.style != "" else "steel"
+	var deck_h := 4.2
+	var ramp := d * 0.3
+	var deck_m: Material = tex_mat("rough_concrete", Color(0.72, 0.72, 0.7), 1.0, true)
+	var steel := mat(_club.primary_color.darkened(0.2) if style == "steel" else Color(0.75, 0.76, 0.78), 0.45, 0.6)
+	var cx := w / 2.0
+	# ramps and deck as one run of slabs
+	var pts := [Vector3(cx, 0.05, 0.0), Vector3(cx, deck_h, ramp), Vector3(cx, deck_h, d - ramp), Vector3(cx, 0.05, d)]
+	for k in 3:
+		var a: Vector3 = pts[k]
+		var b: Vector3 = pts[k + 1]
+		# the walking surface: a slab sloping (or level) from a to b, full width
+		var seg := b - a
+		var slab := lbox(g, (a + b) / 2.0, Vector3(w * 0.9, 0.2, seg.length()), deck_m)
+		slab.rotation.x = -atan2(seg.y, seg.z)
+		# railings both sides
+		for e in [-1.0, 1.0]:
+			var off := Vector3(e * w * 0.44, 0.0, 0.0)
+			_beam(g, a + off + Vector3(0, 1.0, 0), b + off + Vector3(0, 1.0, 0), 0.06, steel)
+			var n := maxi(1, int(a.distance_to(b) / 1.2))
+			for i in n + 1:
+				var q := a.lerp(b, float(i) / n) + off
+				lbox(g, q + Vector3(0, 0.5, 0), Vector3(0.05, 1.0, 0.05), steel)
+	# piers under the deck, or an arch spanning it
+	if style == "arch":
+		var segs := 10
+		for i in segs:
+			var t0 := float(i) / segs
+			var t1 := float(i + 1) / segs
+			var p0 := Vector3(cx, deck_h + 2.2 * sin(PI * t0), ramp + (d - 2.0 * ramp) * t0)
+			var p1 := Vector3(cx, deck_h + 2.2 * sin(PI * t1), ramp + (d - 2.0 * ramp) * t1)
+			for e in [-1.0, 1.0]:
+				_beam(g, p0 + Vector3(e * w * 0.45, 0, 0), p1 + Vector3(e * w * 0.45, 0, 0), 0.18, steel)
+			lbox(g, (p0 + Vector3(0, -1.1, 0)), Vector3(0.04, 2.2 * sin(PI * t0) + 0.01, 0.04), steel)
+	else:
+		for z in [ramp, d / 2.0, d - ramp]:
+			lbox(g, Vector3(cx, deck_h / 2.0, z), Vector3(0.6, deck_h, 0.6), deck_m if style == "concrete" else steel)
+	var words := f.opt(ft, "text")
+	if words == "" and _club:
+		words = _club.club_name.to_upper()
+	if words != "":
+		for e in [-1.0, 1.0]:
+			var sg := Signs.build(g, { "text": words, "mount": "letters", "font": "classic", "depth": 0.03, "scale": 0.35 }, _club.secondary_color, _club.secondary_color, 0.0, _glow, _night_light)
+			sg.position = Vector3(cx + e * (w * 0.46 + 0.05), deck_h - 0.35, d / 2.0)
+			sg.rotation.y = e * PI / 2.0
+
+
 func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 	var g := Node3D.new()
 	g.position = Vector3(f.pos.x, 0.0, f.pos.y)
@@ -9400,6 +9531,8 @@ func _build_outside_item(f: Facility, ft: FacilityType) -> void:
 			_club_gates(g, f, ft, w, d)
 		"ground_sign":
 			_ground_sign(g, f, ft, w, d)
+		"footbridge":
+			_footbridge(g, f, ft, w, d)
 		"atrium":
 			_atrium(g, f, ft, w, d)
 		"fountain":
