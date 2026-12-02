@@ -51,6 +51,21 @@ The point is to improve the game, not to show off. Every round must leave behind
 Order: 1 quick fixes and friction; 2 lettering; 3 heights; 4 roofs and skins;
 5 capacity scale; then re-run round 3 and re-grade against this list.
 
+## Round 3, v2 (after the game work it asked for)
+
+Open them yourself: **Main menu > Famous grounds** (saves in `data/famous`,
+written by `tools/recreations_r3.gd --ground=<name> --shot=save`).
+
+| Ground | Grade | Places (real) | What's new |
+|---|---|---|---|
+| Stade Vélodrome | B+ (was B-) | 65,804 (67,394) | One smooth white shell, high over the sides and dipping behind the goals, its hem following the wave; curved Virages behind the goals; STADE VELODROME on the outside; MARSEILLE in the seats; a crest mosaic tifo with the whole ground in stripes |
+| Celtic Park | B (was B) | 59,882 (60,411) | Green cladding with CELTIC PARK, grey steel frame over the roofs, CELTIC in the North stand's seats, the old main stand under its own lower roof |
+| San Mamés | B (was B-) | 55,772 (53,331) | Ribbed skin white by day, red at night, one even top edge, three tiers all round |
+
+Learned: build at real row counts. Our stands had been far too deep to make
+up for low seat density; at real density the real row counts give the real
+capacity.
+
 ## Round 3: Celtic Park, Stade Vélodrome, San Mamés (inside and out)
 
 Built with everything added since round 2: placed vomitories (about one per

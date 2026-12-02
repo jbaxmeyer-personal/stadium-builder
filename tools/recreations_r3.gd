@@ -183,13 +183,15 @@ func _run() -> void:
 		"celtic":
 			_fresh("Glasgow Celts", Color(0.0, 0.5, 0.25), Color(0.97, 0.97, 0.97), "town")
 			# white roofs on green steel, pale grey cladding behind
-			var ce := { "roof": "e2e4e5", "roof_mat": "metal_sheet", "fascia": "f4f4f2", "steel": "1d6b3a", "wall_mat": "cladding", "wall": "d9dcdc", "trim_mat": "cladding", "trim": "1d6b3a", "band": "1d6b3a" }
-			var crs := { "reach": 1.1, "columns": "none", "fascia_h": 0.9, "back": "closed" }
+			var ce := { "roof": "e2e4e5", "roof_mat": "metal_sheet", "fascia": "f4f4f2", "steel": "8a9096", "wall_mat": "cladding", "wall": "1f8a4c", "trim_mat": "cladding", "trim": "1f8a4c", "band": "f2f2f2" }
+			# the grey steel frame stands up over the white roofs
+			var crs := { "reach": 1.1, "columns": "none", "fascia_h": 0.9, "back": "closed", "top_truss": "space_frame", "truss_h": 1.6 }
 			var det := { "seat_style": "tipup", "rail": "1d6b3a", "front_style": "wall" }
 			# the big two-tier North stand with the club's name along the roof
 			_stand("N", "seated", 10, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 3, "rake": 34.0, "detail": det,
-				"name": { "on": true, "text": "GLASGOW CELTS FOOTBALL CLUB", "where": "roof", "color": "1d6b3a", "font": "classic", "size": "L" },
-				"seats": { "pattern": "text", "text": "CELTS", "color2": "f2f2f2" }, "tier_front": { "style": "led" },
+				"name": { "on": true, "text": "CELTIC FOOTBALL CLUB 1888", "where": "roof", "color": "1d6b3a", "font": "classic", "size": "L" },
+				"seats": { "pattern": "text", "text": "CELTIC", "color2": "f2f2f2", "scale": 1.4, "tier": -1 },
+				"signs": [{ "kind": "text", "surface": "back", "text": "CELTIC PARK", "u": 0.5, "v": 0.6, "scale": 3.2, "mount": "letters", "font": "classic", "color": "ffffff" }], "tier_front": { "style": "led" },
 				"facade": "panels" })
 			# Lisbon Lions (east) and Jock Stein (west) ends
 			_stand("E", "seated", 9, 2, "cantilever", "0f6b37", { "paint": ce, "roof_shape": crs, "overhang": 2, "rake": 33.0, "detail": det, "facade": "panels",
@@ -201,7 +203,7 @@ func _run() -> void:
 				"roof_shape": { "reach": 1.05, "columns": "none", "top_truss": "long", "truss_h": 0.8, "back": "open", "own_height": true },
 				"facade": "heritage", "detail": det,
 				"seats": { "pattern": "stripes", "color2": "f2f2f2" },
-				"name": { "on": true, "text": "CELTIC PARK", "where": "wall", "color": "e8dcc0", "font": "classic", "mount": "letters", "light": "halo" },
+				"name": { "on": true, "text": "CELTIC FOOTBALL CLUB", "where": "wall", "color": "e8dcc0", "font": "classic", "mount": "letters", "light": "halo" },
 				"logo": { "on": true, "where": "centre", "mount": "solid" },
 				"windows": { "style": "tall", "lit": true } })
 			_corners("seated", 8, "cantilever", "0f6b37", { "paint": ce, "tiers": 2, "overhang": 2, "roundness": 0.45, "roof_shape": crs, "facade": "panels", "detail": det, "match": true })

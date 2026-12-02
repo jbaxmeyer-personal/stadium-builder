@@ -13,6 +13,10 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   colours (presets or the full colour wheel), a badge (shape, pattern, symbol, letters,
   stars) or your own uploaded PNG/JPG logo, the ground's name, surroundings and sky.
   Change any of it later with the shirt button in the top bar.
+- **Famous grounds** (main menu): real stadiums (Celtic Park, Stade Vélodrome, San Mamés)
+  rebuilt with the game's own pieces. Open one to look round it, play on from it, or change it.
+- **Photo mode:** the Photo button (or H) hides the interface, labels and highlights; F12
+  saves a screenshot; H or Esc comes back.
 - **Two modes** (top left): **Build** shows only what building needs; **Matchday** hides the
   building tools and shows Play, the next fixture, the table and the result card.
 - **The build panel** (left) drills down: categories (Stands, In the bowl, Transport, Roads &

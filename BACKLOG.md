@@ -367,7 +367,7 @@ Missing tools
 333. [x] A low stand under a high roof ring: let it drop its own roof and step the ring, or fill the gap with glazing that doesn't read as a wall from inside (Celtic main stand)
 334. [x] Glowing skins shouldn't light up inside the bowl: the inner face of a closed back stays plain (San Mamés interior washed out)
 335. [x] A true bright-white wall finish: white precast and panels read mid-grey in sun (Vélodrome)
-336. [~] Capacity scale vs real grounds: Celtic topped out at 44,600 (real 60,000) while San Mamés reached 75,000 (real 53,000); check seats per row and tier depth. Found: a tile is ~3.5 x 3.8 m and seated holds 25 a tile, about 3/4 of real density (~33); the San Mames build was just too deep. Raising density is a balance call, waiting on a decision
+336. [x] Capacity scale vs real grounds: places per tile now at real density (seated 33 a tile, ~0.5 m2 a seat); builds at real row counts give Celtic 59,882 / Velodrome 65,804 / San Mames 55,772 (real 60,411 / 67,394 / 53,331). Costs and upkeep per place scaled so a tile of stand costs what it did
 
 Visual fixes
 337. [x] Heritage arched windows read as portholes: the round heads are too big for the panes
@@ -381,7 +381,12 @@ Player friction (hit while building; a player would hit it too)
 343. [x] Copy a look to every stand and corner at once, covering paint, roof shape, detail, facade and seats (the builds set the same eight things by hand on eight stands)
 344. [x] Curved stands: a stand keeps its front rows square to the pitch but loses rows towards its ends, so its back wall curves round in plan (an oval outside around a square inside, Vélodrome) and its height drops towards the ends; wall, facade and roof follow the curve, and capacity counts the rows that are really there
 345. [x] Stand ends that run into a corner or another stand have no end wall or rail (they used to only check for corners, half way back)
-346. [ ] Shell: its own settings (squareness, how high it rises over the sides vs the ends, hem height, cushion size, colour)
-347. [ ] Shell: big lettering on its outside (ORANGE VELODROME) and on the opening's rim (MARSEILLE)
-348. [ ] Shell: the long steel arches over the sides that carry it (visible from inside)
-349. [ ] Smooth everything: corners and stand ends blend into one continuous bowl without a shell too (an "auto connect" that rounds the joins of the seating itself)
+346. [x] Shell: its own settings (squareness, how high it rises over the sides vs the ends, hem height, cushion size, colour)
+347. [x] Shell: big lettering on its outside (ORANGE VELODROME) and on the opening's rim (MARSEILLE)
+348. [x] Shell: the long steel arches over the sides that carry it (visible from inside)
+349. [x] Smooth everything: corners and stand ends blend into one continuous bowl without a shell too (an "auto connect" that rounds the joins of the seating itself)
+350. [x] Mosaic tifos over every tier: crest (stripes, shield, initials, star), words, waves; the whole ground can join in; pick the stand
+351. [x] Famous grounds in the main menu (data/famous): open a real ground as a save
+352. [ ] Tifo designs from the player's own crest image (the badge picked at club setup) rather than initials
+353. [ ] Shell: the cushions should run in one sweep from the opening to the hem, bulging between ribs (closer to the Velodrome's skin); a glazed band under the hem at the main entrance
+354. [ ] Celtic: the corners' exposed steel and glazed infills; the main stand's twin towers and gable over the entrance

@@ -17,7 +17,7 @@
     "max_tiers": 3,
     "upper_tier_cost_factor": 1.4,
     "internal_concourse_min_depth": 5,
-    "roof_cost_per_place": 60,
+    "roof_cost_per_place": 45,
     "rake_min": 15,
     "rake_max": 46,
     "rake_cost_per_degree": 0.015,
