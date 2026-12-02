@@ -3323,6 +3323,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	var cd := config.integer("layout/concourse_depth")
 	var main_stand := _main_stand(layout, config)
 	_ring_top = 0.0
+	_shell_on = layout.roof_shell
 	_ring_reach = layout.ring_reach if layout.roof_ring else 0.0
 	if layout.roof_ring:
 		for st in layout.stands:
@@ -3343,10 +3344,16 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	_movers.clear()
 	_route_movers.clear()
 	_match_cars.clear()
+	_join_rects.clear()
 	for st in layout.stands:
 		if st.is_corner():
 			_corner_rects.append(tiles_xz(st.tiles(layout.pitch)))
 			_corner_tiers.append(st.tiers)
+		# every stand's ground, so a stand end that runs into another opens onto it
+		var cells := {}
+		for t in st.tiles(layout.pitch):
+			cells[t] = true
+		_join_rects.append([st, cells])
 	var ghost_m := mat(Color(0.85, 0.9, 1.0), 1.0, 0.0, 0.0, 0.14)
 	var surfs := _surfaces(layout)
 	# placed vomitories and the tunnel: where along each stand they are
@@ -3460,6 +3467,8 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	if not photo:
 		_problem_markers(layout, config, report)
 	_bowl_lid(layout)
+	if layout.roof_shell and layout.pitch_placed and not layout.stands.is_empty():
+		_build_shell(layout)
 	_light_dome(layout, config)
 	if not matchday_live:
 		_pitch_care(layout)
@@ -3867,6 +3876,8 @@ func _seat_color_raw(s: Stand) -> Color:
 ## the roof when the player closed the roof's back (the facade goes all the way).
 func _wall_h(s: Stand, top: float) -> float:
 	var h := top + 1.1
+	if _shell_on:
+		return h   # the shell covers the ground: walls stop at the stand
 	if s.roof in ["cantilever", "mast", "translucent", "solar", "barrel", "truss"] and String(_rs.get("back", "open")) == "closed":
 		h = maxf(h, _ring_or_own(top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
 	return h
@@ -3882,6 +3893,265 @@ func _skin_lining(fr: Node3D, L: float, z: float, top: float, wh: float) -> void
 
 func _lining_mat() -> Material:
 	return mat(Color(0.32, 0.33, 0.35), 0.85)
+
+
+var _shell_on := false
+
+
+# --- one smooth shell over the whole ground ------------------------------------
+# An oval fitted round every stand, its height following the stands beneath
+# (smoothed so it rises and dips without a step), an oval opening over the
+# pitch, the skin rolling over its outer edge and down to a hem, a glazed base
+# ring below that hiding the stands' backs, and a steel lattice underneath.
+# The stands' own roofs aren't drawn under it (they still count in the sim).
+
+const SHELL_N := 2.6        # squareness of the outer oval (2 = ellipse)
+const SHELL_SAMPLES := 192  # points round the oval
+const SHELL_ACROSS := 14    # rings from the opening to the outer edge
+const SHELL_DRAPE := 10     # rings down the drape
+const SHELL_OUT := 2.4      # how far the drape bellies out past the edge
+
+static func _sx(t: float, a: float, b: float, n: float) -> Vector2:
+	var c := cos(t)
+	var s := sin(t)
+	return Vector2(a * signf(c) * pow(absf(c), 2.0 / n), b * signf(s) * pow(absf(s), 2.0 / n))
+
+
+func _build_shell(layout: Layout) -> void:
+	var pitch := layout.pitch
+	var c := Vector2(pitch.position) + Vector2(pitch.size) / 2.0
+	# the height over every tile any stand stands on (a curved stand lower at its ends)
+	var tops := {}
+	var pts: Array[Vector2] = []
+	for st in layout.stands:
+		var full := stand_top(st)
+		var dmax := sub_height(st.depth - 1, SUB_ROWS - 1, st)
+		var tl := st.tiles(layout.pitch)
+		for t in tl:
+			var h := full
+			if st.curve > 0 and not st.is_corner():
+				# which column: the tile's place along the stand
+				var along := absf(Vector2(to_pitch(st.side)).y) > 0.5
+				var lo := tiles_xz(tl)
+				var u := (float(t.x) + 0.5 - lo.position.x) / maxf(1.0, lo.size.x) if along else (float(t.y) + 0.5 - lo.position.y) / maxf(1.0, lo.size.y)
+				var cs := st.curve_at(u)
+				var hv := float(st.depth) - 1.0 - cs
+				var v0 := clampi(floori(hv), 0, st.depth - 1)
+				h = full - (dmax - lerpf(sub_height(v0, SUB_ROWS - 1, st), sub_height(mini(v0 + 1, st.depth - 1), SUB_ROWS - 1, st), hv - floorf(hv)))
+			tops[t] = maxf(float(tops.get(t, 0.0)), h)
+			for k in 4:
+				pts.append(Vector2(t) + Vector2(k % 2, k / 2) - c)
+	if pts.is_empty():
+		return
+	# the outer oval: just big enough to take every stand
+	var A0 := 1.0
+	var B0 := 1.0
+	for p in pts:
+		A0 = maxf(A0, absf(p.x))
+		B0 = maxf(B0, absf(p.y))
+	var k := 0.0
+	for p in pts:
+		k = maxf(k, pow(pow(absf(p.x) / A0, SHELL_N) + pow(absf(p.y) / B0, SHELL_N), 1.0 / SHELL_N))
+	var A := A0 * k + 0.4
+	var B := B0 * k + 0.4
+	# the opening over the pitch: the roof reach pulls it in
+	var reach := layout.ring_reach if layout.ring_reach > 0.0 else 1.0
+	var m := clampf(4.0 * (1.2 - reach), -1.0, 5.0)
+	var Ai := minf(pitch.size.x / 2.0 + m, A - 2.0)
+	var Bi := minf(pitch.size.y / 2.0 + m, B - 2.0)
+	var N := SHELL_SAMPLES
+	# heights round the oval: the tallest stand under each spoke, spread
+	# (so nothing pokes through), then smoothed (so nothing steps)
+	var raw: Array[float] = []
+	for i in N:
+		var t := TAU * i / N
+		var po := _sx(t, A, B, SHELL_N)
+		var pi_ := _sx(t, Ai, Bi, 3.0)
+		var h := 0.0
+		for r in 12:
+			var q := c + pi_.lerp(po, (r + 0.5) / 12.0)
+			h = maxf(h, float(tops.get(Vector2i(floori(q.x), floori(q.y)), 0.0)))
+		raw.append(h)
+	var hs := raw.duplicate()
+	for i in N:
+		var mx := 0.0
+		for d in range(-6, 7):
+			mx = maxf(mx, raw[(i + d + N) % N])
+		hs[i] = mx
+	for pass_i in 3:
+		var nxt := hs.duplicate()
+		for i in N:
+			var sum := 0.0
+			for d in range(-8, 9):
+				sum += hs[(i + d + N) % N]
+			nxt[i] = sum / 17.0
+		hs = nxt
+	var hmin := 99.0
+	for i in N:
+		hs[i] = maxf(float(hs[i]), float(raw[i])) + ROOF_CLEARANCE * 0.8
+		hmin = minf(hmin, hs[i])
+	var hem := maxf(2.6, hmin * 0.42)
+	# the surface: rings from the opening (j = 0) out over the crown to the edge,
+	# then down the drape to the hem
+	var rows := SHELL_ACROSS + SHELL_DRAPE + 1
+	var grid: Array = []   # [i][j] -> Vector3
+	for i in N + 1:
+		var ii := i % N
+		var t := TAU * ii / N
+		var po := _sx(t, A, B, SHELL_N)
+		var pi_ := _sx(t, Ai, Bi, 3.0)
+		var nrm := Vector2(signf(po.x) * pow(absf(po.x) / A, SHELL_N - 1.0) / A, signf(po.y) * pow(absf(po.y) / B, SHELL_N - 1.0) / B).normalized()
+		var H := float(hs[ii])
+		var col: Array[Vector3] = []
+		for j in SHELL_ACROSS + 1:
+			var r := float(j) / SHELL_ACROSS
+			var p := c + pi_.lerp(po, r)
+			# highest at the opening, rolling down and out to the edge
+			col.append(Vector3(p.x, H + 2.2 * (1.0 - r * r), p.y))
+		for j in range(1, SHELL_DRAPE + 1):
+			var th := float(j) / SHELL_DRAPE * PI / 2.0
+			var p := c + po + nrm * SHELL_OUT * sin(th)
+			col.append(Vector3(p.x, H - (H - hem) * (1.0 - cos(th)), p.y))
+		grid.append(col)
+	# the stands' own roofs give way to the shell
+	for r in _roofs:
+		if is_instance_valid(r):
+			r.queue_free()
+	_roofs.clear()
+	var node := Node3D.new()
+	_solids.add_child(node)
+	_roofs.append(node)
+	node.visible = show_roofs
+	var skin := StandardMaterial3D.new()
+	skin.albedo_texture = _shell_cushion_texture()
+	skin.albedo_color = Color(1.0, 1.0, 1.0)
+	skin.roughness = 0.45
+	skin.uv1_scale = Vector3(1, 1, 1)
+	var under := StandardMaterial3D.new()
+	under.albedo_texture = _lattice_texture()
+	under.albedo_color = Color(0.92, 0.93, 0.95)
+	under.roughness = 0.7
+	var arc := 0.0
+	var arcs: Array[float] = [0.0]
+	for i in range(1, N + 1):
+		arc += Vector2(grid[i][SHELL_ACROSS].x, grid[i][SHELL_ACROSS].z).distance_to(Vector2(grid[i - 1][SHELL_ACROSS].x, grid[i - 1][SHELL_ACROSS].z))
+		arcs.append(arc)
+	# cushions: about 3.5 tiles round and 2 across
+	var cushions_round := maxi(8, int(arc / 1.6))
+	for side in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in N:
+			for j in rows - 1:
+				var a: Vector3 = grid[i][j]
+				var b: Vector3 = grid[i + 1][j]
+				var cc: Vector3 = grid[i + 1][j + 1]
+				var d: Vector3 = grid[i][j + 1]
+				var drop := Vector3(0, -0.18, 0) if side == 1 else Vector3.ZERO
+				# cushions run outward from the opening: the rib bands step round the oval
+				var w0 := arcs[i] / arc * cushions_round / 4.0
+				var w1 := arcs[i + 1] / arc * cushions_round / 4.0
+				var x0 := float(j) / 3.0
+				var x1 := float(j + 1) / 3.0
+				var quad := [[a + drop, Vector2(x0, w0)], [b + drop, Vector2(x0, w1)], [cc + drop, Vector2(x1, w1)], [d + drop, Vector2(x1, w0)]]
+				var order := [0, 1, 2, 0, 2, 3] if side == 0 else [0, 2, 1, 0, 3, 2]
+				for o in order:
+					st.set_uv(quad[o][1])
+					st.add_vertex(quad[o][0])
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = skin if side == 0 else under
+		node.add_child(mi)
+	# the opening's rim and the hem: slim white bands
+	var rim := SurfaceTool.new()
+	rim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in N:
+		for e in [[0, -0.7], [rows - 1, 0.3]]:
+			var j: int = e[0]
+			var a: Vector3 = grid[i][j]
+			var b: Vector3 = grid[i + 1][j]
+			var dy := Vector3(0, float(e[1]), 0)
+			for v in [a, b, b + dy, a, b + dy, a + dy]:
+				rim.add_vertex(v)
+	rim.generate_normals()
+	var rmi := MeshInstance3D.new()
+	rmi.mesh = rim.commit()
+	rmi.material_override = mat(Color(0.95, 0.95, 0.94), 0.5)
+	(rmi.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	node.add_child(rmi)
+	# the glazed base ring under the hem, following the oval: the stands' backs
+	# disappear behind it, with slim mullions and a stone plinth
+	var gl := SurfaceTool.new()
+	gl.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mull: Array[Transform3D] = []
+	var next_m := 0.0
+	for i in N:
+		var a: Vector3 = grid[i][rows - 1]
+		var b: Vector3 = grid[i + 1][rows - 1]
+		var a0 := Vector3(a.x, 0.0, a.z) - (Vector3(a.x - c.x, 0, a.z - c.y).normalized() * 0.6)
+		var b0 := Vector3(b.x, 0.0, b.z) - (Vector3(b.x - c.x, 0, b.z - c.y).normalized() * 0.6)
+		var ah := a0 + Vector3(0, hem, 0)
+		var bh := b0 + Vector3(0, hem, 0)
+		for v in [a0, b0, bh, a0, bh, ah]:
+			gl.add_vertex(v)
+		if arcs[i] >= next_m:
+			mull.append(Transform3D(Basis().scaled(Vector3(0.12, hem, 0.12)), a0 + Vector3(0, hem / 2.0, 0)))
+			next_m += 2.6
+	gl.generate_normals()
+	var gmi := MeshInstance3D.new()
+	gmi.mesh = gl.commit()
+	var glass := mat(Color(0.2, 0.26, 0.3), 0.08, 0.55)
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	gmi.material_override = glass
+	node.add_child(gmi)
+	_mm(node, mull, mat(Color(0.85, 0.86, 0.86), 0.5, 0.3))
+
+
+var _cushion_tex: Texture2D
+
+
+## The shell's cushions: long pillows (bright and puffed in the middle, shaded
+## to grey at their seams) running out from the opening, in staggered lengths.
+func _shell_cushion_texture() -> Texture2D:
+	if _cushion_tex:
+		return _cushion_tex
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var v := fposmod(float(y) / n * 4.0, 1.0)          # four cushions side by side
+			var d := 0.5 - absf(v - 0.5)                        # 0 at a seam
+			var row := int(float(y) / n * 4.0)
+			var u := fposmod(float(x) / n * 2.0 + 0.5 * (row % 2), 1.0)   # two along, staggered
+			var e := 0.5 - absf(u - 0.5)
+			var puff := clampf(minf(d * 2.0, e * 3.0), 0.0, 1.0)
+			var lum := 0.62 + 0.36 * sqrt(puff)
+			if d < 0.025 or e < 0.012:
+				lum = 0.42
+			img.set_pixel(x, y, Color(lum, lum, lum * 1.01))
+	img.generate_mipmaps()
+	_cushion_tex = ImageTexture.create_from_image(img)
+	return _cushion_tex
+
+
+var _lattice_tex: Texture2D
+
+
+## The steel under the shell: a grid of dark members over pale panels.
+func _lattice_texture() -> Texture2D:
+	if _lattice_tex:
+		return _lattice_tex
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var on := x < 2 or y < 2 or absi(x - y) < 1
+			var l := 0.45 if on else 0.9
+			img.set_pixel(x, y, Color(l, l, l * 1.03))
+	img.generate_mipmaps()
+	_lattice_tex = ImageTexture.create_from_image(img)
+	return _lattice_tex
 
 
 ## The finish for a stand's end walls and the clad back of its roof: the
@@ -4037,15 +4307,18 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		_tunnel_and_gantry(fr, s, L, D, top, tunnel_x, is_main)
 	var open_end := {}
 	for e in [-1, 1]:
-		# no tall end wall where a corner stand carries the seats on round
-		var probe: Vector3 = fr.transform * Vector3(e * (L / 2.0 + 0.5), 0, 0)
-		if not _cur_bend.is_empty():
-			probe = _bend_point(s, _cur_bend, probe)   # where the curved stand's end really is
-		for ci in _corner_rects.size():
-			if (_corner_rects[ci] as Rect2).grow(0.6).has_point(Vector2(probe.x, probe.z)):
-				open_end[e] = maxi(int(open_end.get(e, 0)), _corner_tiers[ci])
+		# no end wall where the seats run on into a corner or another stand:
+		# look just past the end, near the front rows and half way back
+		for zf in [D / 2.0 - 0.6, 0.0]:
+			var probe: Vector3 = fr.transform * Vector3(e * (L / 2.0 + 0.5), 0, zf)
+			if not _cur_bend.is_empty():
+				probe = _bend_point(s, _cur_bend, probe)   # where the curved stand's end really is
+			var cell := Vector2i(floori(probe.x), floori(probe.z))
+			for jr in _join_rects:
+				if jr[0] != s and (jr[1] as Dictionary).has(cell):
+					open_end[e] = maxi(int(open_end.get(e, 0)), (jr[0] as Stand).tiers)
 		if open_end.has(e):
-			lbox(fr, Vector3(e * (L / 2.0 - 0.03), s.plinth + 0.5, 0), Vector3(0.05, 0.05, D), mat(Color(0.75, 0.77, 0.8), 0.3, 0.8))
+			pass   # joined on: the seats carry on, no wall
 		elif stacked:
 			pass   # the open-tier bands wrap round the end below
 		else:
@@ -4691,6 +4964,7 @@ func stand_title(s: Stand, is_main: bool) -> String:
 ## panels, brick, steel ribs or glazing), a club-coloured band, the stand's name,
 ## turnstile entrances with shutters, canopies and signs, and downpipes.
 var _corner_rects: Array = []   # footprints of the corner stands (side stands open their ends onto them)
+var _join_rects: Array = []     # [stand, its tiles] for every stand: ends that run into another open onto it
 var _corner_tiers: Array[int] = []   # and how many tiers each has (higher tiers still get end walls)
 var _wall_spot := []   # [frame, z, height] of the stand's outermost wall, for the name sign
 var _name_labels: Array = []   # [Label3D, colour, lit] so night can light (or dim) them

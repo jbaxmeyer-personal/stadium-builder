@@ -82,3 +82,14 @@ func test_a_corner_matches_its_neighbours() -> void:
 	assert_eq(c.depth, 6, "as deep as the curved stand's end (10 - 4)")
 	assert_eq(c.roof, "cantilever", "and its look")
 	assert_ne(s.match_corner(0), "", "side stands don't")
+
+
+func test_the_smooth_shell_is_saved_and_old_saves_have_none() -> void:
+	var s := _season()
+	s.layout.roof_ring = true
+	s.layout.roof_shell = true
+	var t := Season.from_save(config, JSON.parse_string(JSON.stringify(s.to_save())))
+	assert_true(t.layout.roof_shell)
+	var old := s.to_save()
+	(old["layout"] as Dictionary).erase("roof_shell")
+	assert_false(Season.from_save(config, JSON.parse_string(JSON.stringify(old))).layout.roof_shell)
