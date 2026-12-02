@@ -2653,7 +2653,9 @@ func _fill_block(cell: Rect2, mode: String, dist: float, rng: RandomNumberGenera
 					for gz in 2:
 						var p := cell.position + Vector2(2.4 + gx * 4.6, 3.4 + gz * (cell.size.y - 6.8))
 						place.call(pick.call(houses), p, 3.3, (0.0 if gz == 0 else PI), Color(0.97, 0.96, 0.94))
-						_driveway(p, gz == 0, cell, rng, add)
+						# a driveway only where the house really went (not on a slope or by the water)
+						if terrain_h(p.x, p.y) >= -0.3 and _slope(p.x, p.y) <= 0.18 and _plot_ok(p.x, p.y):
+							_driveway(p, gz == 0, cell, rng, add)
 						if rng.randf() < 0.5:
 							tree.call(p + Vector2(rng.randf_range(-1.6, 1.6), 2.6 if gz == 0 else -2.6), tree_kinds, rng.randf_range(3.0, 4.5))
 
