@@ -354,3 +354,28 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 324. [x] Metal roof far-distance look (smooth from the air, ribbed up close)
 325. [x] A facade that curves in over the top of the stand into the roof (a "tyre" skin: Allianz Arena)
 326. [x] Dusk as its own time of day (sky glow with lights on)
+
+### Round 3 (Celtic Park, Vélodrome, San Mamés): what's missing, what to tweak
+
+Missing tools
+327. [ ] Wave membrane roof that rolls round the bowl and drapes down over the outside walls (Vélodrome)
+328. [ ] ETFE skin patterns: horizontal ribs/lamellas as well as diamonds; a separate night glow colour so a skin can be white by day and lit red on matchdays (San Mamés)
+329. [ ] One even top edge for a closed skin round the whole bowl: neighbouring walls stop at different heights and leave steps and gaps (San Mamés)
+330. [ ] Corners: "match the neighbours" (tiers, rows, overhang) in one click (Celtic corners were lower than the sides)
+331. [ ] Seat lettering placement: position along the stand, which tier, size; keep it clear of the tunnel and vomitories (CELTS was hidden behind the tunnel)
+332. [ ] Seat lettering on upper tiers (today only the lower tier)
+333. [ ] A low stand under a high roof ring: let it drop its own roof and step the ring, or fill the gap with glazing that doesn't read as a wall from inside (Celtic main stand)
+334. [ ] Glowing skins shouldn't light up inside the bowl: the inner face of a closed back stays plain (San Mamés interior washed out)
+335. [ ] A true bright-white wall finish: white precast and panels read mid-grey in sun (Vélodrome)
+336. [ ] Capacity scale vs real grounds: Celtic topped out at 44,600 (real 60,000) while San Mamés reached 75,000 (real 53,000); check seats per row and tier depth
+
+Visual fixes
+337. [ ] Heritage arched windows read as portholes: the round heads are too big for the panes
+338. [ ] Fins facade reads dark and heavy from a distance
+
+Player friction (hit while building; a player would hit it too)
+339. [ ] Oval refused with "must clear the pitch's corners": offer the nearest settings that fit instead of just saying no
+340. [ ] Vomitory guidance: the advisor says about one per 1,500 places, but at one per 1,200 San Mamés still had 4,160 fans miss kick-off; retune the tip or show late fans per stand while placing
+341. [ ] "Spread N vomitories along this stand" instead of placing each one by hand
+342. [ ] Photo mode: hide the hover highlight, labels and markers for a clean screenshot
+343. [ ] Copy a look to every stand and corner at once, covering paint, roof shape, detail, facade and seats (the builds set the same eight things by hand on eight stands)

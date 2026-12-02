@@ -7,6 +7,31 @@ CC BY-SA, used here only as a reference for comparison) next to our v1 and v2
 builds, camera matched to the photo. Screenshots: `docs/recreation/`, side by
 sides: `docs/recreation/compare/`.
 
+## Why we do this, and how each round runs
+
+The point is to improve the game, not to show off. Every round must leave behind:
+1. **Gaps**: things a real ground has that the tools can't build. They go into
+   BACKLOG.md section 12 under the round's heading, numbered.
+2. **Tweaks**: things the tools can build but that look or read wrong (finishes,
+   proportions, defaults). Also into the backlog.
+3. **Player friction**: anything that was fiddly, refused without help, or
+   took many repeated steps. If the script needed it, a player will too.
+4. **Bugs**: fixed on the spot where small (and noted here), otherwise logged.
+5. **Learnings**: what makes a ground read as itself, so defaults and new
+   pieces aim at that. Kept in the list below and added to each round.
+
+### What we've learned so far
+- From the air, the roof and the outer wall are the ground. The wall has to
+  carry its style over its whole height, or it reads as a generic box (fixed in round 3).
+- From inside, the details make it real: vomitories, the tunnel, lettered seats,
+  LED tier fronts and the ribbon, video boards, a full crowd with its tifo.
+- Even heights matter most for modern bowls. One low corner or a stepped top
+  edge gives a recreation away straight away.
+- Night with a lit skin is the strongest identity tool we have (San Mamés).
+- Seat lettering only reads with short words (5-8 letters) and must stay clear
+  of the tunnel and vomitories.
+- Real capacities don't map one-to-one: check the place count against the real ground.
+
 ## Round 3: Celtic Park, Stade Vélodrome, San Mamés (inside and out)
 
 Built with everything added since round 2: placed vomitories (about one per
@@ -29,11 +54,9 @@ Changes this round made to the game:
   facade pattern, band and coping run the full height. Heritage frontages get
   a row of arched windows per storey.
 
-New gaps found:
-- A rolling "wave" membrane roof that wraps down over the outside walls (Vélodrome).
-- ETFE skin patterns: horizontal ribs as well as diamonds (San Mamés).
-- Corners to match the neighbouring stands' height automatically (Celtic).
-- One even top edge for a closed skin all round the bowl (San Mamés).
+Bug found and fixed: wall styles only covered the bottom of tall walls (above).
+
+Gaps, tweaks and friction from this round: BACKLOG.md items 327-343.
 
 ## Round 2: real photo vs our v1 vs our v2
 
