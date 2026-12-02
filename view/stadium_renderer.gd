@@ -3319,7 +3319,9 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	_side_top = {}
 	for st in layout.stands:
 		if not st.is_corner() and st.roof != "open":
-			_side_top[st.side] = maxf(float(_side_top.get(st.side, 0.0)), stand_top(st))
+			# a curved stand meets its corners at its (lower) ends
+			var end_top := stand_top(st) - (sub_height(st.depth - 1, SUB_ROWS - 1, st) - sub_height(maxi(0, st.depth - 1 - st.curve), SUB_ROWS - 1, st)) if st.curve > 0 else stand_top(st)
+			_side_top[st.side] = maxf(float(_side_top.get(st.side, 0.0)), end_top)
 	_corner_rects.clear()
 	_corner_tiers.clear()
 	_tier_leds.clear()
@@ -6642,18 +6644,22 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		sector(root, cf, tf - 0.06, tf + 0.04, base - 0.55, base + 0.2, _fascia())
 		top = base + back_height(s)
 	var R := o + float(s.depth + tier_front(s, s.tiers - 1))
+	# a closed roof back: the wall goes right up to the roof, like the side stands'
+	var wall_top := top + 1.1
+	if s.roof != "open" and String(_rs.get("back", "open")) == "closed" and s.facade != "stacked":
+		wall_top = maxf(wall_top, _corner_roof_top(s, top) + ROOF_CLEARANCE - _roof_tilt() * 0.4)
 	if s.facade != "stacked":
-		sector(root, cf, R - 0.06, R, 0.0, top + 1.1, facade_mat(s))
-	sector(root, cf, R - 0.04, R + 0.12, top + 1.0, top + 1.16, _fascia(0.15))
+		sector(root, cf, R - 0.06, R, 0.0, wall_top, facade_mat(s))
+	sector(root, cf, R - 0.04, R + 0.12, wall_top - 0.1, wall_top + 0.06, _fascia(0.15))
 	var cc: Vector2 = cf["centre"]
 	var split := float(s.extra("split")["height"])
 	if split > 0.01:
-		sector(root, cf, R + 0.02, R + 0.1, 0.0, (top + 1.1) * split, _split_material(s), 24)
+		sector(root, cf, R + 0.02, R + 0.1, 0.0, wall_top * split, _split_material(s), 24)
 	var painted := _pc("wall").r >= 0.0 or String(_paint.get("wall_mat", "")) != ""
 	if s.facade == "stacked":
-		_curved_stacked(root, s, cf, R, top + 1.1)
+		_curved_stacked(root, s, cf, R, wall_top)
 	elif s.facade == "concrete" and not painted:
-		_curved_facade(root, cf, R, top + 1.1)
+		_curved_facade(root, cf, R, wall_top)
 	elif String(_paint.get("wall_mat", "")) == "etfe":
 		pass
 	elif s.facade == "ribs":
@@ -6661,7 +6667,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		var n := maxi(3, int(PI / 2.0 * R / 3.4))
 		for k in range(0, n + 1):
 			var phi := PI / 2.0 * k / n
-			var hh := top + 1.1
+			var hh := wall_top
 			var foot := _cpt(cf, R + 2.0, phi)
 			var knee := _cpt(cf, R + 1.2, phi)
 			var head := _cpt(cf, R - 2.2, phi)
@@ -6671,7 +6677,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		for k in range(1, 6):
 			var phi := PI / 2.0 * k / 6.0
 			var p := _cpt(cf, R + 0.05, phi)
-			box(root, Vector3(p.x - 0.14, 0, p.y - 0.14), Vector3(p.x + 0.14, top + 1.1, p.y + 0.14), facade_mat(s, true))
+			box(root, Vector3(p.x - 0.14, 0, p.y - 0.14), Vector3(p.x + 0.14, wall_top, p.y + 0.14), facade_mat(s, true))
 	_corner_gangway(root, s, pitch)
 	if s.roof != "open":
 		var roof := Node3D.new()
@@ -6921,17 +6927,20 @@ func _build_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label:
 	var outer: Array[Vector2i] = [Stand.corner_to_grid(s.side, pitch, 0, 0), Stand.corner_to_grid(s.side, pitch, R - 1, R - 1)]
 	var foot := tiles_xz(outer)
 	var dark := facade_mat(s)
+	var wall_top := top + 1.1
+	if s.roof != "open" and String(_rs.get("back", "open")) == "closed":
+		wall_top = maxf(wall_top, _corner_roof_top(s, top) + ROOF_CLEARANCE)   # a closed back meets the roof
 	for axis in [Vector2(tp.x, 0), Vector2(0, tp.y)]:
 		var w := _strip_away_from_pitch(foot, axis, 0.06)
-		box(root, Vector3(w.position.x, 0, w.position.y), Vector3(w.end.x, top + 1.1, w.end.y), dark)
+		box(root, Vector3(w.position.x, 0, w.position.y), Vector3(w.end.x, wall_top, w.end.y), dark)
 		# pilasters and a club-colour coping on the outer walls
 		var out: Vector2 = -axis * 0.1
 		var long := w.size.x > w.size.y
 		var n := int((w.size.x if long else w.size.y) / 3.0)
 		for k in n + 1:
 			var p: Vector2 = w.position + (Vector2(k * 3.0, 0) if long else Vector2(0, k * 3.0)) + out
-			box(root, Vector3(p.x - 0.14, 0, p.y - 0.14), Vector3(p.x + 0.14 , top + 1.1, p.y + 0.14), facade_mat(s, true))
-		box(root, Vector3(w.position.x + out.x - 0.05, top + 1.0, w.position.y + out.y - 0.05), Vector3(w.end.x + out.x + 0.05, top + 1.16, w.end.y + out.y + 0.05), _fascia(0.15))
+			box(root, Vector3(p.x - 0.14, 0, p.y - 0.14), Vector3(p.x + 0.14 , wall_top, p.y + 0.14), facade_mat(s, true))
+		box(root, Vector3(w.position.x + out.x - 0.05, wall_top - 0.1, w.position.y + out.y - 0.05), Vector3(w.end.x + out.x + 0.05, wall_top + 0.06, w.end.y + out.y + 0.05), _fascia(0.15))
 	_corner_gangway(root, s, pitch)
 	if s.roof != "open":
 		var roof := Node3D.new()
