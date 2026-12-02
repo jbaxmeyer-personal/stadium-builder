@@ -205,7 +205,7 @@ func test_each_thing_says_how_many_fans_it_serves() -> void:
 	assert_gt(int(MatchdaySim.crowd_served(config, config.facility_type("kiosk"))["fans"]), 0)
 	assert_gt(int(MatchdaySim.crowd_served(config, config.facility_type("car_park"))["fans"]), 0)
 	var more := MatchdaySim.crowd_served(config, config.facility_type("gate"), 1.5)
-	assert_gt(int(more["fans"]), int(gate["fans"]), "more stewards, more through each gate")
+	assert_eq(int(more["fans"]), int(gate["fans"]), "stewards don't change a gate's speed: more gates do")
 
 
 func test_a_gate_on_a_path_keeps_its_path_and_the_ground_can_still_grow() -> void:
@@ -225,3 +225,27 @@ func test_a_gate_on_a_path_keeps_its_path_and_the_ground_can_still_grow() -> voi
 	assert_eq(s.layout.validate(config).size(), 0)
 	assert_eq(s.build_facility(Facility.make("car_park", s.layout.plot.position)), "", "later building isn't blocked by it")
 	assert_eq(s.layout.site.get(spot, ""), "path_concrete", "the path under the gate is kept")
+
+
+func test_fans_spread_over_every_gate_they_can_reach() -> void:
+	var s := _gateless()
+	for i in s.layout.stands.size():
+		_gate_on(s, i)
+		_gate_on(s, i)
+	var n := 0
+	for f in s.layout.facilities:
+		if f.type_id == "gate":
+			n += 1
+	var cap := s.layout.capacity_total(config)
+	var full: Array[Dictionary] = []
+	for st in s.layout.stands:
+		var c: int = st.capacity(config.stand_type(st.type_id))
+		full.append({ "attendance": c, "capacity": c })
+	var r := MatchdaySim.simulate_ingress(config, s.layout, full)
+	var used := 0
+	for g in r["gates"]:
+		if int(r["gates"][g]) > 0:
+			used += 1
+	assert_eq(used, n, "every gate takes some of the crowd")
+	if n * MatchdaySim.crowd_served(config, config.facility_type("gate"))["fans"] > cap * 1.5:
+		assert_lt(int(r["late"]), roundi(cap * 0.02), "plenty of gates: hardly anyone late")

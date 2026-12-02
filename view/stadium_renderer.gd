@@ -4025,8 +4025,7 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	l.position = Vector3(foot.get_center().x, stand_top(s) + ROOF_CLEARANCE + 1.6, foot.get_center().y)
 	root.add_child(l)
 	if selected:
-		box(root, Vector3(foot.position.x - 0.1, 0, foot.position.y - 0.1), Vector3(foot.end.x + 0.1, top + 0.4, foot.end.y + 0.1),
-			mat(Color(1.0, 0.85, 0.2), 1.0, 0.0, 0.0, 0.28), false)
+		_select_outline(root, foot)
 
 
 ## The main stand's players' tunnel (a mouth in the front wall and a
@@ -6543,7 +6542,24 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 	var foot := tiles_xz(s.tiles(pitch))
 	_stand_label_node(root, label, Vector3(foot.get_center().x, top + ROOF_CLEARANCE + 1.6, foot.get_center().y))
 	if selected:
-		sector(root, cf, o, R + 0.1, 0.0, top + 0.4, mat(Color(1.0, 0.85, 0.2), 1.0, 0.0, 0.0, 0.28))
+		_select_outline(root, tiles_xz(s.tiles(pitch)))
+
+
+## The selected stand: a bright line on the ground round its footprint (the
+## stand itself stays as it looks, so you can see what you're changing).
+func _select_outline(root: Node3D, foot: Rect2) -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.85, 0.2)
+	m.no_depth_test = true
+	m.render_priority = 3
+	var g := foot.grow(0.25)
+	var y := 0.06
+	var t := 0.16
+	for r in [Rect2(g.position.x, g.position.y, g.size.x, t), Rect2(g.position.x, g.end.y - t, g.size.x, t),
+			Rect2(g.position.x, g.position.y, t, g.size.y), Rect2(g.end.x - t, g.position.y, t, g.size.y)]:
+		var rr: Rect2 = r
+		box(root, Vector3(rr.position.x, y, rr.position.y), Vector3(rr.end.x, y + 0.03, rr.end.y), m, false)
 
 
 func _stand_label_node(root: Node3D, label: Dictionary, pos: Vector3) -> void:
@@ -6686,8 +6702,7 @@ func _build_corner(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label:
 	l.position = Vector3(foot.get_center().x, stand_top(s) + ROOF_CLEARANCE + 1.6, foot.get_center().y)
 	root.add_child(l)
 	if selected:
-		box(root, Vector3(foot.position.x - 0.1, 0, foot.position.y - 0.1), Vector3(foot.end.x + 0.1, top + 0.4, foot.end.y + 0.1),
-			mat(Color(1.0, 0.85, 0.2), 1.0, 0.0, 0.0, 0.28), false)
+		_select_outline(root, foot)
 
 
 ## Sub-rect of r keeping the part nearest the pitch (drops `frac` of depth at the back).

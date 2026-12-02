@@ -331,8 +331,7 @@ static func steepness(config: SimConfig, s: Stand) -> float:
 ## Returns { stands: [{late, wait, gate_rate, climb_rate}], late, late_share, wait }.
 static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Dictionary], stewards := 1.0) -> Dictionary:
 	var per_tiles := config.integer("ingress/gates_per_tiles")
-	# more stewards on the gates search and scan faster
-	var per_gate := config.num("ingress/fans_per_gate_per_min") * pow(stewards, config.num("staff/gate_exponent"))
+	var per_gate := config.num("ingress/fans_per_gate_per_min")   # every gate the same: more gates, faster in
 	var window := config.num("ingress/late_window_min")
 	var late_share := config.num("ingress/late_share")
 	var climb := {}
@@ -349,49 +348,83 @@ static func simulate_ingress(config: SimConfig, layout: Layout, stands: Array[Di
 	var total := 0
 	var wait_sum := 0.0
 	var gates := layout.gate_counts(config)
-	# placed gates serve the whole ground: each stand's fans queue at their
-	# nearest gate (sharing it with other stands), then walk on to their seats
+	# placed gates serve the whole ground: the rush spreads over every gate a
+	# stand can reach, each group of fans picking whichever gets them to their
+	# seat soonest (the queue there plus the walk on)
 	var access: Array[Dictionary] = []
 	if layout.placed_gates:
 		access = layout.gate_access(config)
-	var gate_load := {}
-	if layout.placed_gates:
-		for i in layout.stands.size():
-			var g := int(access[i]["nearest"])
-			if g >= 0:
-				gate_load[g] = float(gate_load.get(g, 0.0)) + float(stands[i]["attendance"]) * late_share
 	var speed := config.num("halftime/walk_tiles_per_minute")
+	var gate_load := {}            # gate -> fans in the rush
+	var use := []                  # stand -> { gate: fans }
+	if layout.placed_gates:
+		var chunks := config.integer("ingress/assign_chunks")
+		for i in layout.stands.size():
+			use.append({})
+		# fill in rounds so every stand gets its turn at the quiet gates
+		for c in chunks:
+			for i in layout.stands.size():
+				var gs: Dictionary = access[i]["gates"]
+				if gs.is_empty():
+					continue
+				var part := float(stands[i]["attendance"]) * late_share / chunks
+				var best := -1
+				var best_t := INF
+				for g in gs:
+					var t := float(gate_load.get(g, 0.0)) / per_gate + float(gs[g]) / speed
+					if t < best_t:
+						best_t = t
+						best = int(g)
+				gate_load[best] = float(gate_load.get(best, 0.0)) + part
+				use[i][best] = float((use[i] as Dictionary).get(best, 0.0)) + part
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var att: int = stands[i]["attendance"]
 		var gate_rate := gates[i] * per_gate
 		var walk_min := 0.0
+		var late_gate_placed := -1.0
+		var wait_placed := 0.0
 		if layout.placed_gates:
-			var g := int(access[i]["nearest"])
-			# this stand's share of its gate's throughput
-			var rush_i := float(att) * late_share
-			gate_rate = per_gate * rush_i / maxf(1.0, float(gate_load.get(g, 1.0))) if g >= 0 else 0.0
-			walk_min = float(access[i]["dist"]) / speed if g >= 0 else 0.0
+			# through each gate it used: fans beyond what that gate clears (less
+			# the walk on to the seat) by kick-off are late
+			late_gate_placed = 0.0
+			var tot := 0.0
+			for g in use[i]:
+				var fans := float(use[i][g])
+				var load := maxf(1.0, float(gate_load[g]))
+				var w := float(access[i]["gates"][g]) / speed
+				var clear := per_gate * maxf(0.0, window - w)
+				late_gate_placed += fans * maxf(0.0, 1.0 - clear / load)
+				wait_placed += fans * (0.5 * load / per_gate + w)
+				walk_min += fans * w
+				tot += fans
+			if tot > 0.0:
+				wait_placed /= tot
+				walk_min /= tot
 		var upper := att * (s.tiers - 1) / maxi(1, s.tiers)
 		var climb_rate := s.length * config.num("ingress/builtin_stairs_per_tile") + float(climb.get(i, 0.0))
 		# the rush: late_share of the crowd in the last `window` minutes
 		var rush := att * late_share
 		# fans who still have a long walk after the turnstiles get less of the window
-		var late_gate := maxf(0.0, rush - gate_rate * maxf(0.0, window - walk_min))
+		var late_gate := maxf(0.0, rush - gate_rate * maxf(0.0, window - walk_min)) if late_gate_placed < 0.0 else late_gate_placed
 		var rush_up := upper * late_share
 		var late_up := maxf(0.0, rush_up - climb_rate * window) if s.tiers > 1 else 0.0
 		var late := int(minf(float(att), late_gate + late_up))
 		# average queue: half the time it takes to clear the rush at the slowest point
 		var wait := 0.0
 		if att > 0:
-			wait = 0.5 * rush / maxf(gate_rate, 1.0) + walk_min
+			wait = 0.5 * rush / maxf(gate_rate, 1.0) + walk_min if late_gate_placed < 0.0 else wait_placed
 			if s.tiers > 1:
 				wait = maxf(wait, 0.5 * rush_up / maxf(climb_rate, 1.0))
 		out.append({ "late": late, "wait": snappedf(wait, 0.01), "gate_rate": gate_rate, "climb_rate": climb_rate, "walk": snappedf(walk_min, 0.01) })
 		total_late += late
 		total += att
 		wait_sum += wait * att
-	return { "stands": out, "late": total_late, "late_share": float(total_late) / maxf(1.0, total), "wait": snappedf(wait_sum / maxf(1.0, total), 0.01) }
+	# fans through each gate (the whole crowd, not just the rush), for its card
+	var per_gate_fans := {}
+	for g in gate_load:
+		per_gate_fans[str(g)] = roundi(float(gate_load[g]) / late_share)
+	return { "stands": out, "late": total_late, "late_share": float(total_late) / maxf(1.0, total), "wait": snappedf(wait_sum / maxf(1.0, total), 0.01), "gates": per_gate_fans }
 
 
 ## 0..100. Capacity-weighted mean of noise x fill x proximity, scaled by the
@@ -804,7 +837,7 @@ static func crowd_served(config: SimConfig, ft: FacilityType, stewards := 1.0) -
 	var late := config.num("ingress/late_share")
 	match ft.kind:
 		"gate":
-			var per := config.num("ingress/fans_per_gate_per_min") * pow(stewards, config.num("staff/gate_exponent"))
+			var per := config.num("ingress/fans_per_gate_per_min")
 			return { "fans": roundi(per * window / late), "what": "fans through by kick-off" }
 		"circulation":
 			return { "fans": roundi(ft.capacity * window / late), "what": "fans up to an upper tier by kick-off" }

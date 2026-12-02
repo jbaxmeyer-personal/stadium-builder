@@ -41,7 +41,8 @@
     "late_window_min": 30,
     "late_share": 0.6,
     "late_mood_scale": 2.5,
-    "long_walk_min": 3.0
+    "long_walk_min": 3.0,
+    "assign_chunks": 20
   },
   "view": {
     "good_rake": 24,

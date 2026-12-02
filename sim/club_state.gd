@@ -127,7 +127,8 @@ static func from_dict(d: Dictionary, config: SimConfig) -> ClubState:
 	c.sandbox = bool(d.get("sandbox", false))
 	var sf: Dictionary = d.get("staff", {})
 	for k in sf:
-		c.staff[k] = float(sf[k])
+		if k != "stewards":   # stewards are no longer a lever (gates run at a fixed speed)
+			c.staff[k] = float(sf[k])
 	var pr: Dictionary = d.get("prices", {})
 	for k in pr:
 		c.prices[k] = float(pr[k])

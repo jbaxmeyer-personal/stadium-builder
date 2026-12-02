@@ -118,6 +118,10 @@ func _init(main: Node) -> void:
 
 
 func _ready() -> void:
+	# menus scroll with the mouse wheel; no slider ever changes under it
+	get_tree().node_added.connect(func(n: Node):
+		if n is Slider:
+			(n as Slider).scrollable = false)
 	theme = _make_theme()
 	_build_top_bar()
 	get_viewport().size_changed.connect(func(): _fit_top_bar.call_deferred())
@@ -2168,11 +2172,7 @@ func _served_lines(i: int, f: Facility, ft: FacilityType) -> void:
 	var used := -1
 	var lost := 0
 	if ft.kind == "gate" and g.layout.placed_gates:
-		var acc := g.layout.gate_access(m.config)
-		used = 0
-		for si in mini(acc.size(), r.stands.size()):
-			if int(acc[si]["nearest"]) == i:
-				used += int(r.stands[si].get("attendance", 0))
+		used = int((r.ingress.get("gates", {}) as Dictionary).get(str(i), 0))
 	else:
 		for q in r.facilities:
 			if String(q.get("label", "")) == f.label():
@@ -3150,8 +3150,8 @@ func _finances_window(outer: VBoxContainer) -> void:
 				kl.text = "%s at %d%% of the usual price" % [String(kind_name[1]), roundi(m.game.club.price_level(kind) * 100.0)]))
 	v.add_child(kl)
 	v.add_child(_label("MATCHDAY STAFF", 11, C_MUTED))
-	var sl := _label("More staff: shorter queues at the gates and counters, a bigger wage bill", 12, C_MUTED)
-	for kind_name in [["stewards", "Stewards"], ["catering", "Catering"]]:
+	var sl := _label("More catering staff: shorter queues at the counters, a bigger wage bill", 12, C_MUTED)
+	for kind_name in [["catering", "Catering"]]:
 		var kind: String = kind_name[0]
 		v.add_child(_slider(String(kind_name[1]), m.config.num("staff/min_level"), m.config.num("staff/max_level"), 0.1,
 			g.club.staff_level(kind), func(val: float):
