@@ -21,6 +21,10 @@ The point is to improve the game, not to show off. Every round must leave behind
    pieces aim at that. Kept in the list below and added to each round.
 
 ### What we've learned so far
+- **Round everything.** Real modern grounds are one continuous shape: boxy
+  joins and stepped edges give a build away more than any detail. Curved stand
+  backs, corners that match their neighbours, stand ends that open onto the next
+  stand, and one smooth shell over the whole ground came out of this (round 3).
 - From the air, the roof and the outer wall are the ground. The wall has to
   carry its style over its whole height, or it reads as a generic box (fixed in round 3).
 - From inside, the details make it real: vomitories, the tunnel, lettered seats,

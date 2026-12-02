@@ -358,7 +358,7 @@ Worked top to bottom; `[x]` = done (verified in screenshots), `[~]` = partly don
 ### Round 3 (Celtic Park, Vélodrome, San Mamés): what's missing, what to tweak
 
 Missing tools
-327. [~] Wave membrane roof that rolls round the bowl and drapes down over the outside walls (Vélodrome). Back curve + a "tyre" roof back in white gives the wave and the drape; a true membrane roof is still to do
+327. [x] Wave membrane roof that rolls round the bowl and drapes down over the outside (Vélodrome): Roof line > One smooth shell (an oval fitted round every stand, heights following the stands, smoothed; oval opening; cushions; drape; glazed base ring; lattice underneath), plus a Draped roof back for single stands
 328. [x] ETFE skin patterns: horizontal ribs/lamellas as well as diamonds; a separate night glow colour so a skin can be white by day and lit red on matchdays (San Mamés)
 329. [x] One even top edge for a closed skin round the whole bowl: neighbouring walls stop at different heights and leave steps and gaps (San Mamés)
 330. [x] Corners: "match the neighbours" (tiers, rows, overhang) in one click (Celtic corners were lower than the sides)
@@ -380,3 +380,8 @@ Player friction (hit while building; a player would hit it too)
 342. [x] Photo mode: hide the hover highlight, labels and markers for a clean screenshot
 343. [x] Copy a look to every stand and corner at once, covering paint, roof shape, detail, facade and seats (the builds set the same eight things by hand on eight stands)
 344. [x] Curved stands: a stand keeps its front rows square to the pitch but loses rows towards its ends, so its back wall curves round in plan (an oval outside around a square inside, Vélodrome) and its height drops towards the ends; wall, facade and roof follow the curve, and capacity counts the rows that are really there
+345. [x] Stand ends that run into a corner or another stand have no end wall or rail (they used to only check for corners, half way back)
+346. [ ] Shell: its own settings (squareness, how high it rises over the sides vs the ends, hem height, cushion size, colour)
+347. [ ] Shell: big lettering on its outside (ORANGE VELODROME) and on the opening's rim (MARSEILLE)
+348. [ ] Shell: the long steel arches over the sides that carry it (visible from inside)
+349. [ ] Smooth everything: corners and stand ends blend into one continuous bowl without a shell too (an "auto connect" that rounds the joins of the seating itself)
