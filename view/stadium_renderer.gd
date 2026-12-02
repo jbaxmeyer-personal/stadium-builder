@@ -9251,6 +9251,7 @@ func _arc_slots(layout: Layout, s: Stand, per_tile: int, lines: int) -> Array:
 var _seat_node: MultiMeshInstance3D
 const SEATS_ACROSS := 5   # seats drawn per tile along the row
 const SEAT_LINES := 3     # seat lines drawn per tile of depth
+const SEAT_PAN_Y := 0.128  # height of a seat's pan above its row (the seat mesh is scaled 0.9 tall)
 
 
 ## Fold-down seats (pan + backrest) in every seated stand, in the stand's seat colour.
@@ -9495,7 +9496,17 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 			var wet_open := report.weather == "rain" and s.roof == "open"
 
 			var origin := tiles_xz(s.lower_tiles(layout.pitch)).position
-			for slot in _stand_slots(layout, s, maxi(1, roundi(t.capacity_per_tile / (FIGURES_PER_PLACES * (0.7 if s.type_id in ["safe_standing", "terrace"] else 1.0))))):
+			# one fan to a seat, sat exactly on it; standing tiers a fan per place-ish
+			var all_slots := []
+			if has_seats(s):
+				for sl in _stand_slots(layout, s, SEATS_ACROSS * SEAT_LINES, SEAT_LINES):
+					if tier_seated(s, int(sl[2])):
+						all_slots.append(sl)
+			var stand_per := clampi(roundi(t.capacity_per_tile * 0.6), 2, 12)
+			for sl in _stand_slots(layout, s, stand_per):
+				if not tier_seated(s, int(sl[2])):
+					all_slots.append(sl)
+			for slot in all_slots:
 				# a part-full stand fills the middle and the front first: the ends
 				# and the back rows are where the empty seats show
 				var local_fill := fill
@@ -9508,12 +9519,13 @@ func build_crowd(layout: Layout, config: SimConfig, report: MatchdayReport) -> v
 					continue
 				var seated := tier_seated(s, int(slot[2]))   # each tier sits or stands
 				var bucket: Array = sets[seated]
-				var p: Vector2 = slot[0] + Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
 				var tp: Vector2 = slot[4]
 				var along: Vector2 = slot[5]
-				var sc := rng.randf_range(0.88, 1.1)
-				var y: float = slot[1] + (0.16 if seated else 0.0)
-				var basis := Basis(Vector3.UP, atan2(tp.x, tp.y) + rng.randf_range(-0.25, 0.25)).scaled(Vector3(sc, sc, sc))
+				# seated fans sit on the seat pan, a touch forward of the back; standers shuffle about
+				var p: Vector2 = slot[0] + (tp * 0.012 if seated else Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03)))
+				var sc := rng.randf_range(0.93, 1.03) if seated else rng.randf_range(0.88, 1.1)
+				var y: float = slot[1] + (SEAT_PAN_Y if seated else 0.0)
+				var basis := Basis(Vector3.UP, atan2(tp.x, tp.y) + (rng.randf_range(-0.08, 0.08) if seated else rng.randf_range(-0.25, 0.25))).scaled(Vector3(sc, sc, sc))
 				var kind := 0.5 if rng.randf() < 0.3 else 0.0
 				var u_along := (p - origin).dot(along.abs())
 				var in_away := i == away_i and u_along > s_len * (1.0 - away_frac)
