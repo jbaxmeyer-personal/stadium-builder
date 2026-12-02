@@ -63,6 +63,7 @@ func _init() -> void:
 		print("        late fans total %d, cash %s, mood %.0f" % [late, Season.money(game.club.cash), game.club.mood])
 		print("        per match: in %dk (%s) | out %dk (%s)" % [roundi(float(r.revenue.get("total", 0.0)) / r.matches / 1000.0), ", ".join(keys),
 			roundi(float(r.costs.get("total", 0.0)) / r.matches / 1000.0), ", ".join(ckeys)])
+		meet_grading()
 		game.start_next_season()
 		set_squad()
 	quit(0)
@@ -267,6 +268,23 @@ func grow_stands() -> bool:
 			if try(func(): return game.build_stand(c)):
 				return true
 	return false
+
+
+## Promotion won but the ground isn't graded for the next division: like a
+## player, put up floodlights and roofs before the new season starts.
+func meet_grading() -> void:
+	if not game.promotion_on_hold():
+		return
+	if not game.layout.has_lights(config):
+		game.set_floodlights("slim")
+	for i in game.layout.stands.size():
+		var s := game.layout.stands[i]
+		if s.roof == "open":
+			game.restyle_stand(i, "cantilever", s.seat_color)
+	for i in game.layout.stands.size():
+		var s := game.layout.stands[i]
+		if s.type_id == "terrace" and not game.grading_ok(game.club.division + 1):
+			game.set_seating(i, 0, "seated")
 
 
 ## Squad budget for the new season, within what the board allows: the

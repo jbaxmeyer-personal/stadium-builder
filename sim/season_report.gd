@@ -11,6 +11,7 @@ var position: int = 0          # final (or current) league position
 var teams: int = 0
 var promoted: bool = false
 var relegated: bool = false
+var promotion_refused := false     # finished in a promotion place but the ground failed the grading
 var seed: int
 var matches: int                 # league matches
 var cup_matches: int = 0          # cup and continental matches
@@ -144,7 +145,7 @@ static func from_dict(d: Dictionary) -> SeasonReport:
 func to_dict() -> Dictionary:
 	return {
 		"layout_name": layout_name, "season_number": season_number, "seed": seed,
-		"division": division, "division_name": division_name, "promotion_points": promotion_points, "position": position, "teams": teams, "promoted": promoted, "relegated": relegated, "matches": matches, "cup_matches": cup_matches, "cup_runs": cup_runs,
+		"division": division, "division_name": division_name, "promotion_points": promotion_points, "position": position, "teams": teams, "promoted": promoted, "relegated": relegated, "promotion_refused": promotion_refused, "matches": matches, "cup_matches": cup_matches, "cup_runs": cup_runs,
 		"wins": wins, "draws": draws, "losses": losses, "points": points,
 		"attendance_total": attendance_total, "attendance_avg": attendance_avg,
 		"fill_avg": fill_avg, "atmosphere_avg": atmosphere_avg, "revenue": revenue,

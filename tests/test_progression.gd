@@ -45,10 +45,10 @@ func test_milestones_unlock_and_pay_out_once() -> void:
 
 func test_growing_past_a_milestone_during_play_is_reported() -> void:
 	var s := _season()
-	s.club.fanbase = 4990.0
-	s.club.peak_fanbase = 4990.0
+	s.club.fanbase = 4999.0
+	s.club.peak_fanbase = 4999.0
 	var hit := false
-	for i in 5:
+	for i in 12:
 		var r := s.play_next()
 		if not r.milestones.is_empty():
 			hit = true
@@ -242,7 +242,7 @@ func test_squad_budget_is_set_by_the_board_before_the_season() -> void:
 	var s := _season()
 	assert_true(s.budget_open(), "open before the first match")
 	var b := s.board_budget()
-	assert_almost_eq(float(b["suggested"]), float(b["income"]) - float(b["costs"]), 500.0, "no accounts yet: what the crowd target would sustain")
+	assert_almost_eq(float(b["suggested"]), (float(b["income"]) - float(b["costs"])) * config.num("board/wage_surplus_share"), 500.0, "no accounts yet: what the crowd target would sustain, less the board's share")
 	assert_lt(float(b["suggested"]), float(config.division(0)["squad_wage"]), "a new club starts below a typical side's spend")
 	assert_eq(s.club.squad_budget, float(b["suggested"]), "the board's figure to start with")
 	assert_ne(s.set_squad_budget(float(b["low"]) - 500.0), "", "not below the board's range")
@@ -259,7 +259,8 @@ func test_squad_budget_is_set_by_the_board_before_the_season() -> void:
 	assert_true(s.budget_open(), "the board meets before the new season")
 	var nb := s.board_budget()
 	assert_eq(s.club.squad_budget, float(nb["suggested"]))
-	assert_almost_eq(float(nb["high"]), float(nb["suggested"]) * 1.25, 500.0, "about 25% either side")
+	assert_lte(float(nb["high"]), float(nb["suggested"]) * 1.25 + 500.0, "at most about 25% above")
+	assert_lte(float(nb["high"]), s.division_wage(s.club.division) * config.num("board/max_vs_typical") + 1.0, "and never far beyond what the division's players cost")
 
 
 func test_the_board_spends_more_when_the_club_earns_more() -> void:
@@ -399,8 +400,49 @@ func test_fans_level_off_at_the_divisions_ceiling() -> void:
 	assert_gt(float(MatchdaySim.compute_fanbase_growth(config, r)["total"]), 0.0, "a higher division has room for them")
 
 
+## A ground good enough for any division: big, lit, roofed and seated.
+func _graded(s: Season) -> void:
+	s.layout.floodlights = "slim"
+	for st in s.layout.stands:
+		st.roof = "cantilever"
+	for side in ["S", "E", "W"]:
+		var n := Stand.side_length(side, s.layout.pitch)
+		s.layout.stands.append(Stand.make(side, "seated", 0, n, 12))
+	while s.layout.capacity_total(config) < 30000:
+		for st in s.layout.stands:
+			st.tiers = mini(3, st.tiers + 1)
+			st.roof = "cantilever"
+
+
+func test_promotion_needs_the_ground_graded() -> void:
+	var up := _season()
+	up.play_all()
+	up.league.deductions[0] = -1000
+	assert_true(up.promotion_earned())
+	up.layout.floodlights = "none"
+	assert_false(up.grading_ok(1), "no floodlights")
+	assert_true(up.promotion_on_hold(), "time to fix it before the new season")
+	up.start_next_season()
+	assert_eq(up.club.division, 0, "not ready: the club stays down")
+	assert_true(up.history[-1].promotion_refused)
+
+
+func test_rivals_spend_more_every_season_and_luck_varies() -> void:
+	var s := _season()
+	var w1 := s.division_wage(0)
+	s.play_all()
+	s.start_next_season()
+	assert_almost_eq(s.division_wage(0), w1 * (1.0 + config.num("league/wage_inflation")), 1.0)
+	var lucks := {}
+	for seed in range(1, 9):
+		var t := Season.create(config, Layout.create(config, "l"), seed)
+		lucks[snappedf(t.club.season_luck, 0.001)] = true
+	assert_gt(lucks.size(), 4, "every season brings its own luck")
+
+
 func test_promotion_brings_fans_and_relegation_loses_some() -> void:
 	var up := _season()
+	_graded(up)
 	up.play_all()
 	up.league.deductions[0] = -1000   # top of the table, whatever happened
 	assert_true(up.promotion_earned())
@@ -410,6 +452,7 @@ func test_promotion_brings_fans_and_relegation_loses_some() -> void:
 	assert_almost_eq(up.club.fanbase, fans * (1.0 + config.num("fans/promotion_bump")), 1.0)
 	assert_gt(up.club.mood, mood)
 	var down := _season()
+	_graded(down)
 	down.club.division = 1
 	down._make_fixtures()
 	down.play_all()

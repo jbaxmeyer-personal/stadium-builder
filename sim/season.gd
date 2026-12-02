@@ -59,7 +59,8 @@ func _make_fixtures() -> void:
 	fixtures.clear()
 	match_seeds.clear()
 	round_seeds.clear()
-	league = League.create(config, seed * 7919 + season_number * 31 + club.division, club.division, club.club_name)
+	league = League.create(config, seed * 7919 + season_number * 31 + club.division, club.division, club.club_name, division_wage(club.division))
+	club.season_luck = league.club_luck
 	# Kick-off times and weather come from their own RNG so they don't change
 	# the match seeds.
 	var names := RandomNumberGenerator.new()
@@ -319,6 +320,59 @@ func play_all() -> SeasonReport:
 
 ## Archives the finished season and sets up the next one.
 ## True if this season's points are enough to go up a division.
+## What a typical side in a division spends a match this season: rivals'
+## budgets creep up by league/wage_inflation every season.
+func division_wage(div: int) -> float:
+	return float(config.division(div)["squad_wage"]) * pow(1.0 + config.num("league/wage_inflation"), season_number - 1)
+
+
+## The ground grading a division asks for, checked against the ground as it
+## is: [{ text, met }]. Empty for the bottom division.
+func grading(div: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if div < 0 or div >= config.divisions.size():
+		return out
+	var g: Dictionary = config.division(div).get("grading", {})
+	if g.is_empty():
+		return out
+	var cap := layout.capacity_total(config)
+	var covered := 0
+	var seated := 0
+	var standing: Array = config.value("grading/standing_types")
+	for s in layout.stands:
+		var t0 := config.stand_type(s.type_id)
+		var c := s.capacity(t0)
+		if s.roof != "open":
+			covered += c
+		for k in s.tiers:
+			if not s.tier_type(k) in standing:
+				seated += s.tier_places(k, t0)
+	if g.has("capacity"):
+		out.append({ "text": "%s places (you have %s)" % [number(float(g["capacity"])), number(cap)], "met": cap >= int(g["capacity"]) })
+	if bool(g.get("floodlights", false)):
+		out.append({ "text": "Floodlights", "met": layout.has_lights(config) })
+	if g.has("covered"):
+		var share := float(covered) / maxf(1.0, cap)
+		out.append({ "text": "%d%% of places under a roof (you have %d%%)" % [roundi(float(g["covered"]) * 100.0), roundi(share * 100.0)], "met": share >= float(g["covered"]) - 0.0001 })
+	if g.has("seated"):
+		var sh := float(seated) / maxf(1.0, cap)
+		out.append({ "text": "%d%% of places seated (you have %d%%)" % [roundi(float(g["seated"]) * 100.0), roundi(sh * 100.0)], "met": sh >= float(g["seated"]) - 0.0001 })
+	return out
+
+
+func grading_ok(div: int) -> bool:
+	for g in grading(div):
+		if not bool(g["met"]):
+			return false
+	return true
+
+
+## Finished in a promotion place, but the ground doesn't meet the next
+## division's grading (yet): there's still time before the next season starts.
+func promotion_on_hold() -> bool:
+	return promotion_earned() and not grading_ok(club.division + 1)
+
+
 func promotion_earned() -> bool:
 	return is_over() and league.position() <= promoted_places()
 
@@ -381,7 +435,8 @@ func objective_met(o: Dictionary) -> bool:
 func start_next_season() -> void:
 	assert(is_over(), "Season still running")
 	var sr := summary()
-	sr.promoted = promotion_earned()
+	sr.promoted = promotion_earned() and grading_ok(club.division + 1)
+	sr.promotion_refused = promotion_earned() and not sr.promoted
 	sr.relegated = relegated()
 	# the board pays out for every objective met
 	for o in board_objectives():
@@ -578,17 +633,20 @@ func board_budget() -> Dictionary:
 		income = float(last.revenue.get("total", 0.0)) / n + float(div["tv_per_match"]) - float(was["tv_per_match"])
 		costs = (float(last.costs.get("total", 0.0)) - float(last.costs.get("wages", 0.0))) / n \
 			+ float(div.get("overheads_per_match", 0.0)) - float(was.get("overheads_per_match", 0.0))
-	var target := income - costs
+	# the board keeps a share of the surplus (for building, and the costs we don't itemise)
+	var target := (income - costs) * config.num("board/wage_surplus_share")
 	if not history.is_empty():
 		# a club that has saved up over seasons may risk a little of it
 		target += maxf(0.0, club.cash - cash_float - config.num("board/wage_reserve")) / (matches * config.num("board/wage_savings_seasons"))
 	var lo_cap := config.num("league/min_squad_budget")
 	var step := config.num("board/wage_step")
 	var r := config.num("board/wage_range")
-	target = clampf(target, lo_cap, wage_cap())
+	# better players won't come to a lower-division club whatever it pays
+	var talent_cap := division_wage(club.division) * config.num("board/max_vs_typical")
+	target = clampf(target, lo_cap, minf(wage_cap(), talent_cap))
 	var sug := maxf(lo_cap, roundf(target / step) * step)
 	var low := maxf(lo_cap, roundf(sug * (1.0 - r) / step) * step)
-	var high := minf(wage_cap(), roundf(sug * (1.0 + r) / step) * step)
+	var high := minf(minf(wage_cap(), talent_cap), roundf(sug * (1.0 + r) / step) * step)
 	return { "suggested": sug, "low": low, "high": maxf(low, high), "income": income, "costs": costs }
 
 

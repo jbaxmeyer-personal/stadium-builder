@@ -651,6 +651,9 @@ func _stand_action(action: String) -> void:
 	_refresh()
 
 
+var _stay_down_ok := false
+
+
 func _on_play() -> void:
 	if plan_open():
 		_say("Confirm or cancel your building plan first.")
@@ -660,12 +663,25 @@ func _on_play() -> void:
 	if renderer.show_problems:
 		renderer.show_problems = false   # the last report's markers
 		_world_sig = 0
+	if game.is_over() and game.promotion_on_hold() and not _stay_down_ok:
+		var miss := PackedStringArray()
+		for it in game.grading(game.club.division + 1):
+			if not bool(it["met"]):
+				miss.append("• " + String(it["text"]))
+		ui.confirm("Start without promotion?", "The ground isn't up to the %s yet:\n%s\n\nStart now and you stay in the %s. Or go back and build first." % [
+			config.division(game.club.division + 1)["name"], "\n".join(miss), config.division(game.club.division)["name"]], "Stay down and start", func():
+				_stay_down_ok = true
+				_on_play()
+				_stay_down_ok = false)
+		return
 	if game.is_over():
-		var promoted := game.promotion_earned()
+		var promoted := game.is_over() and game.promotion_earned() and game.grading_ok(game.club.division + 1)
 		var relegated := game.relegated()
 		game.start_next_season()
 		last_report = null
-		if promoted:
+		if game.history[-1].promotion_refused:
+			_say("No promotion this time: the ground wasn't up to the next division. Get it ready and go again.")
+		elif promoted:
 			_say("★ PROMOTED! Welcome to the %s: bigger crowds, TV money and tougher opponents." % config.division(game.club.division)["name"])
 		elif relegated:
 			_say("Relegated to the %s. Smaller crowds and less TV money, but a chance to bounce back." % config.division(game.club.division)["name"])

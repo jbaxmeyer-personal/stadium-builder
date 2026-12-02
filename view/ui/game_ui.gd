@@ -2359,7 +2359,16 @@ func refresh_result() -> void:
 		result_body.add_child(_label("SEASON %d COMPLETE" % sr.season_number, 12, C_MUTED))
 		result_body.add_child(_label("Finished %s of %d  ·  %d pts" % [LeagueWindow._ord(pos), lg.teams.size(), sr.points], 18))
 		result_body.add_child(_label("W%d  D%d  L%d   goals %d–%d" % [sr.wins, sr.draws, sr.losses, sr.goals_for, sr.goals_against], 13, C_MUTED))
-		if g.promotion_earned():
+		if g.promotion_on_hold():
+			result_body.add_child(_row("trophy", "Promotion on hold: the ground isn't up to the %s yet" % m.config.division(g.club.division + 1)["name"], C_BAD, 13))
+			for it in g.grading(g.club.division + 1):
+				if not bool(it["met"]):
+					result_body.add_child(_label("✗ %s" % String(it["text"]), 12, C_BAD))
+			var hl := _label("Build it now, before you start the next season. If it isn't ready, you stay down.", 11, C_MUTED)
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.custom_minimum_size = Vector2(260, 0)
+			result_body.add_child(hl)
+		elif g.promotion_earned():
 			result_body.add_child(_row("trophy", "Promoted to the %s!" % m.config.division(g.club.division + 1)["name"], C_ACCENT, 14))
 		elif g.relegated():
 			result_body.add_child(_row("information", "Relegated to the %s. Build back stronger." % m.config.division(g.club.division - 1)["name"], C_BAD, 14))

@@ -70,6 +70,16 @@ Design-loop prototype. See `CLAUDE.md` for scope and rules.
   (+30% if promoted, or -20% if relegated). A deal can't be broken, so a long one locks
   in today's money even if you go up. The ground takes the sponsor's name; fans grumble
   in its first season only. Deals pay per league match, home and away.
+- **Promotion needs a graded ground** (like real leagues): the Third Division wants 4,000
+  places, floodlights and a quarter of places under a roof; the Second 12,000, 60%
+  covered, half seated; the First 25,000, 90% covered and seated. The League window and
+  board meeting list what's met (✓) and missing (✗); the advisor warns you in the
+  promotion race. Finish in the top three without it and promotion is on hold: build what's
+  missing before you start the next season, or you stay down.
+- **Rivals and luck:** other clubs' budgets creep up 4% a season, so a budget that stands
+  still slides down the table, and every season each club (yours too) gets a luck swing:
+  a well-run small club can surprise everyone, a big spender can flop. The board keeps 20%
+  of the surplus for building and the costs it doesn't itemise.
 - **Supporters** grow with wins, mood and atmosphere, but each division has a ceiling
   (about 12,000 in the Fourth up to 150,000 in the First): growth slows as you near it
   and fans drift away above it, so staying down forever stops paying. Promotion brings

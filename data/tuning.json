@@ -123,7 +123,9 @@
     "_wage_doc": "The board offers what the club can sustain: last season's income per match less running costs other than wages, plus a small top-up from savings above wage_reserve. Before the first season it projects income from its crowd target (first_crowd_share of the starting supporters) at first_income_per_fan a home fan, plus TV and sponsors, less overheads, stewards and first_upkeep_per_match.",
     "first_crowd_share": 0.4,
     "first_income_per_fan": 28,
-    "first_upkeep_per_match": 1500
+    "first_upkeep_per_match": 1500,
+    "wage_surplus_share": 0.8,
+    "max_vs_typical": 1.6
   },
   "away": {
     "fans_base": 350,
@@ -261,7 +263,10 @@
     "teams": 20,
     "rating_spread": 0.6,
     "min_squad_budget": 1000,
-    "talent_floor": 0.35
+    "talent_floor": 0.35,
+    "wage_inflation": 0.04,
+    "season_luck": 0.18,
+    "_luck_doc": "Each season every club (yours too) gets a luck swing in strength, drawn once: a well-run small club can over-perform, a big spender flop. Rivals' spending grows by wage_inflation a season."
   },
   "season_tickets": {
     "max_share": 0.6,
@@ -307,5 +312,11 @@
     "releg_cut": 0.2,
     "releg_base": 1.08,
     "naming_mood_first_season": 0.25
+  },
+  "grading": {
+    "_doc": "To be promoted the ground must meet the next division's grading (league.json): places, floodlights, share of places under a roof, share seated. standing_types don't count as seated.",
+    "standing_types": [
+      "terrace"
+    ]
   }
 }

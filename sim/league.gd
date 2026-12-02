@@ -11,6 +11,7 @@ var teams: Array[Dictionary] = []          # { name, rating }
 var rounds: Array = []                     # round -> [[home, away], ...]
 var results: Array = []                    # round -> [[home, away, home_goals, away_goals], ...]
 var deductions := {}   # team index -> points taken off (administration)
+var club_luck := 0.0   # this season's luck swing for the player's club (rivals' is in their rating)
 
 
 ## Strength rating for a squad spend per match: ln(wage / 1000).
@@ -23,17 +24,18 @@ static func rating_for_wage(wage: float) -> float:
 ## club has some players: youth, part-timers, loans).
 static func club_rating(config: SimConfig, club: ClubState) -> float:
 	var norm := float(config.division(club.division)["squad_wage"])
-	return rating_for_wage(maxf(club.wage(config), norm * config.num("league/talent_floor")))
+	return rating_for_wage(maxf(club.wage(config), norm * config.num("league/talent_floor"))) + club.season_luck
 
 
-static func create(config: SimConfig, seed: int, p_division: int, club_name: String) -> League:
+static func create(config: SimConfig, seed: int, p_division: int, club_name: String, wage_norm := -1.0) -> League:
 	var l := League.new()
 	l.division = p_division
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var n := config.integer("league/teams")
 	var pool := config.opponents.duplicate()
-	var base := rating_for_wage(float(config.division(p_division)["squad_wage"]))
+	var base := rating_for_wage(wage_norm if wage_norm > 0.0 else float(config.division(p_division)["squad_wage"]))
+	var luck := config.num("league/season_luck")
 	var spread := config.num("league/rating_spread")
 	l.teams.append({ "name": club_name, "rating": 0.0 })
 	for i in n - 1:
@@ -42,7 +44,8 @@ static func create(config: SimConfig, seed: int, p_division: int, club_name: Str
 			name = pool.pop_at(rng.randi_range(0, pool.size() - 1))
 		# evenly spread from weakest to strongest, plus a little noise
 		var t := (float(i) / maxf(1.0, n - 2) - 0.5) * 2.0
-		l.teams.append({ "name": name, "rating": base + t * spread + rng.randfn(0.0, spread * 0.25) })
+		l.teams.append({ "name": name, "rating": base + t * spread + rng.randfn(0.0, spread * 0.25) + rng.randfn(0.0, luck) })
+	l.club_luck = rng.randfn(0.0, luck)
 	l._make_rounds(rng)
 	return l
 
@@ -205,7 +208,7 @@ func strength_rank(our_rating: float) -> int:
 
 
 func to_dict() -> Dictionary:
-	return { "division": division, "teams": teams, "rounds": rounds, "results": results, "deductions": deductions }
+	return { "division": division, "teams": teams, "rounds": rounds, "results": results, "deductions": deductions, "club_luck": club_luck }
 
 
 static func from_dict(d: Dictionary) -> League:
@@ -223,6 +226,7 @@ static func from_dict(d: Dictionary) -> League:
 		for g in r:
 			games.append([int(g[0]), int(g[1]), int(g[2]), int(g[3])])
 		l.results.append(games)
+	l.club_luck = float(d.get("club_luck", 0.0))
 	var dd: Dictionary = d.get("deductions", {})
 	for k in dd:
 		l.deductions[int(k)] = int(dd[k])

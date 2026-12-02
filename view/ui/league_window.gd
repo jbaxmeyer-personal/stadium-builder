@@ -96,7 +96,7 @@ func _squad_box() -> Control:
 	h.add_child(strength)
 	box.add_child(h)
 	_strength(strength, wage)
-	var norm: float = float(m.config.division(g.club.division)["squad_wage"])
+	var norm: float = g.division_wage(g.club.division)
 	if meeting:
 		var b: Dictionary = g.board_budget()
 		var sl := HSlider.new()
@@ -146,7 +146,7 @@ func _squad_box() -> Control:
 ## little each season, so you have to judge it.
 func _strength(l: Label, wage: float) -> void:
 	var g: Season = m.game
-	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))))
+	var rank: int = g.league.strength_rank(League.rating_for_wage(maxf(wage, float(m.config.division(g.club.division)["squad_wage"]) * m.config.num("league/talent_floor"))) + g.club.season_luck)
 	var n: int = g.league.teams.size()
 	var fuzz := (absi(hash([g.seed, g.season_number, "strength"])) % 5) - 2
 	var f := clampf(float(rank - 1 + fuzz) / float(maxi(1, n - 1)), 0.0, 1.0)
@@ -163,7 +163,8 @@ func _wrap(t: String, size: int, c: Color) -> Label:
 	return l
 
 
-## The board's targets for this season, ticked off as they're met.
+## The board's targets for this season, ticked off as they're met, and what
+## the ground needs before the club can go up.
 func _board_box() -> Control:
 	var g: Season = m.game
 	var box := VBoxContainer.new()
@@ -171,6 +172,13 @@ func _board_box() -> Control:
 	for o in g.board_objectives():
 		var ok: bool = g.objective_met(o)
 		box.add_child(_lbl("%s  %s  ·  %s bonus" % ["✓" if ok else "○", String(o["text"]), Season.money(float(o["reward"]))], 13, C_GOOD if ok else C_TEXT))
+	var up: Array[Dictionary] = g.grading(g.club.division + 1)
+	if not up.is_empty():
+		box.add_child(_lbl("TO GO UP, THE %s NEEDS" % String(m.config.division(g.club.division + 1)["name"]).to_upper(), 11, C_MUTED))
+		var parts := PackedStringArray()
+		for it in up:
+			parts.append("%s %s" % ["✓" if bool(it["met"]) else "✗", String(it["text"])])
+		box.add_child(_wrap("  ·  ".join(parts), 12, C_GOOD if g.grading_ok(g.club.division + 1) else C_ACCENT))
 	return box
 
 

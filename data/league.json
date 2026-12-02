@@ -34,6 +34,11 @@
         "car": 0.3,
         "bus": 0.15,
         "rail": 0.05
+      },
+      "grading": {
+        "capacity": 4000,
+        "floodlights": true,
+        "covered": 0.25
       }
     },
     {
@@ -52,6 +57,12 @@
         "car": 0.3,
         "bus": 0.15,
         "rail": 0.2
+      },
+      "grading": {
+        "capacity": 12000,
+        "floodlights": true,
+        "covered": 0.6,
+        "seated": 0.5
       }
     },
     {
@@ -70,6 +81,12 @@
         "car": 0.3,
         "bus": 0.15,
         "rail": 0.35
+      },
+      "grading": {
+        "capacity": 25000,
+        "floodlights": true,
+        "covered": 0.9,
+        "seated": 0.9
       }
     }
   ],

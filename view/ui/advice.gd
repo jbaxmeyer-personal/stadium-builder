@@ -149,6 +149,15 @@ static func ground_tips(g: Season, config: SimConfig, cash: float) -> Array[Dict
 		if short > maxi(50, roundi(0.05 * float(md["want"]))):
 			out.append({ "text": "At a full house %s fans would %s but there's room for %s. %s" % [_n(int(md["want"])), name[mo], _n(int(md["cap"])), fix[mo]],
 				"need": "transport", "stand": -1, "weight": short })
+	# promotion needs the ground to meet the next division's grading
+	var up := g.grading(g.club.division + 1)
+	if not up.is_empty() and not g.grading_ok(g.club.division + 1) and g.league != null and (g.promotion_on_hold() or g.position() <= g.promoted_places() + 3):
+		var miss := PackedStringArray()
+		for it in up:
+			if not bool(it["met"]):
+				miss.append(String(it["text"]))
+		out.append({ "text": "%s: the %s needs %s." % ["Promotion on hold until the ground is ready" if g.promotion_on_hold() else "You're in the promotion race, but to go up", String(config.division(g.club.division + 1)["name"]), "; ".join(miss)],
+			"need": "", "stand": -1, "weight": 700000 if g.promotion_on_hold() else 350000 })
 	if cash < 0.0:
 		out.append({ "text": "The club is in debt and pays interest every match. Build less for a while, or raise ticket prices.", "need": "", "stand": -1, "weight": 400000 })
 	return out
