@@ -6504,7 +6504,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 		# sloped like the side roofs: low at the back, rising to the front edge
 		var y_back := ry - _roof_tilt() * 0.4
 		var y_front := ry + _roof_tilt() * 0.6
-		sector_cone(roof, cf, r_in, R, y_front + 0.14, y_back + 0.14, 0.14, _sheet(Color(0.6, 0.62, 0.65), true))
+		_corner_roof_skin(roof, cf, s, r_in, R, y_front, y_back, ry)
 		sector(roof, cf, R - 0.12, R, y_back - 0.35, y_back + 0.2, _fascia(), 18)
 		if (r_in > 0.05 or not _oval_c.is_empty()) and fh > 0.01:
 			sector(roof, cf, r_in, r_in + 0.12, y_front - fh * 0.6, y_front + fh * 0.4, _fascia(), 18)
@@ -6565,6 +6565,77 @@ func _select_outline(root: Node3D, foot: Rect2) -> void:
 			Rect2(g.position.x, g.position.y, t, g.size.y), Rect2(g.end.x - t, g.position.y, t, g.size.y)]:
 		var rr: Rect2 = r
 		box(root, Vector3(rr.position.x, y, rr.position.y), Vector3(rr.end.x, y + 0.03, rr.end.y), m, false)
+
+
+## A rounded corner's roof in the stand's own roof style, curved round the
+## corner: the same materials as the side roofs and a cross-section (from the
+## front edge r_in out to the back R) that matches the style.
+func _corner_roof_skin(roof: Node3D, cf: Dictionary, s: Stand, r_in: float, R: float, y_front: float, y_back: float, ry: float) -> void:
+	var tint := _pc("roof")
+	var m: Material = _sheet(Color(0.6, 0.62, 0.65), true)
+	match s.roof:
+		"translucent":
+			m = mat(tint if tint.r >= 0.0 else Color(0.85, 0.92, 0.98), 0.15, 0.1, 0.0, 0.42)
+		"solar":
+			m = mat(tint if tint.r >= 0.0 else Color(0.1, 0.14, 0.26), 0.45, 0.15)
+		"membrane":
+			m = mat(tint if tint.r >= 0.0 else Color(0.96, 0.96, 0.94), 0.7, 0.0, 0.0, 0.88)
+		"gable", "shed":
+			m = _sheet(Color(0.52, 0.54, 0.56), true)
+	# the height of the roof skin across its depth: t = 0 at the front edge, 1 at the back
+	var prof := func(t: float) -> float:
+		var lin := lerpf(y_front, y_back, t)
+		match s.roof:
+			"gable":
+				return lin + 0.9 * (1.0 - absf(t - 0.5) * 2.0)
+			"shed":
+				return lerpf(y_back - 0.2, y_front + 0.5, 1.0 - t)
+			"barrel":
+				return lin + 1.1 * sin(PI * t)
+			"membrane":
+				return lin - 0.35 * sin(PI * t)
+			"sawtooth":
+				return lin + 0.55 * fposmod(t * 4.0, 1.0)
+		return lin
+	var bands := 10 if s.roof in ["gable", "barrel", "membrane", "sawtooth"] else 1
+	for k in bands:
+		var t0 := float(k) / bands
+		var t1 := float(k + 1) / bands
+		var a := lerpf(r_in, R, t0)
+		var b := lerpf(r_in, R, t1)
+		var ya: float = prof.call(t0)
+		var yb: float = prof.call(t1)
+		if s.roof == "sawtooth" and fposmod(t1 * 4.0, 1.0) < 0.01:
+			yb = lerpf(y_front, y_back, t1) + 0.55   # up to the tooth's top before it drops
+		sector_cone(roof, cf, a, b, ya + 0.14, yb + 0.14, 0.14, m, 24)
+		if s.roof == "sawtooth" and fposmod(t1 * 4.0, 1.0) < 0.01 and k < bands - 1:
+			# the glazed riser of each tooth
+			sector(roof, cf, b - 0.03, b + 0.03, lerpf(y_front, y_back, t1) + 0.14, yb + 0.14, mat(Color(0.6, 0.75, 0.85), 0.1, 0.3, 0.0, 0.6), 24)
+	if s.roof == "solar":
+		# panel seams across the cells
+		var ring := mat(Color(0.75, 0.77, 0.8), 0.4, 0.6)
+		for k in range(1, 4):
+			var rr := lerpf(r_in, R, k / 4.0)
+			var yy: float = prof.call(k / 4.0)
+			sector(roof, cf, rr - 0.03, rr + 0.03, yy + 0.29, yy + 0.31, ring, 24)
+	if s.roof in ["truss", "mast"]:
+		# steel over the top: radial trusses (truss), or a mast and its ties (mast)
+		var sm := _steel()
+		var n := maxi(3, int(PI / 2.0 * R / 3.0))
+		if s.roof == "truss":
+			for k in n + 1:
+				var phi := PI / 2.0 * k / n
+				var p0 := _cpt(cf, r_in + 0.3, phi)
+				var p1 := _cpt(cf, R - 0.3, phi)
+				_beam(roof, Vector3(p0.x, y_front + 0.3, p0.y), Vector3(p1.x, y_back + 1.2, p1.y), 0.08, sm)
+				_beam(roof, Vector3(p1.x, y_back + 0.2, p1.y), Vector3(p1.x, y_back + 1.2, p1.y), 0.07, sm)
+		else:
+			var foot := _cpt(cf, R + 0.6, PI / 4.0)
+			var head := Vector3(foot.x, ry + 5.0, foot.y)
+			_beam(roof, Vector3(foot.x, 0.0, foot.y), head, 0.22, sm)
+			for k in n + 1:
+				var q := _cpt(cf, r_in + 0.4, PI / 2.0 * k / n)
+				_beam(roof, head, Vector3(q.x, y_front + 0.25, q.y), 0.025, sm)
 
 
 func _stand_label_node(root: Node3D, label: Dictionary, pos: Vector3) -> void:
