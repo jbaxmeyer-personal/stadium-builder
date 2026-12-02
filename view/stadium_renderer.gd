@@ -3332,6 +3332,27 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			_corner_tiers.append(st.tiers)
 	var ghost_m := mat(Color(0.85, 0.9, 1.0), 1.0, 0.0, 0.0, 0.14)
 	var surfs := _surfaces(layout)
+	# placed vomitories and the tunnel: where along each stand they are
+	placed_voms = layout.placed_voms
+	_vom_u.clear()
+	_tunnel_u.clear()
+	_tunnel_at.clear()
+	var st_map := layout.stand_tile_map()
+	for f in layout.facilities:
+		var kind := config.facility_type(f.type_id).kind
+		if (kind == "vom" or kind == "tunnel") and st_map.has(f.pos):
+			var st: Stand = layout.stands[int(st_map[f.pos])]
+			var lower := tiles_xz(st.lower_tiles(layout.pitch))
+			var tp := to_pitch(st.side).normalized()
+			var along := Vector2(-tp.y, tp.x).abs()
+			var u := (Vector2(f.pos) + Vector2(0.5, 0.5) - lower.position).dot(along)
+			if kind == "vom":
+				if not _vom_u.has(st):
+					_vom_u[st] = []
+				(_vom_u[st] as Array).append(u)
+			else:
+				_tunnel_at[st] = Vector2(f.pos) + Vector2(0.5, 0.5)
+				_tunnel_u[st] = u
 	for i in layout.stands.size():
 		var s := layout.stands[i]
 		var root := Node3D.new()
@@ -3376,6 +3397,13 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 				# deck isn't a rectangle, so a rail round its box would cut the air)
 				var cr := tiles_xz(layout.stand_concourse(s, config))
 				_rect_outline(_level_node(lv), cr, y, mat(_club.primary_color, 0.5), 0.06)
+	# the ribbon board: a lit band along the front of every upper tier
+	for f in layout.facilities:
+		if f.type_id == "ribbon_board":
+			for st in layout.stands:
+				if st.tiers >= 2 and not st.is_corner():
+					_ribbon_ring(st, layout.pitch)
+			break
 	var stand_tiles := layout.stand_tile_map()
 	var conc_map := layout.concourse_tile_map(config)
 	# which stands carry a video board (and of what kind), so other gear keeps clear
@@ -3948,8 +3976,16 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			_mm(fr, posts, _steel())
 		_:
 			lbox(fr, Vector3(0, (s.plinth + 0.1) / 2.0, D / 2.0 + 0.03), Vector3(L, s.plinth + 0.1, 0.08), front_m)   # low enough to see the front row
-	if is_main:
-		_tunnel_and_gantry(fr, s, L, D, top)
+	# the players' tunnel: wherever it was placed (new games), else in the main stand
+	var tunnel_x := NAN
+	if placed_voms:
+		if _tunnel_at.has(s):
+			var tw: Vector2 = _tunnel_at[s]
+			tunnel_x = (fr.transform.affine_inverse() * Vector3(tw.x, 0.0, tw.y)).x
+	elif is_main:
+		tunnel_x = 0.0
+	if is_main or not is_nan(tunnel_x):
+		_tunnel_and_gantry(fr, s, L, D, top, tunnel_x, is_main)
 	var open_end := {}
 	for e in [-1, 1]:
 		# no tall end wall where a corner stand carries the seats on round
@@ -4151,18 +4187,24 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 
 ## The main stand's players' tunnel (a mouth in the front wall and a
 ## telescopic cover out onto the pitch) and the TV camera gantry above.
-func _tunnel_and_gantry(fr: Node3D, s: Stand, L: float, D: float, top: float) -> void:
-	var dark := mat(Color(0.08, 0.08, 0.09), 0.7)
-	lbox(fr, Vector3(0, 0.35, D / 2.0 - 0.02), Vector3(1.0, 0.7, 0.06), dark)
-	# concertina cover in segments, club colour with a white trim
-	for i in 2:
-		var w := 0.9 - i * 0.04
-		var h := 0.55 - i * 0.03
-		var tc := Color.html(_dug_col) if _dug_col != "" and Color.html_is_valid(_dug_col) else _club.primary_color
-		var seg := lbox(fr, Vector3(0, h / 2.0, D / 2.0 + 0.14 + i * 0.24), Vector3(w, h, 0.22), mat(tc, 0.45))
-		seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		lbox(fr, Vector3(0, h + 0.01, D / 2.0 + 0.14 + i * 0.24), Vector3(w + 0.02, 0.03, 0.22), mat(Color(0.95, 0.95, 0.95), 0.5))
-	if s.roof == "open":
+func _tunnel_and_gantry(fr: Node3D, s: Stand, L: float, D: float, top: float, tx := 0.0, gantry := true) -> void:
+	if not is_nan(tx):
+		var dark := mat(Color(0.08, 0.08, 0.09), 0.7)
+		# the mouth through the front rows, framed, with the seats above it cut out
+		lbox(fr, Vector3(tx, 0.45, D / 2.0 - 0.02), Vector3(1.4, 0.9, 0.06), dark)
+		var frame_m := mat(Color(0.85, 0.85, 0.83), 0.7)
+		for e in [-1.0, 1.0]:
+			lbox(fr, Vector3(tx + e * 0.75, 0.5, D / 2.0 - 0.6), Vector3(0.12, 1.0, 1.2), frame_m)
+		lbox(fr, Vector3(tx, 0.98, D / 2.0 - 0.6), Vector3(1.6, 0.1, 1.2), frame_m)
+		# concertina cover in segments, club colour with a white trim
+		for i in 2:
+			var w := 0.9 - i * 0.04
+			var h := 0.55 - i * 0.03
+			var tc := Color.html(_dug_col) if _dug_col != "" and Color.html_is_valid(_dug_col) else _club.primary_color
+			var seg := lbox(fr, Vector3(tx, h / 2.0, D / 2.0 + 0.14 + i * 0.24), Vector3(w, h, 0.22), mat(tc, 0.45))
+			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			lbox(fr, Vector3(tx, h + 0.01, D / 2.0 + 0.14 + i * 0.24), Vector3(w + 0.02, 0.03, 0.22), mat(Color(0.95, 0.95, 0.95), 0.5))
+	if not gantry or s.roof == "open":
 		return
 	# TV camera gantry hung under the front of the roof at halfway
 	var gy := top + ROOF_CLEARANCE - 0.75
@@ -5594,8 +5636,19 @@ func _window_band(fr: Node3D, L: float, h: float, out: float, glass: Material, f
 ## Stair gangways up through the seating every ~7 tiles, with handrails.
 ## Vomitories (tunnels up into the seating) on the lower tier: their centres
 ## along the stand, half way between aisles; none on shallow stands.
+## Placed vomitories (new games): stand -> their distances along the stand
+## (world-based, as the seat slots measure it). Set at each build.
+static var placed_voms := false
+static var _vom_u := {}
+static var _tunnel_u := {}
+
+
 static func vom_centres(s: Stand, L: float) -> Array[float]:
 	var out: Array[float] = []
+	if placed_voms:
+		var got: Array = _vom_u.get(s, [])
+		out.assign(got)
+		return out
 	if s.is_corner() or s.depth < 8:
 		return out
 	var want := int(s.extra("detail").get("voms", -1))
@@ -5674,6 +5727,13 @@ func _vomitories(fr: Node3D, s: Stand, L: float, D: float) -> void:
 	var z_back := D / 2.0 - vr.y - 1.0
 	for vc in vcs:
 		var x := -L / 2.0 + vc
+		if placed_voms:
+			# measured along the stand in the world: turn it into this frame's x
+			var lower := tiles_xz(s.lower_tiles(_layout_ref.pitch))
+			var tp := to_pitch(s.side).normalized()
+			var along := Vector2(-tp.y, tp.x).abs()
+			var wp := lower.position + along * vc + Vector2(along.y, along.x) * (lower.size.y if along.x > 0.5 else lower.size.x) * 0.5
+			x = (fr.transform.affine_inverse() * Vector3(wp.x, 0.0, wp.y)).x
 		# the tunnel: a dark block filling the cut, its face at the front row of the cut
 		lbox(fr, Vector3(x, (y_lo + y_hi) / 2.0 + 0.05, (z_front + z_back) / 2.0), Vector3(1.2, y_hi - y_lo + 0.1, z_front - z_back), dark)
 		# a lintel over the mouth and side walls up to the seat level
@@ -8317,7 +8377,22 @@ func _stall(g: Node3D, body: Color, stripe_a: Color, stripe_b: Color, sign_text:
 
 # --- in the bowl -------------------------------------------------------------------
 
+## One stand's stretch of the ribbon ring, on the front of its second tier.
+func _ribbon_ring(s: Stand, pitch: Rect2i) -> void:
+	var sf := _stand_frame(s, pitch)
+	var fr: Node3D = sf["node"]
+	var L: float = sf["L"]
+	var D: float = sf["D"]
+	var y := tier_base(s, 1) - 0.38
+	var z := D / 2.0 - float(tier_front(s, 1)) + 0.06
+	var band := lbox(fr, Vector3(0, y, z), Vector3(L - 0.3, 0.3, 0.05), mat(_club.primary_color.lerp(Color(1, 1, 1), 0.15), 0.2, 0.0, 2.0))
+	band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lab := _label(fr, "%s  •  MATCHDAY  •  %s" % [_club.club_name.to_upper(), _club.club_name.to_upper()], Vector3(0, y, z + 0.04), 36, _club.secondary_color, false, 0.005)
+	lab.outline_size = 0
+
+
 var _video_on := {}   # Stand -> video board style on it ("" none)
+var _tunnel_at := {}  # Stand -> world (x, z) of the players' tunnel placed in it
 
 
 ## A child frame of `fr` shifted `dx` along the stand (local X).
@@ -8448,11 +8523,7 @@ func _build_bowl_item(f: Facility, ft: FacilityType, s: Stand, pitch: Rect2i) ->
 					var lab := _label(fr, _club.club_name.to_upper(), mid + Vector3(0, 0, 0.01), 64, Color.WHITE, false, minf(0.01, sw / 900.0))
 					lab.outline_size = 0
 		"ribbon_board":
-			var y := row_height(maxi(0, s.depth / 2), s) + 0.25
-			var z := D / 2.0 - (s.depth / 2 + 0.5) - 0.02
-			lbox(fr, Vector3(0, y, z), Vector3(L - 0.2, 0.28, 0.05), mat(_club.primary_color.lerp(Color(1, 1, 1), 0.15), 0.2, 0.0, 2.0))
-			var lab := _label(fr, "%s  •  MATCHDAY  •  %s" % [_club.club_name.to_upper(), _club.club_name.to_upper()], Vector3(0, y, z + 0.04), 36, _club.secondary_color, false, 0.005)
-			lab.outline_size = 0
+			pass   # one ring for the whole ground: drawn round every upper tier (_ribbon_ring)
 		"scoreboard":
 			# up on the roof's front edge, or (an open stand) on legs behind the
 			# back wall, off to one side; never in front of the seats. A modern
@@ -9223,6 +9294,10 @@ func _stand_slots(layout: Layout, s: Stand, per_tile: int, lines := 2) -> Array:
 							if absf(uv - vc) < 0.75:
 								in_vom = true
 						if in_vom:
+							continue
+					if tier == 0 and v <= 1 and _tunnel_u.has(s):
+						# the players' tunnel cuts through the front rows
+						if absf((pos - origin).dot(along_abs) - float(_tunnel_u[s])) < 0.85:
 							continue
 					if not aisles.is_empty():
 						var u := (pos - origin).dot(along_abs)
