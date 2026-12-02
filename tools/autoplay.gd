@@ -301,7 +301,8 @@ func ensure_voms() -> void:
 		var want := maxi(1, ceili(s.capacity(config.stand_type(s.type_id)) / 1500.0))
 		if counts[i] >= want:
 			continue
-		var tiles: Array[Vector2i] = s.tiles(lay.pitch)
+		# spread along the stand's front row (corners: any of their tiles)
+		var tiles: Array[Vector2i] = s.tiles(lay.pitch) if s.is_corner() else s.row_tiles(lay.pitch, 0)
 		var n := tiles.size()
 		for k in want:
 			if counts[i] >= want:
@@ -314,8 +315,8 @@ func ensure_voms() -> void:
 			var s2 := lay.stands[i]
 			if s2.is_corner():
 				continue
-			var tl: Array[Vector2i] = s2.tiles(lay.pitch)
-			if game.build_facility(Facility.make("tunnel", tl[tl.size() / 2 + 1])) == "":
+			var tl: Array[Vector2i] = s2.row_tiles(lay.pitch, 0)
+			if game.build_facility(Facility.make("tunnel", tl[tl.size() / 2])) == "":
 				break
 
 
