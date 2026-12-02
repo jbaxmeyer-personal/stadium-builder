@@ -1244,6 +1244,28 @@ func _build_floodlights(layout: Layout) -> void:
 	var nside := int(layout.flood.get("per_side", 0))
 	_lamp_style = String(layout.flood.get("lamp", "round"))
 	_placed_masts(layout, centre, steel, painted, hmul)
+	if not _shell_rim.is_empty():
+		# under a shell, roof lamps hang all round the opening's rim
+		var any_lamps := layout.floodlights == "roof"
+		for s in layout.stands:
+			any_lamps = any_lamps or s.roof_lights
+		if any_lamps:
+			var lsteel := mat(Color(0.3, 0.31, 0.33), 0.5, 0.7)
+			var walked := 0.0
+			for i in _shell_rim.size():
+				var a: Vector3 = _shell_rim[i]
+				var b: Vector3 = _shell_rim[(i + 1) % _shell_rim.size()]
+				walked += a.distance_to(b)
+				if walked < 3.2:
+					continue
+				walked = 0.0
+				var inward := (centre - Vector3(a.x, 0, a.z)).normalized()
+				var q := a + inward * 0.5 + Vector3(0, -0.7, 0)
+				var br := box(_lights, Vector3(q.x - 0.05, q.y, q.z - 0.05), Vector3(q.x + 0.05, a.y, q.z + 0.05), lsteel)
+				if br:
+					br.add_to_group("roof_gear")
+				_roof_gear_head(_lamp_head(q + Vector3(0, -0.1, 0), centre, Vector3(1.6, 0.5, 0.2), i % 2 == 0))
+			return
 	for s in layout.stands:
 		if s.roof_lights and s.roof != "open" and not s.is_corner():
 			_roof_lamps(s, layout.pitch, centre)
@@ -3324,6 +3346,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 	var main_stand := _main_stand(layout, config)
 	_ring_top = 0.0
 	_shell_on = layout.roof_shell
+	_shell_rim = []
 	_ring_reach = layout.ring_reach if layout.roof_ring else 0.0
 	if layout.roof_ring:
 		for st in layout.stands:
@@ -3896,6 +3919,7 @@ func _lining_mat() -> Material:
 
 
 var _shell_on := false
+var _shell_rim: Array[Vector3] = []   # the shell's opening, round (roof lamps hang from it)
 
 
 # --- one smooth shell over the whole ground ------------------------------------
@@ -3966,7 +3990,7 @@ func _build_shell(layout: Layout) -> void:
 	for i in N:
 		var t := TAU * i / N
 		var po := _sx(t, A, B, SHELL_N)
-		var pi_ := _sx(t, Ai, Bi, 3.0)
+		var pi_ := _sx(t, Ai, Bi, 2.6)
 		var h := 0.0
 		for r in 12:
 			var q := c + pi_.lerp(po, (r + 0.5) / 12.0)
@@ -3999,7 +4023,7 @@ func _build_shell(layout: Layout) -> void:
 		var ii := i % N
 		var t := TAU * ii / N
 		var po := _sx(t, A, B, SHELL_N)
-		var pi_ := _sx(t, Ai, Bi, 3.0)
+		var pi_ := _sx(t, Ai, Bi, 2.6)
 		var nrm := Vector2(signf(po.x) * pow(absf(po.x) / A, SHELL_N - 1.0) / A, signf(po.y) * pow(absf(po.y) / B, SHELL_N - 1.0) / B).normalized()
 		var H := float(hs[ii])
 		var col: Array[Vector3] = []
@@ -4063,6 +4087,8 @@ func _build_shell(layout: Layout) -> void:
 		mi.mesh = st.commit()
 		mi.material_override = skin if side == 0 else under
 		node.add_child(mi)
+	for i in N:
+		_shell_rim.append(grid[i][0])
 	# the opening's rim and the hem: slim white bands
 	var rim := SurfaceTool.new()
 	rim.begin(Mesh.PRIMITIVE_TRIANGLES)
