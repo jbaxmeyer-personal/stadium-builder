@@ -9,6 +9,8 @@ const KINDS := ["car-kit/sedan", "car-kit/suv", "car-kit/hatchback-sports", "car
 const TINTS := [Color(1, 1, 1), Color(0.55, 0.6, 0.7), Color(0.25, 0.25, 0.28), Color(0.85, 0.85, 0.85), Color(0.6, 0.15, 0.12), Color(0.2, 0.3, 0.55)]
 
 var lanes: Array = []          # [PackedVector3Array points, PackedFloat32Array cumulative length]
+var _next: Array = []          # lane -> lanes that start where it ends (a junction carries on)
+var _has_prev: Array = []      # lane -> true if some lane leads into it
 var cars: Array = []           # [kind index, lane, distance, speed]
 var _mms: Array[MultiMesh] = []
 var _slots: Array = []         # per kind: car indices
@@ -37,6 +39,33 @@ func add_street(a: Vector2, b: Vector2, height: Callable, offset := 0.45) -> voi
 		lanes.append([pts, cum])
 
 
+## Which lanes carry on from which: a lane's end near another's start (a
+## junction or a bend), but not straight back the way it came.
+func _link_lanes() -> void:
+	_next.clear()
+	_has_prev.clear()
+	for i in lanes.size():
+		_has_prev.append(false)
+	for i in lanes.size():
+		var pts: PackedVector3Array = lanes[i][0]
+		var end := pts[pts.size() - 1]
+		var back := (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized()
+		var out: Array[int] = []
+		for j in lanes.size():
+			if j == i:
+				continue
+			var pj: PackedVector3Array = lanes[j][0]
+			var start := pj[0]
+			if Vector2(start.x - end.x, start.z - end.z).length() > 1.6:
+				continue
+			var dj := (pj[1] - pj[0]).normalized()
+			if dj.dot(back) < -0.8:
+				continue   # a U-turn
+			out.append(j)
+			_has_prev[j] = true
+		_next.append(out)
+
+
 func populate(count: int, seed: int) -> void:
 	rng.seed = seed
 	for m in _mms:
@@ -49,6 +78,7 @@ func populate(count: int, seed: int) -> void:
 	if lanes.is_empty():
 		return
 	_scale = Kenney.scale_to(KINDS[0], 1.15)
+	_link_lanes()
 	for k in KINDS.size():
 		_slots.append([])
 	for i in count:
@@ -89,7 +119,9 @@ func _update(delta: float) -> void:
 			var total := cum[cum.size() - 1]
 			c[2] += c[3] * delta
 			if c[2] >= total:
-				c[1] = rng.randi_range(0, lanes.size() - 1)
+				# carry on through the junction; a dead end sends the car off to a new street
+				var nx: Array = _next[c[1]] if c[1] < _next.size() else []
+				c[1] = nx[rng.randi_range(0, nx.size() - 1)] if not nx.is_empty() else rng.randi_range(0, lanes.size() - 1)
 				c[2] = 0.0
 				lane = lanes[c[1]]
 				pts = lane[0]
@@ -101,8 +133,13 @@ func _update(delta: float) -> void:
 			var t := (dist - cum[i - 1]) / maxf(0.001, cum[i] - cum[i - 1])
 			var p := pts[i - 1].lerp(pts[i], t)
 			var dir := (pts[i] - pts[i - 1]).normalized()
-			# shrink away / grow in at the ends, as if turning at a junction
-			var edge := clampf(minf(dist, total - dist) / 0.8, 0.0, 1.0)
+			# fade only where a street really ends (the edge of the town)
+			var edge := 1.0
+			if c[1] < _next.size():
+				if (_next[c[1]] as Array).is_empty():
+					edge = minf(edge, clampf((total - dist) / 0.8, 0.0, 1.0))
+				if not bool(_has_prev[c[1]]):
+					edge = minf(edge, clampf(dist / 0.8, 0.0, 1.0))
 			var sc := _scale * edge
 			var basis := Basis.looking_at(-dir, Vector3.UP).scaled(Vector3(sc, sc, sc))
 			mm.set_instance_transform(j, Transform3D(basis, p))
