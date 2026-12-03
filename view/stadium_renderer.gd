@@ -3606,6 +3606,8 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 			var along := Vector2(-tp.y, tp.x).abs()
 			var u := (Vector2(f.pos) + Vector2(0.5, 0.5) - lower.position).dot(along)
 			if kind == "vom":
+				if not Layout.needs_voms(st, config):
+					continue   # (an old save's vomitory on a stand too small for one)
 				if not _vom_u.has(st):
 					_vom_u[st] = []
 				(_vom_u[st] as Array).append(u)
@@ -4611,16 +4613,22 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 	var wall_m := facade_mat(s)
 	dark = _ends_mat(s)
 	var stacked := s.facade == "stacked"
+	# a stand with its concourse inside: the concourse depth pushes the outside
+	# wall back, so the hall behind and under the seats is part of the building
+	var ann := _concourse_annex(s)
 	if stacked and s.tiers <= 1:
 		_stacked_back(fr, s, L, -D / 2.0, top + 1.1)
 	else:
 		var wh := _wall_h(s, top)
 		var ob := _open_base(s)
-		lbox(fr, Vector3(0, (wh + ob) / 2.0, -D / 2.0 + 0.03), Vector3(L, wh - ob, 0.06), wall_m)   # thin, so the back row fits
-		_open_columns(fr, s, L, -D / 2.0 + 0.03, ob)
-		_skin_lining(fr, L, -D / 2.0 + 0.09, top, wh)
+		var wz := -D / 2.0 - (ann if s.tiers <= 1 else 0.0)
+		lbox(fr, Vector3(0, (wh + ob) / 2.0, wz + 0.03), Vector3(L, wh - ob, 0.06), wall_m)   # thin, so the back row fits
+		_open_columns(fr, s, L, wz + 0.03, ob)
+		_skin_lining(fr, L, wz + 0.09, top, wh)
+		if s.tiers <= 1 and ann > 0.0:
+			_annex_box(fr, L, -D / 2.0, ann, wh, wall_m)
 	if s.tiers <= 1 and not stacked:
-		_facade_detail(fr, s, L, -D / 2.0, _wall_h(s, top), is_main)
+		_facade_detail(fr, s, L, -D / 2.0 - ann, _wall_h(s, top), is_main)
 	_gangways(fr, s, L, D)
 	# front parapet along the touchline edge (stood just proud of the first
 	# row's front face: sharing the plane made the two flicker)
@@ -4670,6 +4678,13 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			pass   # joined on: the seats carry on, no wall
 		elif stacked:
 			pass   # the open-tier bands wrap round the end below
+		elif String(s.extra("detail").get("end_walls", "angled")) != "full":
+			# a low wall that follows the rake, a rail along its top (the default)
+			var ex2: float = e * (L / 2.0 - 0.06)
+			var tf: float = s.plinth + 0.45
+			var tb: float = top + 0.45
+			_wedge_wall(fr, ex2, 0.12, D / 2.0, -D / 2.0, 0.0, tf, tb, dark)
+			_beam(fr, Vector3(ex2, tf + 0.5, D / 2.0), Vector3(ex2, tb + 0.5, -D / 2.0), 0.04, mat(_dc(s, "rail", Color(0.42, 0.44, 0.47)), 0.35, 0.8))
 		else:
 			lbox(fr, Vector3(e * (L / 2.0 - 0.06), (top + 0.5) / 2.0, 0), Vector3(0.12, top + 0.5, D), dark)
 			if s.facade == "concrete" and top > 2.0:
@@ -4730,13 +4745,15 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 		top = t_top
 	var extra := float(tier_front(s, s.tiers - 1))
 	if s.tiers > 1:
-		var bz := -D / 2.0 - extra + 0.07
+		var bz := -D / 2.0 - extra + 0.07 - ann
 		if stacked:
 			_stacked_back(fr, s, L, bz - 0.07, top + 1.1)
 		else:
 			var wh := _wall_h(s, top)
 			var ob := _open_base(s)
 			lbox(fr, Vector3(0, (wh + ob) / 2.0, bz), Vector3(L, wh - ob, 0.14), wall_m)
+			if ann > 0.0:
+				_annex_box(fr, L, -D / 2.0 - extra, ann, wh, wall_m)
 			_open_columns(fr, s, L, bz, ob)
 			_skin_lining(fr, L, bz + 0.1, top, wh)
 			_facade_detail(fr, s, L, bz - 0.07, wh, is_main)
@@ -4754,10 +4771,10 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			en.position = Vector3(e * L / 2.0, 0, -extra / 2.0)
 			en.rotation.y = -e * PI / 2.0
 			_stacked_back(en, s, D + extra, 0.0, top + 1.1)
-	_split_skin(fr, s, L, -D / 2.0 - extra, top + 1.1)
-	_windows(fr, s, L, -D / 2.0 - extra, top + 1.1)
+	_split_skin(fr, s, L, -D / 2.0 - extra - ann, top + 1.1)
+	_windows(fr, s, L, -D / 2.0 - extra - ann, top + 1.1)
 	if bool(s.extra("detail").get("services", false)):
-		_wall_services(fr, s, L, -D / 2.0 - extra, top + 1.1)
+		_wall_services(fr, s, L, -D / 2.0 - extra - ann, top + 1.1)
 	_uplights(fr, s, L, D, extra, top)
 	if bool(s.extra("detail")["boxes"]):
 		_box_fronts(s, fr, L, D)
@@ -6615,6 +6632,27 @@ func _vomitories(fr: Node3D, s: Stand, L: float, D: float) -> void:
 		# a rail across the back, over the tunnel mouth (the drop from the rows
 		# behind); the front stays open for the fans coming out
 		lbox(fr, Vector3(x, top_b + 0.45, z_back + 0.02), Vector3(VOM_HALF * 2.0 + 0.16, 0.04, 0.04), rail)
+
+
+## How far the building runs back past the seating to hold the concourse
+## (the concourse depth on a stand whose concourse is inside it; else 0).
+func _concourse_annex(s: Stand) -> float:
+	if _config == null or s.is_corner() or not Layout.internal_concourse(s, _config):
+		return 0.0
+	return float(s.concourse_extra)
+
+
+## The enclosed part of the concourse behind the seating: end walls in the
+## facade and a flat roof over it at the outside wall's height (the outside
+## wall itself is drawn at its back).
+func _annex_box(fr: Node3D, L: float, z_seats: float, ann: float, h: float, wall_m: Material) -> void:
+	var zc := z_seats - ann / 2.0
+	for e in [-1.0, 1.0]:
+		lbox(fr, Vector3(e * (L / 2.0 - 0.06), h / 2.0, zc), Vector3(0.12, h, ann), wall_m)
+	lbox(fr, Vector3(0, h - 0.1, zc), Vector3(L, 0.2, ann + 0.06), mat(Color(0.5, 0.5, 0.5), 0.9))
+	# the concourse ceiling inside, with lamps
+	var lamp := lbox(fr, Vector3(0, h - 0.25, zc), Vector3(L - 0.6, 0.04, 0.1), _concourse_lamp())
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A thin wall in a stand's frame whose top slopes from (z_front, top_f) to

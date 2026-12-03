@@ -803,6 +803,8 @@ func voms_wanted(index: int) -> int:
 func auto_voms(index: int) -> void:
 	if not layout.placed_voms or index < 0 or index >= layout.stands.size():
 		return
+	if not Layout.needs_voms(layout.stands[index], config):
+		return
 	var have := layout.vom_counts(config)[index]
 	var want := voms_wanted(index)
 	if have >= want:
@@ -860,6 +862,10 @@ func build_facility(facility: Facility) -> String:
 		var locked := _locked_error(facility.type_id, config.facility_type(facility.type_id).display_name)
 		if locked != "":
 			return locked
+		if config.facility_type(facility.type_id).kind == "vom":
+			var si := int(layout.stand_tile_map().get(facility.pos, -1))
+			if si >= 0 and not Layout.needs_voms(layout.stands[si], config):
+				return "a stand this small has no concourse inside it: fans walk straight up the steps, no vomitory needed"
 	return _modify(func(): layout.facilities.append(facility), func(): layout.facilities.erase(facility))
 
 

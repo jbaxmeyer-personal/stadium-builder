@@ -10,12 +10,19 @@ func before_all() -> void:
 
 
 func _season() -> Season:
-	var l := Layout.load_json("res://data/layouts/seated_bowl.json", config)
-	l.placed_voms = true
-	var s := Season.create(config, l, 5)
+	# four side stands deep enough to have their concourse inside (only those
+	# need vomitories); built before vomitories are switched on, so none yet
+	var s := Season.create(config, Layout.create(config, "v"), 5)
 	s.club.cash = 1e9
 	s.club.peak_fanbase = 1e9
 	s.club.fanbase = 60000.0
+	for side in ["N", "S", "E", "W"]:
+		for k in 2:
+			s.buy_land(side)
+	var depth := config.integer("layout/internal_concourse_min_depth") + 1
+	for side in ["N", "S", "E", "W"]:
+		assert(s.build_stand(Stand.make(side, "seated", 0, Stand.side_length(side, s.layout.pitch), depth)) == "")
+	s.layout.placed_voms = true
 	return s
 
 
@@ -136,3 +143,17 @@ func test_a_new_stand_gets_its_vomitories_beside_its_aisles() -> void:
 		if config.facility_type(f.type_id).kind == "vom" and int(st_map.get(f.pos, -1)) == 0:
 			assert_true(ok_tiles.has(f.pos), "beside an aisle")
 	assert_ne(s.spread_voms(0, 999), "", "no more than the aisles have sides")
+
+
+func test_a_small_stand_needs_no_vomitories() -> void:
+	var s := Season.create(config, Layout.create(config, "v"), 1)
+	s.club.cash = 1e9
+	s.club.peak_fanbase = 1e9
+	s.club.fanbase = 30000.0
+	s.layout.placed_voms = true
+	s.layout.placed_gates = false
+	assert_eq(s.build_stand(Stand.make("N", "terrace", 0, Stand.side_length("N", s.layout.pitch), 1)), "")
+	assert_eq(s.layout.vom_counts(config)[0], -1, "none needed")
+	assert_ne(s.build_facility(Facility.make("vomitory", s.layout.stands[0].row_tiles(s.layout.pitch, 0)[3])), "", "and none can be cut in")
+	var r := MatchdaySim.run(config, s.layout, s.club, Fixture.make("X"), 3)
+	assert_gt(r.attendance, 0, "fans walk straight up it")

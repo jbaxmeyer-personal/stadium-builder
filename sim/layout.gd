@@ -160,6 +160,12 @@ func stand_tile_map() -> Dictionary:
 
 
 ## Big stands (deep enough) have their concourse inside, under the back rows.
+## Only a stand with its concourse inside needs vomitories (tunnels from the
+## concourse up into the seats); fans walk straight up a smaller one.
+static func needs_voms(s: Stand, config: SimConfig) -> bool:
+	return internal_concourse(s, config)
+
+
 static func internal_concourse(s: Stand, config: SimConfig) -> bool:
 	return s.tiers > 1 or s.depth >= config.integer("layout/internal_concourse_min_depth")
 
@@ -226,6 +232,9 @@ func vom_counts(config: SimConfig) -> Array[int]:
 	for f in facilities:
 		if config.facility_type(f.type_id).kind == "vom" and st.has(f.pos):
 			out[int(st[f.pos])] += 1
+	for i in stands.size():
+		if not needs_voms(stands[i], config):
+			out[i] = -1   # small enough to walk straight up: none needed
 	return out
 
 
