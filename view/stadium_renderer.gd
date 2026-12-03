@@ -6068,7 +6068,7 @@ func _open_base(s: Stand) -> float:
 func _open_columns(fr: Node3D, s: Stand, L: float, z: float, ob: float) -> void:
 	if ob <= 0.0:
 		return
-	var cm := tex_mat("rough_concrete", Color(0.7, 0.7, 0.68), 2.0, true)
+	var cm := _part("trim", tex_mat("rough_concrete", Color(0.7, 0.7, 0.68), 2.0, true), Color(0.7, 0.7, 0.68))
 	var x := -L / 2.0 + 0.2
 	while x <= L / 2.0:
 		lbox(fr, Vector3(x, ob / 2.0, z), Vector3(0.32, ob, 0.32), cm)
@@ -6083,6 +6083,7 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	var pil := facade_mat(s, true)
 	var joint := mat(Color(0.32, 0.32, 0.31), 0.9)
 	var plinth_m := _base_mat(_paint)
+	_gate_paint = _paint
 	var bh := _base_height(s)
 	var glazing := mat(Color(0.16, 0.2, 0.24), 0.12, 0.5)
 	var frame_m := mat(Color(0.24, 0.25, 0.27), 0.4, 0.7)
@@ -6296,7 +6297,7 @@ func _curved_facade(root: Node3D, s: Stand, cf: Dictionary, R: float, h: float) 
 	if bh > 0.0:
 		sector(root, cf, R, R + 0.12, 0.0, bh, _base_mat(_paint), 24)
 	sector(root, cf, R + 0.02, R + 0.06, 1.25, 2.6, mat(Color(0.2, 0.27, 0.33), 0.06, 0.55), 24)
-	sector(root, cf, R, R + 0.16, 2.6, 2.84, mat(_club.primary_color, 0.5), 24)
+	sector(root, cf, R, R + 0.16, 2.6, 2.84, mat(_pc("band") if _pc("band").r >= 0.0 else _club.primary_color, 0.5), 24)
 	if h > 3.2:
 		sector(root, cf, R - 0.02, R + 0.03, 2.84, h, mat(Color(0.27, 0.28, 0.3), 0.7), 24)
 	var n := int(_cpt_arc(cf, R) / 0.75)
@@ -6311,7 +6312,7 @@ func _curved_facade(root: Node3D, s: Stand, cf: Dictionary, R: float, h: float) 
 			fins.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(0.22, h - 2.94, 0.3)), Vector3(p.x, (2.84 + h) / 2.0, p.y)))
 		var q := _cpt(cf, R + 0.07, phi)
 		muls.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(0.05, 1.35, 0.06)), Vector3(q.x, 1.92, q.y)))
-	_mm(root, fins, tex_mat("rough_concrete", Color(0.74, 0.74, 0.72), 3.0, true))
+	_mm(root, fins, _part("trim", tex_mat("rough_concrete", Color(0.74, 0.74, 0.72), 3.0, true), Color(0.74, 0.74, 0.72)))
 	_mm(root, muls, mat(Color(0.24, 0.25, 0.27), 0.4, 0.7))
 
 
@@ -6321,7 +6322,7 @@ func _stair_tower(fr: Node3D, cx: float, out: float, h: float, club_c: Color) ->
 	var w := 1.6
 	var d := 1.5
 	var z := out - d / 2.0 - 0.02
-	var shaft := tex_mat("rough_concrete", Color(0.66, 0.66, 0.65), 2.0, true)
+	var shaft := _part("trim", tex_mat("rough_concrete", Color(0.66, 0.66, 0.65), 2.0, true), Color(0.66, 0.66, 0.65))
 	lbox(fr, Vector3(cx, (h + 0.5) / 2.0, z), Vector3(w, h + 0.5, d), shaft)
 	lbox(fr, Vector3(cx, (h + 0.5) / 2.0 + 0.3, out - d - 0.02), Vector3(0.7, h - 0.6, 0.04), mat(Color(0.18, 0.24, 0.3), 0.06, 0.5))
 	# flights behind the glass
@@ -6368,7 +6369,9 @@ func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
 			break
 		if g.type_id == f.type_id and layout.gate_stand(g, _config, st) == si:
 			idx += 1
-	var plinth_m := _base_mat(layout.stands[si].extra("paint") if si >= 0 else {})
+	_gate_paint = layout.stands[si].extra("paint") if si >= 0 else {}
+	var plinth_m := _base_mat(_gate_paint)
+	var brick := _part_in(_gate_paint, "trim", tex_mat("red_brick_03", Color.WHITE, 1.0), Color.WHITE)
 	var frame_m := mat(Color(0.24, 0.25, 0.27), 0.4, 0.7)
 	var club_c := _club.primary_color if _club else Color(0.8, 0.1, 0.1)
 	if si >= 0:
@@ -6379,12 +6382,12 @@ func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
 	match _style(f, ft):
 		"doors":
 			# plain turnstile doors in a little brick surround
-			lbox(fr, Vector3(0, 1.0, -0.15), Vector3(1.6, 2.0, 0.3), tex_mat("red_brick_03", Color.WHITE, 1.0))
+			lbox(fr, Vector3(0, 1.0, -0.15), Vector3(1.6, 2.0, 0.3), brick)
 			lbox(fr, Vector3(0, 0.6, -0.31), Vector3(0.9, 1.2, 0.03), mat(Color(0.12, 0.13, 0.14), 0.6))
 			lbox(fr, Vector3(0, 1.45, -0.32), Vector3(1.2, 0.3, 0.03), mat(club_c, 0.5))
 		"hut":
 			# an old brick turnstile hut: two pay windows and a flat roof
-			lbox(fr, Vector3(0, 0.55, -0.55), Vector3(2.0, 1.1, 1.0), tex_mat("red_brick_03", Color.WHITE, 1.0))
+			lbox(fr, Vector3(0, 0.55, -0.55), Vector3(2.0, 1.1, 1.0), brick)
 			lbox(fr, Vector3(0, 1.14, -0.55), Vector3(2.15, 0.08, 1.15), mat(Color(0.2, 0.2, 0.22), 0.8))
 			for k in 2:
 				var x0 := -0.5 + k * 1.0
@@ -6406,7 +6409,7 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 	var d := 1.4          # how far the gatehouse stands out from the wall
 	var z0 := out - 0.02
 	var zf := out - d
-	var pier := tex_mat("rough_concrete", Color(0.62, 0.62, 0.61), 2.0, true)
+	var pier := _part_in(_gate_paint, "trim", tex_mat("rough_concrete", Color(0.62, 0.62, 0.61), 2.0, true), Color(0.62, 0.62, 0.61))
 	# the passage: dark walls and a lit far end, so the archway reads as an opening
 	lbox(fr, Vector3(cx, h / 2.0, z0 + 0.01), Vector3(w, h, 0.02), mat(Color(0.03, 0.03, 0.035), 0.9))
 	var glow := lbox(fr, Vector3(cx, h * 0.45, z0 - 0.0), Vector3(w * 0.45, h * 0.7, 0.01), mat(Color(0.9, 0.75, 0.5), 0.8, 0.0, 0.35))
@@ -6479,6 +6482,7 @@ func _window_band(fr: Node3D, L: float, h: float, out: float, glass: Material, f
 ## Placed vomitories (new games): stand -> their distances along the stand
 ## (world-based, as the seat slots measure it). Set at each build.
 static var placed_voms := false
+var _gate_paint: Dictionary = {}   # the paint of the stand a gate is built against
 static var _vom_u := {}
 static var _tunnel_u := {}
 
@@ -8078,11 +8082,26 @@ func _base_height(s: Stand) -> float:
 
 ## A part's own finish, if the player chose one ("" = keep `default`).
 func _part(part: String, default: Material, fallback_col: Color, tiles := 2.0) -> Material:
-	var f := String(_paint.get(part + "_mat", ""))
-	var c := _pc(part)
+	return _part_in(_paint, part, default, fallback_col, tiles)
+
+
+## The same, from a given stand's paint (for things built outside the stand's own pass).
+func _part_in(paint: Dictionary, part: String, default: Material, fallback_col: Color, tiles := 2.0) -> Material:
+	var f := String(paint.get(part + "_mat", ""))
+	var v := String(paint.get(part, ""))
+	var c := Color.html(v) if v != "" and Color.html_is_valid(v) else Color(-1, -1, -1)
 	if f == "":
 		if c.r < 0.0:
 			return default
+		# a colour on the default finish: keep its texture, recoloured
+		var sm := default as StandardMaterial3D
+		if sm != null and (sm.albedo_texture != null or sm.normal_enabled):
+			var key := "tint|%s|%s" % [sm.get_instance_id(), c.to_html()]
+			if not _mats.has(key):
+				var d := sm.duplicate() as StandardMaterial3D
+				d.albedo_color = c * 1.4 if sm.albedo_texture != null else c
+				_mats[key] = d
+			return _mats[key]
 		return mat(c, 0.6)
 	return finish_mat(f, c if c.r >= 0.0 else fallback_col, tiles)
 
