@@ -6420,7 +6420,11 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 	lbox(fr, Vector3(cx, h + 0.3, (z0 + zf) / 2.0), Vector3(w + 0.8, 0.6, d), pier)
 	lbox(fr, Vector3(cx, h + 0.65, (z0 + zf) / 2.0 - 0.15), Vector3(w + 1.2, 0.1, d + 0.5), mat(club_c.darkened(0.35), 0.5))
 	lbox(fr, Vector3(cx, h + 0.3, zf - 0.01), Vector3(w + 0.3, 0.42, 0.02), mat(club_c, 0.4, 0.0, 0.5))
-	_lettering(fr, "%s %s" % [_gate_word, char(65 + idx)], Vector3(cx, h + 0.3, zf - 0.03), Color(1, 1, 1), 0.006, 40, PI, "inside")
+	# fine detail (lettering, rotor arms, bars, rails) fades out with distance:
+	# thinner than a pixel from afar, it only shimmers
+	var fine := Node3D.new()
+	fr.add_child(fine)
+	_lettering(fine, "%s %s" % [_gate_word, char(65 + idx)], Vector3(cx, h + 0.3, zf - 0.03), Color(1, 1, 1), 0.006, 40, PI, "inside")
 	lbox(fr, Vector3(cx, 0.02, (z0 + zf) / 2.0 - 0.4), Vector3(w + 1.2, 0.04, d + 0.8), plinth_m)
 	var lamp := lbox(fr, Vector3(cx, h - 0.02, (z0 + zf) / 2.0), Vector3(0.8, 0.04, 0.2), mat(Color(1.0, 0.95, 0.85), 0.3, 0.0, 2.0))
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -6433,7 +6437,7 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 		if k < nb:
 			var ax := bx + 0.15
 			for arm in 3:
-				var bar := lbox(fr, Vector3(ax, 0.85, z0 - 0.55), Vector3(0.3, 0.03, 0.03), steel)
+				var bar := lbox(fine, Vector3(ax, 0.85, z0 - 0.55), Vector3(0.3, 0.03, 0.03), steel)
 				bar.rotation = Vector3(arm * TAU / 3.0, 0, 0.35)
 	# the gates themselves: two barred leaves swung back against the piers
 	var bars := mat(Color(0.12, 0.12, 0.13), 0.5, 0.7)
@@ -6441,7 +6445,7 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 		var leaf := Node3D.new()
 		leaf.position = Vector3(cx + side * w / 2.0, 0, zf + 0.05)
 		leaf.rotation.y = side * -1.25
-		fr.add_child(leaf)
+		fine.add_child(leaf)
 		var lw := w / 2.0
 		lbox(leaf, Vector3(-side * lw / 2.0, h - 0.1, 0), Vector3(lw, 0.06, 0.04), bars)
 		lbox(leaf, Vector3(-side * lw / 2.0, 0.1, 0), Vector3(lw, 0.06, 0.04), bars)
@@ -6451,8 +6455,9 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 	var rail := mat(Color(0.8, 0.8, 0.82), 0.3, 0.8)
 	for side in [-1, 0, 1]:
 		var rx: float = cx + side * (w / 3.0)
-		lbox(fr, Vector3(rx, 0.5, zf - 0.8), Vector3(0.04, 0.04, 1.4), rail)
-		lbox(fr, Vector3(rx, 0.25, zf - 1.45), Vector3(0.04, 0.5, 0.04), rail)
+		lbox(fine, Vector3(rx, 0.5, zf - 0.8), Vector3(0.04, 0.04, 1.4), rail)
+		lbox(fine, Vector3(rx, 0.25, zf - 1.45), Vector3(0.04, 0.5, 0.04), rail)
+	_fade_fine(fine, 38.0)
 
 
 ## Bands of windows: one near the top, and one per storey below it on tall walls.
@@ -8080,6 +8085,17 @@ func _base_height(s: Stand) -> float:
 	return clampf(float(s.extra("detail").get("base_h", 1.2)), 0.0, 4.0)
 
 
+## Fade small detail out beyond `dist` metres from the camera (no shimmer at range).
+func _fade_fine(n: Node, dist: float) -> void:
+	for c in n.get_children():
+		var gi := c as GeometryInstance3D
+		if gi != null:
+			gi.visibility_range_end = dist
+			gi.visibility_range_end_margin = dist * 0.25
+			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		_fade_fine(c, dist)
+
+
 ## A part's own finish, if the player chose one ("" = keep `default`).
 func _part(part: String, default: Material, fallback_col: Color, tiles := 2.0) -> Material:
 	return _part_in(_paint, part, default, fallback_col, tiles)
@@ -8458,6 +8474,8 @@ func _lettering(parent: Node3D, text: String, pos: Vector3, color: Color, px: fl
 	var n := Signs.build(parent, o, color, color, 0.0, _glow, _night_light)
 	n.position = pos
 	n.rotation.y = rot_y
+	if cap < 0.4:
+		_fade_fine(n, maxf(25.0, cap * 240.0))   # small letters fade out before they turn to speckle
 	return n
 
 

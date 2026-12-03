@@ -96,6 +96,9 @@ that explains it. Show what each object serves per match.
 - Check from the angles and zoom a player actually uses, including close up. Look for
   pixelation, shimmer, z-fighting, overlaps, floating or buried objects, gaps at seams,
   things poking through other things.
+- Anything thinner than a pixel at normal zoom (small lettering, bars, rails, rotor arms)
+  fades out with distance (`_fade_fine`) instead of shimmering. Small 3D letters do this
+  automatically.
 - Don't call it good while anything in the shot is wrong (stray grass and fences in
   thumbnails; fans through seats; seats behind the front wall).
 - Surroundings are natural, not "Stepford": varied, with hills, rivers and mixed
@@ -186,7 +189,8 @@ access; the pitch is placed (and movable, with a warning showing which stands wo
 
 **Editability** (×6 or more): wall textures and colours (any colour, full picker); sign
 depth, lighting and size; corner flags; goals and nets; pitch grass type and mowing
-pattern; roof sizes; corner radius; setback; the base band (Dec 3); whole-wall finishes,
+pattern; roof sizes; corner radius; setback; the base band (Dec 3: colour, finish,
+height; columns, fins, stair towers, gate piers and huts now follow the paint too); whole-wall finishes,
 not one strip; concourse paving per stand; custom text signs on skins; uploaded crests.
 
 **Concourse inside big stands** (×3): Nov 25 "If the stadium is big enough the concourse
@@ -203,7 +207,8 @@ big.
 **Graphics** (×8 or more): the Cities: Skylines bar; grass that looks like plastic
 (pitch and outside); trees; Lego look; textures; lighting too bright; haze; terrain
 variety; roads following the ground; bridge high enough for boats; fans that look the
-same inside and outside the ground; pixelation on the turnstiles (open).
+same inside and outside the ground; pixelation on the turnstiles (Dec 3: fine detail and
+small letters now fade with distance).
 
 **Realism of numbers** (×5): league structure; season length; growth pace; board wages;
 transport by division; turnstile throughput; no walk cap (Dec 3).
