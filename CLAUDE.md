@@ -4,6 +4,10 @@ A SimCity-style stadium builder. You start a small club on an empty plot, build 
 stadium piece by piece, host matches, and watch the ground, the crowds and the club grow
 over many seasons, climbing the divisions.
 
+**Before any change, read VISION.md**: the full vision, the standing rules learned from
+every round of feedback, how real stadiums are built, and the definition of done. Fix
+the whole class of problem, not just the example. Log new feedback there by theme.
+
 ## What the game is (use this to settle scope arguments)
 
 1. **Fun to build and watch grow.** Like SimCity: relaxed, creative, not a hard optimisation
