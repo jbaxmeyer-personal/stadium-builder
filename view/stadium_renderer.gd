@@ -6457,7 +6457,7 @@ func _gatehouse(fr: Node3D, cx: float, out: float, idx: int, plinth_m: Material,
 		var rx: float = cx + side * (w / 3.0)
 		lbox(fine, Vector3(rx, 0.5, zf - 0.8), Vector3(0.04, 0.04, 1.4), rail)
 		lbox(fine, Vector3(rx, 0.25, zf - 1.45), Vector3(0.04, 0.5, 0.04), rail)
-	_fade_fine(fine, 38.0)
+	_fade_fine(fine, 30.0)
 
 
 ## Bands of windows: one near the top, and one per storey below it on tall walls.
@@ -8475,7 +8475,7 @@ func _lettering(parent: Node3D, text: String, pos: Vector3, color: Color, px: fl
 	n.position = pos
 	n.rotation.y = rot_y
 	if cap < 0.4:
-		_fade_fine(n, maxf(25.0, cap * 240.0))   # small letters fade out before they turn to speckle
+		_fade_fine(n, maxf(22.0, cap * 180.0))   # small letters fade out before they turn to speckle
 	return n
 
 
