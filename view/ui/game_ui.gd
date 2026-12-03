@@ -1277,6 +1277,7 @@ const ROW_LABEL_W := 92.0
 
 ## One plain line for each setting, shown in the status line while the mouse is on it.
 const HELP := {
+	"End walls": "The walls at each end of the stand: low and angled with the rake (with a rail), or full height",
 	"360° screen": "A ring of screens hung under the roof all the way round, showing the score",
 	"Align": "Line the words up left, centre or right",
 	"Along": "Where along the wall it sits",
@@ -1858,6 +1859,8 @@ func _stand_card(i: int) -> void:
 		var ob := _chips("Concourse", ["closed", "open"], { "closed": "Walled in", "open": "Open on columns" }, "open" if bool(dt.get("open_back", false)) else "closed", func(v: String): set_dt.call({ "open_back": v == "open" }))
 		ob.tooltip_text = "Stand the back of the stand on columns at ground level, so the concourse under the seats shows"
 		card_body.add_child(ob)
+	if not s.is_corner():
+		card_body.add_child(_chips("End walls", ["angled", "full"], { "angled": "Low, angled", "full": "Full height" }, String(dt.get("end_walls", "angled")), func(v: String): set_dt.call({ "end_walls": v })))
 	card_body.add_child(_chips("Front edge", ["wall", "glass", "rail"], { "wall": "Low wall", "glass": "Glass", "rail": "Railing" }, String(dt.get("front_style", "wall")), func(v: String): set_dt.call({ "front_style": v })))
 	if s.type_id == "premium":
 		var bx: bool = dt["boxes"]

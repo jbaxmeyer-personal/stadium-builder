@@ -1622,6 +1622,8 @@ func set_stand_extra(index: int, key: String, settings: Dictionary) -> String:
 			return "aisles out of range"
 		if settings.has("voms") and (int(settings["voms"]) < -1 or int(settings["voms"]) > 8):
 			return "tunnels out of range"
+		if settings.has("end_walls") and not settings["end_walls"] in ["angled", "full"]:
+			return "end walls: angled or full"
 		if settings.has("open_back") and not settings["open_back"] is bool:
 			return "open back: true or false"
 		if settings.has("front_style") and not settings["front_style"] in ["wall", "glass", "rail"]:
