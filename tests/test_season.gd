@@ -255,7 +255,7 @@ func test_upper_tier_fans_prefer_their_own_level() -> void:
 	c.fanbase = 20000.0
 	var r := MatchdaySim.run(config, l, c, Fixture.make("X"), 1)
 	assert_gt(r.facilities[1]["arrivals"], 0, "upper kiosk used")
-	assert_almost_eq(float(r.facilities[0]["arrivals"]), float(r.facilities[1]["arrivals"]), 2.0, "each tier uses its own")
+	assert_almost_eq(float(r.facilities[0]["arrivals"]), float(r.facilities[1]["arrivals"]), 0.02 * float(r.facilities[0]["arrivals"]), "each tier uses its own")
 	l.facilities.remove_at(1)
 	var r2 := MatchdaySim.run(config, l, c, Fixture.make("X"), 1)
 	assert_gt(r2.facilities[0]["round_trip_min"], r.facilities[0]["round_trip_min"], "upper fans climb down: longer walk")

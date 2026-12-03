@@ -171,7 +171,20 @@ static func internal_concourse(s: Stand, config: SimConfig) -> bool:
 
 
 func stand_concourse(s: Stand, config: SimConfig) -> Array[Vector2i]:
-	return s.concourse_tiles(pitch, config.integer("layout/concourse_depth"), internal_concourse(s, config))
+	return s.concourse_tiles(pitch, concourse_depth_of(s, config), internal_concourse(s, config))
+
+
+## How deep a stand's concourse is (tiles). Behind a small stand: the standard
+## strip. Inside a big one it grows with the stand: under about half its rows
+## (single tier, keeping a couple of front rows on solid ground), or under the
+## whole of the upper tier.
+static func concourse_depth_of(s: Stand, config: SimConfig) -> int:
+	var cd := config.integer("layout/concourse_depth")
+	if not internal_concourse(s, config) or s.is_corner():
+		return cd
+	if s.tiers > 1:
+		return maxi(cd, s.tier_front(s.tiers - 1))
+	return clampi(roundi(s.depth * config.num("layout/internal_concourse_share")), cd, maxi(cd, s.depth - 2))
 
 
 ## tile -> stand index whose concourse it belongs to (first stand wins).
@@ -630,7 +643,7 @@ func transport_capacity(config: SimConfig) -> float:
 ## Fans each way of travelling can bring: walk (the town's walkers, nothing to
 ## build), car, bus and rail (from what's built and linked to the street).
 func transport_modes(config: SimConfig) -> Dictionary:
-	var out := { "walk": config.num("transport/walk_pool"), "car": 0.0, "bus": 0.0, "rail": 0.0 }
+	var out := { "walk": MatchdaySim.WALK_UNLIMITED, "car": 0.0, "bus": 0.0, "rail": 0.0 }   # anyone can walk
 	var status := transport_status(config)
 	for f in facilities:
 		var ft := config.facility_type(f.type_id)

@@ -3642,7 +3642,7 @@ func build_layout(layout: Layout, config: SimConfig, report: MatchdayReport, sel
 		var s := layout.stands[i]
 		var root := Node3D.new()
 		_solids.add_child(root)
-		_hollow_from = s.depth - cd if Layout.internal_concourse(s, config) and s.tiers == 1 else 999
+		_hollow_from = s.depth - Layout.concourse_depth_of(s, config) if Layout.internal_concourse(s, config) and s.tiers == 1 else 999
 		_paint = s.extra("paint")
 		_rs = s.extra("roof_shape")
 		if s.is_corner():
@@ -5782,7 +5782,7 @@ func show_walk_info(on: bool, layout: Layout, config: SimConfig) -> void:
 	for y in range(pl.position.y, pl.end.y, 4):
 		edge_tiles.append(Vector2i(pl.position.x, y))
 		edge_tiles.append(Vector2i(pl.end.x - 1, y))
-	var on_foot := config.num("transport/walk_pool") / maxf(1.0, edge_tiles.size())
+	var on_foot := 10000.0 / maxf(1.0, edge_tiles.size())   # (just how thick the town's walking routes draw)
 	for t in edge_tiles:
 		if field.has(t):
 			sources.append([t, on_foot, ""])

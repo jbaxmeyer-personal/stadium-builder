@@ -27,7 +27,8 @@
     "max_voms_per_stand": 16,
     "build_matches_per_1000": 1.0,
     "build_matches_max": 6,
-    "vom_places": 3500
+    "vom_places": 3500,
+    "internal_concourse_share": 0.5
   },
   "midweek": {
     "night_demand": 1.08,
@@ -213,8 +214,7 @@
     "relegation_mood": -6
   },
   "transport": {
-    "_doc": "How fans get there: each division's 'travel' split (league.json) of walk / car / bus / rail. Walkers need nothing built but the town has only walk_pool of them; the rest need car parks (car), bus stops (bus), a subway or train station (rail). When a way is full, switch_share of those fans try another way with room.",
-    "walk_pool": 10000,
+    "_doc": "How fans get there: each division's 'travel' split (league.json) of walk / car / bus / rail. Anyone who wants to walk can; the rest need car parks (car), bus stops (bus), a subway or train station (rail). When a way is full, switch_share of those fans try another built way with room (they live too far to walk).",
     "switch_share": 0.5
   },
   "site": {

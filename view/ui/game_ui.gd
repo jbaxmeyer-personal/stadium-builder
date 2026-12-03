@@ -3624,6 +3624,9 @@ func _report_window(v: VBoxContainer) -> void:
 			if int(md["want"]) <= 0 and int(md["got"]) <= 0:
 				continue
 			var short := int(md["want"]) > int(md["cap"])
+			if mo == "walk":
+				line.call(tr, "Walked: %s" % _n(int(md["got"])), C_MUTED, Vector3.INF)
+				continue
 			line.call(tr, "%s: %s wanted to, room for %s%s" % [mname[mo], _n(int(md["want"])), _n(int(md["cap"])),
 				("  (more %s)" % { "walk": "transport of other kinds", "car": "parking", "bus": "bus stops", "rail": "rail" }[mo]) if short else ""],
 				C_BAD if short else C_MUTED, Vector3.INF)

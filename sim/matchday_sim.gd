@@ -126,6 +126,10 @@ static func run(config: SimConfig, layout: Layout, club: ClubState, fixture: Fix
 ## rail, each up to what it can carry; switch_share of those who can't go
 ## their way try another with room. -> { arrive, can_bring, modes: { mode:
 ## { want, cap, got } } } (got includes those who switched to it).
+## Walking has no limit: anyone who wants to walk to the ground can.
+const WALK_UNLIMITED := 1e9
+
+
 static func travel(config: SimConfig, caps: Dictionary, division: int, crowd: int) -> Dictionary:
 	var split: Dictionary = config.division(division).get("travel", { "walk": 1.0 })
 	var modes := {}
@@ -135,14 +139,15 @@ static func travel(config: SimConfig, caps: Dictionary, division: int, crowd: in
 		var want := float(crowd) * float(split.get(m, 0.0))
 		var cap := float(caps.get(m, 0.0))
 		var got := minf(want, cap)
-		modes[m] = { "want": roundi(want), "cap": roundi(cap), "got": got }
+		modes[m] = { "want": roundi(want), "cap": roundi(minf(cap, WALK_UNLIMITED)), "got": got }
 		stuck += want - got
-		spare += cap - got
+		if m != "walk":
+			spare += cap - got   # those who can't drive in live too far to walk instead
 	var switch := minf(stuck * config.num("transport/switch_share"), spare)
 	var arrive := 0.0
 	for m in modes:
 		var md: Dictionary = modes[m]
-		var room := float(md["cap"]) - float(md["got"])
+		var room := float(md["cap"]) - float(md["got"]) if m != "walk" else 0.0
 		if spare > 0.0:
 			md["got"] = float(md["got"]) + switch * room / spare
 		md["got"] = roundi(float(md["got"]))
@@ -601,7 +606,7 @@ static func simulate_halftime(config: SimConfig, layout: Layout, stands: Array[D
 			# both ways through it over the interval, each fan who leaves their seat counted once
 			out_frac = clampf(voms[si] * _vom_rate(config) * window * 2.0 / maxf(1.0, att * minf(1.0, share_sum)), 0.0, 1.0)
 		var sections := layout.stands[si].sections(layout.pitch, section_len, Layout.internal_concourse(layout.stands[si], config),
-			config.integer("layout/concourse_depth"))
+			Layout.concourse_depth_of(layout.stands[si], config))
 		var assigned := 0
 		for k in sections.size():
 			var sec: Dictionary = sections[k]

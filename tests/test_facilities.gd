@@ -79,16 +79,18 @@ func test_transport_caps_the_crowd() -> void:
 
 
 func test_fans_travel_the_divisions_way() -> void:
-	var caps := { "walk": config.num("transport/walk_pool"), "car": 0.0, "bus": 0.0, "rail": 0.0 }
+	var caps := { "walk": MatchdaySim.WALK_UNLIMITED, "car": 0.0, "bus": 0.0, "rail": 0.0 }
 	var low := MatchdaySim.travel(config, caps, 0, 5000)
 	var high := MatchdaySim.travel(config, caps, 3, 5000)
 	assert_gt(int(low["arrive"]), int(high["arrive"]), "lower down most walk; higher up they come from further away")
 	caps["car"] = 1e6
 	caps["bus"] = 1e6
 	assert_eq(int(MatchdaySim.travel(config, caps, 0, 5000)["arrive"]), 5000, "enough car parks and buses: everyone gets here")
-	var some := MatchdaySim.travel(config, { "walk": 1e6 }, 0, 1000)
+	var some := MatchdaySim.travel(config, { "walk": MatchdaySim.WALK_UNLIMITED }, 0, 1000)
 	var stuck := 1000.0 * (1.0 - float(config.division(0)["travel"]["walk"]))
-	assert_almost_eq(float(some["arrive"]), 1000.0 - stuck * (1.0 - config.num("transport/switch_share")), 2.0, "half of the stuck switch to walking")
+	assert_almost_eq(float(some["arrive"]), 1000.0 - stuck, 2.0, "every walker gets in; those who'd have to drive can't walk instead")
+	var lots := MatchdaySim.travel(config, { "walk": MatchdaySim.WALK_UNLIMITED }, 0, 200000)
+	assert_eq(int(lots["modes"]["walk"]["got"]), int(lots["modes"]["walk"]["want"]), "no limit on walking")
 
 
 func test_screens_and_sound_lift_atmosphere_and_boards_earn() -> void:
