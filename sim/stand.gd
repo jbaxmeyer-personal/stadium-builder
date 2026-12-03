@@ -34,10 +34,10 @@ const EXTRAS := {
 	"split": { "height": 0.0, "mat": "glass", "color": "" },
 	"age": { "years": 0.0 },
 	"entrances": { "style": "auto", "color": "", "text": "TURNSTILES" },
-	"detail": { "seat_style": "tipup", "back": "standard", "aisles": -1, "rail": "", "nosing": "", "barrier": "", "steps": "", "boxes": false, "box_every": 2, "voms": -1, "front_style": "wall", "box_glass": "", "services": false, "open_back": false, "end_walls": "angled" },
+	"detail": { "seat_style": "tipup", "back": "standard", "aisles": -1, "rail": "", "nosing": "", "barrier": "", "steps": "", "boxes": false, "box_every": 2, "voms": -1, "front_style": "wall", "box_glass": "", "services": false, "open_back": false, "end_walls": "angled", "base_h": 1.2 },
 	"roof_shape": { "reach": 1.0, "tilt": 1.0, "fascia_h": 0.55, "columns": "round", "pylons": "none", "pylon_count": 2, "pylon_h": 1.0, "top_truss": "none", "truss_h": 1.0, "edge": "straight", "ends": "open", "clear_strip": 0.0, "back": "open", "own_height": false },
-	"paint": { "roof": "", "fascia": "", "steel": "", "wall": "", "trim": "", "band": "", "front": "", "pylon": "", "glow": "",
-		"roof_mat": "", "fascia_mat": "", "steel_mat": "", "wall_mat": "", "trim_mat": "", "band_mat": "", "front_mat": "", "pylon_mat": "" },
+	"paint": { "roof": "", "fascia": "", "steel": "", "wall": "", "trim": "", "band": "", "front": "", "pylon": "", "glow": "", "base": "",
+		"base_mat": "", "roof_mat": "", "fascia_mat": "", "steel_mat": "", "wall_mat": "", "trim_mat": "", "band_mat": "", "front_mat": "", "pylon_mat": "" },
 }
 const LOGO_WHERE := ["centre", "left", "right"]
 const CREST_MOUNTS := ["flat", "solid"]

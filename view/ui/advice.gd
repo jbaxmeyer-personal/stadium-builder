@@ -33,6 +33,32 @@ static func needs(r: MatchdayReport) -> Array[Dictionary]:
 	return out
 
 
+## Ticket demand by kind of place: [{ type, name, wanted, sold, places, short }],
+## the most turned away first. "short" = fans who wanted that kind of ticket and
+## didn't get one (no room left, or the view/price put them off).
+static func ticket_types(r: MatchdayReport) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if r == null or not r.home:
+		return out
+	var sold := {}
+	var places := {}
+	for e in r.stands:
+		var mix: Array = e.get("mix", [{ "type": e.get("type", ""), "capacity": e.get("capacity", 0), "attendance": e.get("attendance", 0) }])
+		for mx in mix:
+			var id := String((mx as Dictionary)["type"])
+			sold[id] = int(sold.get(id, 0)) + int(mx["attendance"])
+			places[id] = int(places.get(id, 0)) + int(mx["capacity"])
+	for id in r.demand:
+		var w := int(r.demand[id])
+		var s := int(sold.get(id, 0))
+		if w <= 0 and int(places.get(id, 0)) <= 0:
+			continue
+		out.append({ "type": String(id), "name": String(id).capitalize(), "wanted": maxi(w, s), "sold": s,
+			"places": int(places.get(id, 0)), "short": maxi(0, w - s) })
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["short"]) > int(b["short"]))
+	return out
+
+
 ## Unmet share (0..1) of each stand for a need kind, from the report's needs map.
 ## Returns stand index -> { wanted, unmet }.
 static func by_stand(r: MatchdayReport, kind: String) -> Dictionary:
@@ -70,7 +96,14 @@ static func tips(r: MatchdayReport, layout: Layout) -> Array[Dictionary]:
 		var stand := -1
 		match id:
 			"seats":
-				text = "%s more fans wanted tickets. Build more seats: a new stand, extra rows or another tier." % _n(int(n["none"]))
+				var most := PackedStringArray()
+				for tt in ticket_types(r):
+					if int(tt["short"]) > maxi(20, roundi(0.1 * float(n["none"]))) and most.size() < 2:
+						most.append("%s (%s)" % [String(tt["name"]).to_lower(), _n(int(tt["short"]))])
+				if most.is_empty():
+					text = "%s more fans wanted tickets. Build more seats: a new stand, extra rows or another tier." % _n(int(n["none"]))
+				else:
+					text = "%s more fans wanted tickets, mostly %s places. Build more of those: a new stand, extra rows, another tier or a stand changed over." % [_n(int(n["none"])), " and ".join(most)]
 			"transport":
 				text = "%s fans couldn't get here. Add a car park, bus stop or station." % _n(int(n["none"]))
 			_:

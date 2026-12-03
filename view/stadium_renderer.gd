@@ -4690,7 +4690,9 @@ func _build_stand(root: Node3D, s: Stand, pitch: Rect2i, selected: bool, label: 
 			if s.facade == "concrete" and top > 2.0:
 				# the exposed end: the same fins and glazed band as the back
 				var ex: float = e * (L / 2.0 + 0.04)
-				lbox(fr, Vector3(ex, 0.6, 0), Vector3(0.1, 1.2, D), tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5), 2.0))
+				var ebh := _base_height(s)
+				if ebh > 0.0:
+					lbox(fr, Vector3(ex, ebh / 2.0, 0), Vector3(0.1, ebh, D), _base_mat(_paint))
 				lbox(fr, Vector3(ex, 1.85, 0), Vector3(0.06, 1.1, D - 0.2), mat(Color(0.2, 0.27, 0.33), 0.06, 0.55))
 				lbox(fr, Vector3(ex, 2.52, 0), Vector3(0.14, 0.24, D), mat(_club.primary_color, 0.5))
 				var efins: Array[Transform3D] = []
@@ -6080,7 +6082,8 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 	var out := z - 0.08
 	var pil := facade_mat(s, true)
 	var joint := mat(Color(0.32, 0.32, 0.31), 0.9)
-	var plinth_m := tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5), 2.0)
+	var plinth_m := _base_mat(_paint)
+	var bh := _base_height(s)
 	var glazing := mat(Color(0.16, 0.2, 0.24), 0.12, 0.5)
 	var frame_m := mat(Color(0.24, 0.25, 0.27), 0.4, 0.7)
 	var club_c := _club.primary_color
@@ -6089,8 +6092,9 @@ func _facade_detail(fr: Node3D, s: Stand, L: float, z: float, h: float, is_main 
 		club_c = band_c
 	# plinth: a heavier base course along the bottom (none where it stands open on columns)
 	if _open_base(s) <= 0.0:
-		lbox(fr, Vector3(0, 0.6, out - 0.02), Vector3(L + 0.04, 1.2, 0.14), plinth_m)
-		lbox(fr, Vector3(0, 1.22, out - 0.05), Vector3(L + 0.06, 0.06, 0.2), joint)
+		if bh > 0.0:
+			lbox(fr, Vector3(0, bh / 2.0, out - 0.02), Vector3(L + 0.04, bh, 0.14), plinth_m)
+			lbox(fr, Vector3(0, bh + 0.02, out - 0.05), Vector3(L + 0.06, 0.06, 0.2), joint)
 	match s.facade:
 		"ribs":
 			# great concrete ribs leaning out from the wall and curling up over
@@ -6287,8 +6291,10 @@ func _curved_stacked(root: Node3D, s: Stand, cf: Dictionary, R: float, h: float)
 	_mm(root, ribs, conc)
 
 
-func _curved_facade(root: Node3D, cf: Dictionary, R: float, h: float) -> void:
-	sector(root, cf, R, R + 0.12, 0.0, 1.2, tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5), 2.0), 24)
+func _curved_facade(root: Node3D, s: Stand, cf: Dictionary, R: float, h: float) -> void:
+	var bh := _base_height(s)
+	if bh > 0.0:
+		sector(root, cf, R, R + 0.12, 0.0, bh, _base_mat(_paint), 24)
 	sector(root, cf, R + 0.02, R + 0.06, 1.25, 2.6, mat(Color(0.2, 0.27, 0.33), 0.06, 0.55), 24)
 	sector(root, cf, R, R + 0.16, 2.6, 2.84, mat(_club.primary_color, 0.5), 24)
 	if h > 3.2:
@@ -6362,7 +6368,7 @@ func _build_gate(f: Facility, ft: FacilityType, layout: Layout) -> void:
 			break
 		if g.type_id == f.type_id and layout.gate_stand(g, _config, st) == si:
 			idx += 1
-	var plinth_m := tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5), 2.0)
+	var plinth_m := _base_mat(layout.stands[si].extra("paint") if si >= 0 else {})
 	var frame_m := mat(Color(0.24, 0.25, 0.27), 0.4, 0.7)
 	var club_c := _club.primary_color if _club else Color(0.8, 0.1, 0.1)
 	if si >= 0:
@@ -7576,7 +7582,7 @@ func _build_rounded_corner_body(root: Node3D, s: Stand, pitch: Rect2i, selected:
 	if s.facade == "stacked":
 		_curved_stacked(root, s, cf, R, wall_top)
 	elif s.facade == "concrete" and not painted:
-		_curved_facade(root, cf, R, wall_top)
+		_curved_facade(root, s, cf, R, wall_top)
 	elif String(_paint.get("wall_mat", "")).begins_with("etfe"):
 		pass
 	elif s.facade == "ribs":
@@ -8052,6 +8058,22 @@ func _steel(dark := 0.0) -> Material:
 	var col := (c if c.r >= 0.0 else Color(0.55, 0.57, 0.6)).darkened(dark)
 	var f := String(_paint.get("steel_mat", ""))
 	return finish_mat(f, col, 1.0) if f != "" else mat(col, 0.35, 0.8)
+
+
+## The base course along the bottom of a stand's outer wall: its finish and
+## colour come from the stand's paint ("base"), default the grey precast tiles.
+func _base_mat(paint: Dictionary) -> Material:
+	var f := String(paint.get("base_mat", ""))
+	var v := String(paint.get("base", ""))
+	var c := Color.html(v) if v != "" and Color.html_is_valid(v) else Color(-1, -1, -1)
+	if f == "":
+		return tex_mat("concrete_tile_facade", Color(1.5, 1.5, 1.5) if c.r < 0.0 else Color(c.r * 1.5, c.g * 1.5, c.b * 1.5), 2.0)
+	return finish_mat(f, c if c.r >= 0.0 else Color.WHITE, 2.0)
+
+
+## How tall the base course is, in metres (0 = none).
+func _base_height(s: Stand) -> float:
+	return clampf(float(s.extra("detail").get("base_h", 1.2)), 0.0, 4.0)
 
 
 ## A part's own finish, if the player chose one ("" = keep `default`).

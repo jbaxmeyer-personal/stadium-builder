@@ -1277,6 +1277,7 @@ const ROW_LABEL_W := 92.0
 
 ## One plain line for each setting, shown in the status line while the mouse is on it.
 const HELP := {
+	"Base height": "How tall the base course along the bottom of the outer wall is (0 = none). Its colour and finish are under Materials > Base",
 	"End walls": "The walls at each end of the stand: low and angled with the rake (with a rail), or full height",
 	"360° screen": "A ring of screens hung under the roof all the way round, showing the score",
 	"Align": "Line the words up left, centre or right",
@@ -1861,6 +1862,7 @@ func _stand_card(i: int) -> void:
 		card_body.add_child(ob)
 	if not s.is_corner():
 		card_body.add_child(_chips("End walls", ["angled", "full"], { "angled": "Low, angled", "full": "Full height" }, String(dt.get("end_walls", "angled")), func(v: String): set_dt.call({ "end_walls": v })))
+	card_body.add_child(_slider("Base height", 0.0, 4.0, 0.1, float(dt.get("base_h", 1.2)), func(v: float): set_dt.call({ "base_h": v })))
 	card_body.add_child(_chips("Front edge", ["wall", "glass", "rail"], { "wall": "Low wall", "glass": "Glass", "rail": "Railing" }, String(dt.get("front_style", "wall")), func(v: String): set_dt.call({ "front_style": v })))
 	if s.type_id == "premium":
 		var bx: bool = dt["boxes"]
@@ -1998,7 +2000,7 @@ func _stand_card(i: int) -> void:
 	card_body.add_child(mhelp)
 	var pnt := s.extra("paint")
 	var club: ClubState = m.game.club
-	var parts := [["wall", "Walls"], ["trim", "Ends & trim"], ["band", "Band"], ["front", "Front wall"]]
+	var parts := [["wall", "Walls"], ["base", "Base"], ["trim", "Ends & trim"], ["band", "Band"], ["front", "Front wall"]]
 	if String(pnt["wall_mat"]).begins_with("etfe") or String(pnt["trim_mat"]).begins_with("etfe"):
 		parts.insert(1, ["glow", "Night glow"])   # a skin's colour when lit at night
 	if s.roof != "open":
@@ -3654,6 +3656,9 @@ func _report_window(v: VBoxContainer) -> void:
 	line.call(md, "Mood %+.1f: %s" % [total, ", ".join(why) if not why.is_empty() else "nothing much moved it"], C_GOOD if total >= 0.0 else C_BAD, Vector3.INF)
 
 
+var _ticket_types_open := true
+
+
 ## What the fans wanted and whether they got it: a bar per need (met / gave up
 ## queueing / went without), a Map button for the needs overlay, and tips.
 func _needs_section(v: VBoxContainer, r: MatchdayReport, section: Callable) -> void:
@@ -3674,6 +3679,19 @@ func _needs_section(v: VBoxContainer, r: MatchdayReport, section: Callable) -> v
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 4)
+	# the ticket breakdown: per kind of place, who wanted one, who got one, how many places
+	var tbox := GridContainer.new()
+	tbox.columns = 3
+	tbox.add_theme_constant_override("h_separation", 10)
+	tbox.visible = _ticket_types_open
+	for tt in Advice.ticket_types(r):
+		var tshort := int(tt["short"])
+		tbox.add_child(_label("  " + String(tt["name"]), 11, C_TEXT))
+		tbox.add_child(NeedBar.new(int(tt["sold"]), 0, tshort, 220.0))
+		var txt := "%s wanted · %s sold · %s places" % [_n(int(tt["wanted"])), _n(int(tt["sold"])), _n(int(tt["places"]))]
+		if tshort > 0:
+			txt += ("  ·  %s turned away" if int(tt["sold"]) >= int(tt["places"]) - 50 else "  ·  %s put off (view or price)") % _n(tshort)
+		tbox.add_child(_label(txt, 11, C_BAD if tshort > maxi(20, roundi(0.03 * float(tt["wanted"]))) else C_MUTED))
 	for n in rows:
 		var wanted := int(n["wanted"])
 		var short := int(n["queue"]) + int(n["none"])
@@ -3681,7 +3699,18 @@ func _needs_section(v: VBoxContainer, r: MatchdayReport, section: Callable) -> v
 		grid.add_child(NeedBar.new(int(n["met"]), int(n["queue"]), int(n["none"]), 220.0))
 		var pct := 100.0 * float(n["met"]) / maxf(1.0, float(wanted))
 		grid.add_child(_label("%s of %s  (%d%%)" % [_n(int(n["met"])), _n(wanted), roundi(pct)], 11, C_GOOD if short <= roundi(0.03 * wanted) else (C_ACCENT if pct >= 80.0 else C_BAD)))
-		if String(n["map"]) != "":
+		if String(n["id"]) == "seats" and not Advice.ticket_types(r).is_empty():
+			var ib := Button.new()
+			ib.text = "Types"
+			ib.tooltip_text = "Which kinds of ticket fans wanted: seated, terrace, family, premium..."
+			ib.add_theme_font_size_override("font_size", 11)
+			ib.toggle_mode = true
+			ib.button_pressed = _ticket_types_open
+			ib.toggled.connect(func(on: bool):
+				_ticket_types_open = on
+				tbox.visible = on)
+			grid.add_child(ib)
+		elif String(n["map"]) != "":
 			var b := Button.new()
 			b.text = "Map"
 			b.add_theme_font_size_override("font_size", 11)
@@ -3693,6 +3722,7 @@ func _needs_section(v: VBoxContainer, r: MatchdayReport, section: Callable) -> v
 		else:
 			grid.add_child(Control.new())
 	box.add_child(grid)
+	box.add_child(tbox)
 	for t in tips.slice(0, 4):
 		var h := HBoxContainer.new()
 		var l := _label("→ " + String(t["text"]), 12, C_ACCENT)
